@@ -6,7 +6,8 @@ export type BlokPanduan =
   | { jenis: 'langkah'; judul?: string; isi: string[] }
   | { jenis: 'poin'; judul?: string; isi: string[] }
   | { jenis: 'tabel'; kolom: string[]; baris: string[][] }
-  | { jenis: 'tips' | 'awas'; isi: string };
+  | { jenis: 'tips' | 'awas'; isi: string }
+  | { jenis: 'tautan'; label: string; href: string; ket?: string };
 
 export interface TopikPanduan {
   id: string;
@@ -22,7 +23,7 @@ export const GRUP: { id: GrupPanduan; nama: string; ket: string }[] = [
   { id: 'akun', nama: 'Akun', ket: 'Login, password, Discord' },
   { id: 'kelas', nama: 'Kelas', ket: 'Beli, upgrade, naik Advanced' },
   { id: 'indikator', nama: 'Indikator', ket: 'Beli, pasang, klaim v5' },
-  { id: 'fitur', nama: 'Fitur Member', ket: '1-on-1, jurnal, kompetisi' },
+  { id: 'fitur', nama: 'Fitur Member', ket: '1-on-1, jurnal, prop firm' },
 ];
 
 export const TOPIK: TopikPanduan[] = [
@@ -214,6 +215,16 @@ export const TOPIK: TopikPanduan[] = [
     ],
   },
   {
+    id: 'rules-propfirm', grup: 'fitur', judul: 'Rules prop firm',
+    ringkas: 'Panduan drawdown, payout, news, dan larangan 8 prop firm, lengkap dengan contoh kasus berhitung.',
+    blok: [
+      { jenis: 'teks', isi: 'Sebelum membeli challenge, baca dulu aturan prop firm yang kamu pilih. Panduan ini merangkum rules Propanium, FundingPips, The5ers, HolaPrime, OneFunded, Sure Leverage Funding, Tradeify, dan TopOne Trader dalam bahasa sederhana.' },
+      { jenis: 'tautan', label: 'Buka Panduan Rules Prop Firm', href: '/panduan-propfirm', ket: 'Drawdown harian & maksimal, jam reset dalam WIB/WITA, syarat payout, news, dan larangan.' },
+      { jenis: 'awas', isi: 'Rules prop firm bisa berubah sewaktu-waktu. Selalu cek halaman resmi prop firm sebelum membeli.' },
+      { jenis: 'tips', isi: 'Status prop firm kamu (DA, P1, P2, Master, MPAID) bisa diset di dashboard: menu Status Trading.' },
+    ],
+  },
+  {
     id: 'lainnya', grup: 'fitur', judul: 'Ulasan, referral & promo',
     ringkas: 'Bagikan ulasan, ajak teman, dan manfaatkan promo.',
     blok: [
@@ -242,7 +253,7 @@ export function cariTopik(topik: TopikPanduan[], q: string): TopikPanduan[] {
   if (!k) return topik;
   return topik.filter((t) => {
     const teks = [t.judul, t.ringkas, ...t.blok.flatMap((b) =>
-      b.jenis === 'tabel' ? [...b.kolom, ...b.baris.flat()] : 'judul' in b && b.judul ? [b.judul, ...([] as string[]).concat(b.isi)] : ([] as string[]).concat(b.isi),
+      b.jenis === 'tabel' ? [...b.kolom, ...b.baris.flat()] : b.jenis === 'tautan' ? [b.label, b.ket ?? ''] : 'judul' in b && b.judul ? [b.judul, ...([] as string[]).concat(b.isi)] : ([] as string[]).concat(b.isi),
     )].join(' ').toLowerCase();
     return k.split(/\s+/).every((w) => teks.includes(w));
   });

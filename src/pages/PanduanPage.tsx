@@ -1,7 +1,7 @@
 // pages/PanduanPage.tsx — Pusat Panduan (/panduan). Isi dari lib/panduan.ts.
 // Tiap topik punya anchor (#login, #klaim-v5, …) supaya admin bisa kirim link langsung ke bagian tertentu.
 import { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Check, GraduationCap, KeyRound, Lightbulb, Link2, LineChart, Search, Users, MessageCircle } from 'lucide-react';
+import { AlertTriangle, BookOpen, Check, ExternalLink, GraduationCap, KeyRound, Lightbulb, Link2, LineChart, Search, Users, MessageCircle } from 'lucide-react';
 import { GRUP, TOPIK, cariTopik, type BlokPanduan, type GrupPanduan } from '../lib/panduan';
 import { WA_URL } from '../constants';
 
@@ -58,6 +58,16 @@ function Blok({ b }: { b: BlokPanduan }) {
         ))}</tbody>
       </table>
     </div>
+  );
+  if (b.jenis === 'tautan') return (
+    <a href={b.href} target="_blank" rel="noopener" style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '14px 0', padding: '14px 16px', borderRadius: 10, border: '1px solid #16a34a', background: 'rgba(22,163,74,.07)', color: LP.text, textDecoration: 'none' }}>
+      <BookOpen size={20} color="#16a34a" style={{ flexShrink: 0 }} />
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span style={{ display: 'block', fontWeight: 700, fontSize: 14.5 }}>{b.label}</span>
+        {b.ket && <span style={{ display: 'block', fontSize: 13, color: LP.muted, marginTop: 2 }}>{b.ket}</span>}
+      </span>
+      <ExternalLink size={16} color="#16a34a" style={{ flexShrink: 0 }} />
+    </a>
   );
   const tips = b.jenis === 'tips';
   const Ikon = tips ? Lightbulb : AlertTriangle;

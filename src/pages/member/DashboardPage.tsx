@@ -1,4 +1,5 @@
 ﻿import React, { useState, useEffect, useRef, memo } from 'react';
+import PanduanPropfirmLink from '../../components/PanduanPropfirmLink';
 import { supabase } from '../../lib/supabase';
 import LanjutkanBelajar from '../../components/LanjutkanBelajar';
 import JurnalPage from './JurnalPage';
@@ -2216,6 +2217,8 @@ export default function DashboardPage() {
                 <p style={{ color: LP.muted, fontSize: 13, margin: 0 }}>Rekomendasi broker terpercaya dan rules prop firm dari mentor.</p>
               </div>
 
+              <PanduanPropfirmLink />
+
               {/* Lot Size Calculator — full width, compact */}
               <div style={{ background: LP.primaryTint, border: `1px solid ${LP.primary}33`, borderRadius: 14, padding: '20px 24px', marginBottom: 20 }}>
                 <div style={{ fontFamily: LP.mono, color: LP.primary, fontSize: 10, letterSpacing: 1, marginBottom: 14 }}>LOT SIZE CALCULATOR</div>
@@ -2395,6 +2398,8 @@ export default function DashboardPage() {
                 <h2 style={{ fontSize: 22, fontWeight: 700, margin: '0 0 6px', color: LP.text }}>Status Trading Kamu</h2>
                 <p style={{ color: LP.muted, fontSize: 13, margin: 0 }}>Pilih status trading kamu. Nickname Discord otomatis diupdate sesuai status yang dipilih.</p>
               </div>
+
+              <PanduanPropfirmLink />
 
               {/* Current status banner */}
               <div style={{ background: LP.surface, border: `1px solid ${LP.border}`, borderRadius: 12, padding: '18px 20px', marginBottom: 20, display: 'flex', alignItems: 'center', gap: 16 }}>
