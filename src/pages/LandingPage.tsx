@@ -72,6 +72,7 @@ function NavBar() {
     { l: 'Komunitas',   key: 'KOMUNITAS',   href: '/komunitas' },
     ...(preorder ? [{ l: 'Indikator v5', key: 'INDIKATOR', href: '/pricing-indikator', badge: 'SEGERA' }] : []),
     { l: 'Partnership', key: 'PARTNERSHIP', href: '/partnership' },
+    { l: 'Prop Firm',   key: 'PROPFIRM',    href: '/panduan-propfirm' },
     { l: 'Kalender',    key: 'KALENDER',    href: '/calendar' },
     { l: 'Panduan',     key: 'PANDUAN',     href: '/panduan' },
   ];
@@ -678,6 +679,7 @@ function Footer() {
           { h: 'BELAJAR', links: [
             { l: 'Kurikulum',   href: '/pricing-kelas#kurikulum' },
             { l: 'Panduan',     href: '/panduan' },
+            { l: 'Rules Prop Firm', href: '/panduan-propfirm' },
             { l: 'Komunitas',   href: 'https://discord.gg/d2Tpf6sGMr' },
             { l: 'Kalender',    href: '/calendar' },
             { l: 'Partnership', href: '/partnership' },
@@ -729,7 +731,11 @@ export default function LandingPage() {
         .mr-nav-links { display: flex; }
         .mr-curriculum-grid { grid-template-columns: 1fr 1fr; }
         @media (max-width: 1279px) {
-          .mr-nav-item { padding: 8px 9px !important; font-size: 13.5px !important; }
+          .mr-nav-item { padding: 8px 7px !important; font-size: 13.5px !important; }
+        }
+        @media (max-width: 1119px) {
+          .mr-nav-topbar { padding-left: 20px !important; padding-right: 20px !important; }
+          .mr-nav-item { padding: 8px 5px !important; font-size: 12.5px !important; }
         }
         @media (max-width: 1023px) {
           .mr-nav-links { display: none !important; }
