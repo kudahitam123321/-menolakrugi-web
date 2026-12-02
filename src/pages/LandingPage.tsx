@@ -73,6 +73,7 @@ function NavBar() {
     ...(preorder ? [{ l: 'Indikator v5', key: 'INDIKATOR', href: '/pricing-indikator', badge: 'SEGERA' }] : []),
     { l: 'Partnership', key: 'PARTNERSHIP', href: '/partnership' },
     { l: 'Prop Firm',   key: 'PROPFIRM',    href: '/panduan-propfirm' },
+    { l: 'Tips Funded', key: 'TIPSFUNDED',  href: '/tips-lolos-funded' },
     { l: 'Kalender',    key: 'KALENDER',    href: '/calendar' },
     { l: 'Panduan',     key: 'PANDUAN',     href: '/panduan' },
   ];
@@ -730,12 +731,15 @@ export default function LandingPage() {
       <style>{`
         .mr-nav-links { display: flex; }
         .mr-curriculum-grid { grid-template-columns: 1fr 1fr; }
+        @media (max-width: 1365px) {
+          .mr-nav-item { padding: 8px 8px !important; font-size: 13.5px !important; }
+        }
         @media (max-width: 1279px) {
-          .mr-nav-item { padding: 8px 7px !important; font-size: 13.5px !important; }
+          .mr-nav-topbar { padding-left: 20px !important; padding-right: 20px !important; }
+          .mr-nav-item { padding: 8px 6px !important; font-size: 13px !important; }
         }
         @media (max-width: 1119px) {
-          .mr-nav-topbar { padding-left: 20px !important; padding-right: 20px !important; }
-          .mr-nav-item { padding: 8px 5px !important; font-size: 12.5px !important; }
+          .mr-nav-item { padding: 8px 3px !important; font-size: 12px !important; }
         }
         @media (max-width: 1023px) {
           .mr-nav-links { display: none !important; }
