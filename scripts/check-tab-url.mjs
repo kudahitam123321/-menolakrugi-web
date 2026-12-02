@@ -22,4 +22,18 @@ assert.equal(L.urlUntukTab('/member', '', 'jurnal', 'dashboard'), '/member#jurna
 assert.equal(L.urlUntukTab('/member', '?x=1', 'jurnal', 'dashboard'), '/member?x=1#jurnal', 'query dipertahankan');
 assert.equal(L.urlUntukTab('/member', '', 'dashboard', 'dashboard'), '/member', 'tab default tanpa hash');
 
+// Sub-tab (menu Funded): #funded/rules
+const validF = [...valid, 'funded'];
+const subs = ['panduan', 'rules', 'rekomendasi', 'status'];
+assert.equal(L.tabDariHash('#funded/rules', validF), 'funded', 'tab utama sebelum /');
+assert.equal(L.tabDariHash('#funded%2Frules', validF), 'funded', 'slash ter-encode');
+assert.equal(L.subTabDariHash('#funded/rules', subs, 'panduan'), 'rules', 'sub valid');
+assert.equal(L.subTabDariHash('#funded%2Frules', subs, 'panduan'), 'rules', 'sub ter-encode');
+assert.equal(L.subTabDariHash('#funded', subs, 'panduan'), 'panduan', 'tanpa sub → default');
+assert.equal(L.subTabDariHash('#funded/', subs, 'panduan'), 'panduan', 'sub kosong → default');
+assert.equal(L.subTabDariHash('#funded/xyz', subs, 'panduan'), 'panduan', 'sub tak dikenal → default');
+assert.equal(L.urlUntukTab('/member', '', 'funded', 'dashboard', 'rules', 'panduan'), '/member#funded/rules', 'sub disimpan');
+assert.equal(L.urlUntukTab('/member', '', 'funded', 'dashboard', 'panduan', 'panduan'), '/member#funded', 'sub default tanpa suffix');
+assert.equal(L.urlUntukTab('/member', '', 'jurnal', 'dashboard', undefined, undefined), '/member#jurnal', 'tanpa sub tetap sama');
+
 console.log('OK check-tab-url');
