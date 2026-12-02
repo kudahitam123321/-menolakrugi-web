@@ -175,4 +175,11 @@ assert.equal(tg.badge, 'Black Friday -50%', 'badge event'); assert.equal(tg.prom
 assert.deepEqual(L.tierDenganEvent(tTrial, evT, WIB('2026-11-28T10:00:00')), tTrial, 'trial tidak berubah');
 assert.deepEqual(L.tierDenganEvent(tGold, evT, WIB('2026-12-01T10:00:00')), tGold, 'setelah event tidak berubah');
 
+// Syarat akun TradingView: v5 ke atas bisa akun gratis, v4.x wajib minimal Essential
+assert.equal(L.bisaTradingViewGratis('SMC by MenolakRugi v5'), true, 'v5 gratis');
+assert.equal(L.bisaTradingViewGratis('SMC by MenolakRugi V6'), true, 'versi lebih baru juga');
+assert.equal(L.bisaTradingViewGratis('SMC by MenolakRugi v4.2'), false, 'v4.2 butuh Essential');
+assert.equal(L.bisaTradingViewGratis('SMC by MenolakRugi'), false, 'tanpa versi → anggap butuh Essential');
+assert.equal(L.bisaTradingViewGratis(null), false, 'nama kosong');
+
 console.log('OK — status pre-order');

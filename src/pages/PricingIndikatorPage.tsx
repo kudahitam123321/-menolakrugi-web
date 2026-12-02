@@ -3,6 +3,7 @@
 // Dipindah dari komponen ProductPreview ("Preview Platform") di LandingPage.tsx
 
 import React from 'react';
+import BadgeTradingView from '../components/BadgeTradingView';
 import { useLandingPreview, useProdukIndikator, useProdukDijual, usePromoEvent } from '../hooks';
 import { RiwayatDataCard, TabelPerbandingan, versiDari } from '../components/IndikatorPerbandingan';
 import { fmtTanggalRilis, sisaWaktu, paketDariProduk, labelPromo, terbaruDari, type PaketProduk } from '../lib/indikatorV5';
@@ -62,6 +63,7 @@ function ProductPreview({ paket, preorder, produkId, judul, badge, promo, intro 
             {badge && (
               <span style={{ marginTop: 16, background: LP.primary, color: '#fff', padding: '4px 10px', fontSize: 10, letterSpacing: 0.8, fontWeight: 700, borderRadius: 20, fontFamily: LP.mono }}>{badge}</span>
             )}
+            <span style={{ marginTop: 16 }}><BadgeTradingView nama={judul} /></span>
             {promo && (
               <span style={{ marginTop: 16, background: '#FEF3C7', color: '#92400e', border: '1px solid #FDE68A', padding: '3px 10px', fontSize: 10, letterSpacing: 0.8, fontWeight: 700, borderRadius: 20, fontFamily: LP.mono }}>{promo}</span>
             )}
@@ -263,6 +265,9 @@ function HeroV5({ preorder, tanggalRilis }: { preorder: boolean; tanggalRilis: D
       <h1 style={{ fontSize: isMobile ? 26 : 40, letterSpacing: -1, lineHeight: 1.15, margin: '12px auto 0', fontWeight: 800, color: LP.text, maxWidth: 760 }}>
         Bukan cuma baca struktur — langsung tahu kapan entry.
       </h1>
+      {!preorder && (
+        <div style={{ marginTop: 14 }}><BadgeTradingView nama="v5" besar /></div>
+      )}
       {preorder && (
         <>
           <p style={{ color: LP.muted, fontSize: isMobile ? 14 : 16, lineHeight: 1.6, margin: '12px auto 0', maxWidth: 560 }}>

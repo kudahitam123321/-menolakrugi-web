@@ -2,6 +2,7 @@
 // Data: promo_event (id=1) + produk aktif. Harga lewat paketDariProduk(p, now, event) supaya sama
 // persis dengan /pricing-indikator, /bayar, dan katalog dashboard.
 import { useEffect, useState } from 'react';
+import BadgeTradingView from '../components/BadgeTradingView';
 import { usePricing, usePromoEvent, useProdukDijual } from '../hooks';
 import { diskonMaksEvent, diskonMaksKelas, eventBerjalan, hargaKelasEvent, fmtTanggalRilis, paketDariProduk, sisaWaktu, terbaruDari, type KeyPaket } from '../lib/indikatorV5';
 import { RiwayatDataCard, TabelPerbandingan, versiDari } from '../components/IndikatorPerbandingan';
@@ -23,10 +24,6 @@ const FAQ = [
   { q: 'Setelah promo selesai harga jadi berapa?', a: 'Harga kembali ke harga biasa di halaman Pricing Indikator dan Pricing Kelas. Harga promo hanya berlaku untuk pembayaran selama periode event.' },
 ];
 
-/** Syarat akun TradingView: v4.x wajib minimal Essential, v5 cukup akun gratis. */
-function catatanTv(nama: string): string {
-  return /v5/i.test(nama) ? 'Bisa pakai akun TradingView gratis' : 'Wajib TradingView minimal paket Essential'
-}
 
 function useDetik() {
   const [now, setNow] = useState(() => new Date());
@@ -118,7 +115,7 @@ export default function PromoPage() {
                 <div style={{ fontFamily: LP.mono, fontSize: 26, fontWeight: 700 }}>{rp(harga)}</div>
                 <div style={{ fontSize: 13, color: '#16a34a', fontWeight: 600, marginTop: 4 }}>Hemat {rp(k.harga_asli - harga)}</div>
                 {event.bonus && <div style={{ fontSize: 12, color: LP.muted, marginTop: 8 }}>🎁 {event.bonus}</div>}
-                <div style={{ fontSize: 12, color: LP.muted, marginTop: 6 }}>📈 {catatanTv(p.nama)}</div>
+                <div style={{ marginTop: 8 }}><BadgeTradingView nama={p.nama} /></div>
                 <div style={{ flex: 1 }} />
                 {belum
                   ? <div style={{ marginTop: 18, textAlign: 'center' as const, padding: '12px', borderRadius: 10, border: `1px solid ${LP.border}`, color: LP.muted, fontWeight: 700, fontSize: 13 }}>Segera hadir</div>

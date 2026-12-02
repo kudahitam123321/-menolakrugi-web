@@ -251,6 +251,9 @@ function Hero() {
               )}
             </button>
           </div>
+          <div data-hero-tv-gratis style={{ marginTop: 14, textAlign: 'center' as const, fontSize: 13, color: LP.muted }}>
+            <span style={{ color: '#15803d', fontWeight: 700 }}>✓ Indikator v5 jalan di akun TradingView GRATIS</span> — tidak perlu langganan.
+          </div>
           <p style={{ fontFamily: LP.mono, fontSize: 12, color: LP.muted, marginTop: 24 }}>
             Akses langsung setelah verifikasi pembayaran · Upgrade atau berhenti kapan saja
           </p>

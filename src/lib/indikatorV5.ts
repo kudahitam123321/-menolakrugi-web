@@ -261,3 +261,14 @@ export function promoRilis(produk: ProdukJual[], now: Date = new Date()): { nama
   const diskon = Math.max(...paketDariProduk(p, now).map((x) => x.diskon));
   return { nama: p.nama, diskon, hingga: fmtTanggalRilis(new Date(p.diskon_hingga + 'T00:00:00+07:00')) };
 }
+
+/** Indikator versi 5 ke atas bisa dipakai di akun TradingView gratis; v4.x wajib minimal paket Essential. */
+export function bisaTradingViewGratis(nama: string | null | undefined): boolean {
+  const m = /\bv(\d+)/i.exec(nama || '');
+  return !!m && Number(m[1]) >= 5;
+}
+
+/** Teks syarat akun TradingView untuk satu produk indikator. */
+export function syaratTradingView(nama: string | null | undefined): string {
+  return bisaTradingViewGratis(nama) ? 'Jalan di akun TradingView GRATIS' : 'Wajib TradingView minimal paket Essential';
+}
