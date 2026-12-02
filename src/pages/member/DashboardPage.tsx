@@ -1,5 +1,4 @@
 ﻿import React, { useState, useEffect, useRef, memo } from 'react';
-import PanduanPropfirmLink from '../../components/PanduanPropfirmLink';
 import { supabase } from '../../lib/supabase';
 import LanjutkanBelajar from '../../components/LanjutkanBelajar';
 import JurnalPage from './JurnalPage';
@@ -117,7 +116,7 @@ const SIDEBAR = [
   { id: 'tools',        label: 'Broker',          Icon: Landmark },
   { id: 'produk',       label: 'Produk',          Icon: ShoppingBag },
   { id: 'sep1',         label: 'TOOLS & PROGRESS', separator: true },
-  { id: 'funded',       label: 'Status Trading',  Icon: Rocket },
+  { id: 'funded',       label: 'Funded',          Icon: Rocket },
   { id: 'peringkat',    label: 'Peringkat',       Icon: Trophy },
   { id: 'competition',  label: 'Kompetisi',       Icon: Medal },
   { id: 'sertifikat',   label: 'Sertifikat',      Icon: Award },
@@ -132,10 +131,10 @@ const SIDEBAR = [
 
 // Sidebar pembeli indikator (bukan member kelas): menu yang bisa dipakai di atas,
 // menu khusus member kelas dikelompokkan di bawah dengan gembok.
-const SIDEBAR_INDIKATOR_TERKUNCI = ['kelas', 'materi', 'jurnal', 'trading-plan', 'komunitas', 'tools', 'funded', 'peringkat', 'competition', 'sertifikat', '1on1', 'ulasan', 'referral'];
+const SIDEBAR_INDIKATOR_TERKUNCI = ['kelas', 'materi', 'jurnal', 'trading-plan', 'komunitas', 'tools', 'peringkat', 'competition', 'sertifikat', '1on1', 'ulasan', 'referral'];
 const sidebarById = (id: string) => SIDEBAR.find((s) => s.id === id)!;
 const SIDEBAR_INDIKATOR: typeof SIDEBAR = [
-  sidebarById('dashboard'), sidebarById('produk'), sidebarById('news'),
+  sidebarById('dashboard'), sidebarById('produk'), sidebarById('news'), sidebarById('funded'),
   sidebarById('sep2'), sidebarById('pengaturan'), sidebarById('bantuan'), sidebarById('logout'),
   { id: 'sep-kelas', label: 'KHUSUS MEMBER KELAS', separator: true } as typeof SIDEBAR[number],
   ...SIDEBAR_INDIKATOR_TERKUNCI.map((id) => ({ ...sidebarById(id), locked: true })),
@@ -1628,7 +1627,7 @@ export default function DashboardPage() {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,1fr)', gap: 8 }}>
                 {/* Status Trading */}
                 <div style={{ background: LP.surface, border: `1px solid ${member.funded_status ? LP.primary + '44' : LP.border}`, borderRadius: 10, padding: '12px 14px', cursor: 'pointer' }}
-                  onClick={() => setActive('funded')}>
+                  onClick={() => { setFundedSub('status'); setActive('funded'); }}>
                   <div style={{ fontFamily: LP.mono, color: LP.muted, fontSize: 9, letterSpacing: 1, marginBottom: 5 }}>STATUS TRADING</div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: 16, color: member.funded_status ? LP.primary : LP.muted, letterSpacing: -0.3 }}>
                     {member.funded_status ? (
@@ -1668,7 +1667,7 @@ export default function DashboardPage() {
                     </button>
                   )}
                   {!member.funded_status && (
-                    <button onClick={() => setActive('funded')}
+                    <button onClick={() => { setFundedSub('status'); setActive('funded'); }}
                       style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', background: LP.primaryTint, border: `1px solid ${LP.primary}33`, borderRadius: 8, cursor: 'pointer', textAlign: 'left' as const, width: '100%' }}>
                       <Rocket size={16} color={LP.primary} />
                       <span style={{ fontSize: 12, color: LP.text, flex: 1 }}>Set status trading kamu — Demo, Phase, Funded, dll</span>
@@ -1852,7 +1851,7 @@ export default function DashboardPage() {
           )}
 
           {/* ══ KELAS SAYA ══ */}
-          {isIndikatorMember && ['kelas','materi','jurnal','trading-plan','komunitas','tools','funded','peringkat','competition','sertifikat','ulasan','referral'].includes(active) && (() => {
+          {isIndikatorMember && ['kelas','materi','jurnal','trading-plan','komunitas','tools','peringkat','competition','sertifikat','ulasan','referral'].includes(active) && (() => {
             const label = SIDEBAR.find(s => s.id === active)?.label || 'Fitur ini';
             return (
               <div className='mr-content-pad' style={{ padding: 24 }}>
@@ -2231,7 +2230,12 @@ export default function DashboardPage() {
                 <p style={{ color: LP.muted, fontSize: 13, margin: 0 }}>Rekomendasi broker terpercaya dan rules prop firm dari mentor.</p>
               </div>
 
-              <PanduanPropfirmLink />
+              <button onClick={() => { setFundedSub('rekomendasi'); setActive('funded'); }}
+                style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', textAlign: 'left' as const, cursor: 'pointer', background: LP.primaryTint, border: `1px solid ${LP.primary}33`, borderRadius: 12, padding: '12px 16px', marginBottom: 20 }}>
+                <Rocket size={18} color={LP.primary} style={{ flexShrink: 0 }} />
+                <span style={{ flex: 1, fontSize: 13.5, color: LP.text }}>Prop firm, rules, dan tips lolos funded sekarang ada di menu <b>Funded</b>.</span>
+                <span style={{ fontFamily: LP.mono, fontSize: 10, color: LP.primary, flexShrink: 0 }}>BUKA ▸</span>
+              </button>
 
               {/* Lot Size Calculator — full width, compact */}
               <div style={{ background: LP.primaryTint, border: `1px solid ${LP.primary}33`, borderRadius: 14, padding: '20px 24px', marginBottom: 20 }}>
@@ -2242,7 +2246,6 @@ export default function DashboardPage() {
               {/* Broker Rekomendasi — card grid */}
               {(() => {
                 const brokerList = brokers.filter((b: any) => b.jenis !== 'propfirm');
-                const propfirmList = brokers.filter((b: any) => b.jenis === 'propfirm');
                 const BrokerCard = ({ b }: { b: any }) => (
                   <div key={b.id} style={{ background: LP.surface, border: `1px solid ${LP.border}`, borderRadius: 12, padding: '18px', display: 'flex', flexDirection: 'column' as const, gap: 8, transition: 'border-color 0.15s' }}
                     onMouseEnter={e => (e.currentTarget as HTMLElement).style.borderColor = `${LP.primary}55`}
@@ -2283,15 +2286,6 @@ export default function DashboardPage() {
                         </div>
                       )}
                     </div>
-                    {/* Prop Firm Rekomendasi section */}
-                    {propfirmList.length > 0 && (
-                      <div style={{ marginBottom: 20 }}>
-                        <div style={{ fontFamily: LP.mono, color: '#a855f7', fontSize: 10, letterSpacing: 1, marginBottom: 12 }}>PROP FIRM REKOMENDASI</div>
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 12 }}>
-                          {propfirmList.map((b: any) => <BrokerCard key={b.id} b={b} />)}
-                        </div>
-                      </div>
-                    )}
                   </>
                 );
               })()}
@@ -3386,7 +3380,7 @@ export default function DashboardPage() {
           { id: 'dashboard', icon: '⊞', label: 'Home' },
           { id: 'kelas',     icon: '▶', label: 'Kelas' },
           { id: 'materi',    icon: '📁', label: 'Materi' },
-          { id: 'funded',    icon: '🚀', label: 'Trading' },
+          { id: 'funded',    icon: '🚀', label: 'Funded' },
           { id: 'menu',      icon: '☰',  label: 'Menu' },
         ].map(item => {
           const isA = item.id === 'menu' ? false : active === item.id;
