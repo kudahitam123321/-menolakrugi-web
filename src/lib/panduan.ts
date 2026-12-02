@@ -58,7 +58,7 @@ export const TOPIK: TopikPanduan[] = [
         'Kamu kembali ke website dan role server otomatis diset sesuai tier.',
       ] },
       { jenis: 'tips', isi: 'Bisa juga isi username Discord manual, tapi role tidak terpasang otomatis; admin yang memprosesnya.' },
-      { jenis: 'poin', judul: 'Status trading (menu Status Trading)', isi: [
+      { jenis: 'poin', judul: 'Status trading (menu Funded → Status Saya)', isi: [
         'Sedang trading di akun demo',
         'Challenge phase pertama',
         'Challenge phase kedua',
@@ -221,7 +221,7 @@ export const TOPIK: TopikPanduan[] = [
       { jenis: 'teks', isi: 'Sebelum membeli challenge, baca dulu aturan prop firm yang kamu pilih. Panduan ini merangkum rules Propanium, FundingPips, The5ers, HolaPrime, OneFunded, Sure Leverage Funding, Tradeify, dan TopOne Trader dalam bahasa sederhana.' },
       { jenis: 'tautan', label: 'Buka Panduan Rules Prop Firm', href: '/panduan-propfirm', ket: 'Drawdown harian & maksimal, jam reset dalam WIB/WITA, syarat payout, news, dan larangan.' },
       { jenis: 'awas', isi: 'Rules prop firm bisa berubah sewaktu-waktu. Selalu cek halaman resmi prop firm sebelum membeli.' },
-      { jenis: 'tips', isi: 'Status prop firm kamu (DA, P1, P2, Master, MPAID) bisa diset di dashboard: menu Status Trading.' },
+      { jenis: 'tips', isi: 'Status prop firm kamu (DA, P1, P2, Master, MPAID) bisa diset di dashboard: menu Funded → Status Saya.' },
     ],
   },
   {
