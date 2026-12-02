@@ -20,6 +20,10 @@ assert.equal(L.hitungRisikoChallenge({ target: 8, daily: 5, maxDD: 10, risk: 0, 
 assert.equal(L.hitungRisikoChallenge({ target: 8, daily: 5, maxDD: 10, risk: -1, rr: 3 }), null, 'risk negatif');
 assert.equal(L.hitungRisikoChallenge({ target: 8, daily: 5, maxDD: 10, risk: NaN, rr: 3 }), null, 'input kosong');
 assert.equal(L.hitungRisikoChallenge({ target: 8, daily: 5, maxDD: 10, risk: 0.5, rr: 0 }), null, 'rr 0');
+assert.equal(L.hitungRisikoChallenge({ target: -8, daily: 5, maxDD: 10, risk: 0.5, rr: 3 }), null, 'target negatif');
+assert.equal(L.hitungRisikoChallenge({ target: 8, daily: 0, maxDD: 10, risk: 0.5, rr: 3 }), null, 'daily 0');
+assert.equal(L.hitungRisikoChallenge({ target: 8, daily: 5, maxDD: 0, risk: 0.5, rr: 3 }), null, 'maxDD 0');
+assert.equal(L.hitungRisikoChallenge({ target: 8, daily: 5, maxDD: 10, risk: 1e-320, rr: 3 }), null, 'risk subnormal → tidak Infinity');
 
 // propfirmRules — data 8 firm harus cocok dengan public/panduan-propfirm.html
 const outR = join('node_modules', '.cache', 'bt-check', `pfrules-${Date.now()}.mjs`);
@@ -40,6 +44,8 @@ assert.equal(R.cariRuleFirm('Top One Trader')?.id, 'topone', 'cari nama panjang'
 assert.equal(R.cariRuleFirm('TopOne')?.id, 'topone', 'cari nama pendek');
 assert.equal(R.cariRuleFirm('Sure Leverage Funding')?.id, 'sureleverage', 'cari SLF');
 assert.equal(R.cariRuleFirm('Exness'), null, 'broker bukan prop firm');
+assert.ok(!R.cariRuleFirm('Sure Leverage Funding').cocokUntuk.includes('swing'), 'SLF: aturan weekend tidak disebut → bukan swing');
+assert.ok(R.cariRuleFirm('OneFunded').catatan.includes('$100K: 2%'), 'OneFunded: exposure $100K 2%');
 assert.equal(R.cariRuleFirm(''), null, 'nama kosong');
 
 console.log('OK check-funded');

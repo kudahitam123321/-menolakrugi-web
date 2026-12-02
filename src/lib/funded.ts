@@ -22,11 +22,12 @@ function lossSampaiBatas(b: number, risk: number): number {
 
 /** Sama persis dengan kalkulator di public/tips-lolos-funded.html. null kalau input tidak valid. */
 export function hitungRisikoChallenge(i: InputRisiko): HasilRisiko | null {
-  if (![i.target, i.daily, i.maxDD, i.risk, i.rr].every(angka) || i.risk <= 0 || i.rr <= 0) return null;
+  if (![i.target, i.daily, i.maxDD, i.risk, i.rr].every((n) => angka(n) && n > 0)) return null;
   const tp = Math.ceil(i.target / (i.risk * i.rr) - EPS);
   const lossKeDaily = lossSampaiBatas(i.daily, i.risk);
   const lossKeMaxDD = lossSampaiBatas(i.maxDD, i.risk);
   const dailyStop = Math.round(Math.max(i.risk, Math.floor(i.daily * 0.5 / i.risk + EPS) * i.risk) * 100) / 100;
+  if (![tp, lossKeDaily, lossKeMaxDD, dailyStop].every(Number.isFinite)) return null;
   const level = lossKeDaily >= 8 ? 'aman' : lossKeDaily >= 4 ? 'tipis' : 'agresif';
   return { tp, lossKeDaily, lossKeMaxDD, dailyStop, level };
 }

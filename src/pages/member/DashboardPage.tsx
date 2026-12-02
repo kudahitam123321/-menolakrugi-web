@@ -1364,7 +1364,7 @@ export default function DashboardPage() {
                     onClick={() => {
                       if ((item as any).href) { window.open((item as any).href, '_blank'); }
                       else if (item.id === 'logout') { logout(); }
-                      else { setActive(item.id); setMobileMenuOpen(false); }
+                      else { setActive(item.id); if (item.id === 'funded') setFundedSub('panduan'); setMobileMenuOpen(false); }
                     }}
                     style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', padding: '12px 20px', border: 'none', background: isA ? LP.primaryTint : 'transparent', borderLeft: isA ? `3px solid ${LP.primary}` : '3px solid transparent', color: isA ? LP.primary : LP.muted, cursor: 'pointer', fontSize: 14, textAlign: 'left' as const, opacity: (item as any).locked && !isA ? 0.55 : 1 }}>
                     <ItemIcon size={18} />
@@ -1423,7 +1423,7 @@ export default function DashboardPage() {
                   onClick={() => {
                     if ((item as any).href) { window.open((item as any).href, '_blank'); }
                     else if (item.id === 'logout') { logout(); }
-                    else { setActive(item.id); }
+                    else { setActive(item.id); if (item.id === 'funded') setFundedSub('panduan'); }
                   }}
                   title={sidebarCollapsed ? item.label : undefined}
                   style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: sidebarCollapsed ? '11px 0' : '10px 18px', justifyContent: sidebarCollapsed ? 'center' : 'flex-start', border: 'none', background: isA ? LP.primaryTint : 'transparent', borderLeft: isA ? `3px solid ${LP.primary}` : '3px solid transparent', color: isA ? LP.primary : LP.muted, cursor: 'pointer', fontSize: 13, textAlign: 'left' as const, transition: 'padding 0.2s', opacity: (item as any).locked && !isA ? 0.55 : 1 }}>
@@ -3388,7 +3388,7 @@ export default function DashboardPage() {
             <button key={item.id}
               onClick={() => {
                 if (item.id === 'menu') setMobileMenuOpen(true);
-                else setActive(item.id);
+                else { setActive(item.id); if (item.id === 'funded') setFundedSub('panduan'); }
               }}
               style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, background: 'none', border: 'none', cursor: 'pointer', color: isA ? G.gold : '#555', padding: '4px 0' }}>
               <span style={{ fontSize: 18 }}>{item.icon}</span>

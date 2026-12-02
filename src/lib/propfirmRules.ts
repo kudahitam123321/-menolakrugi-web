@@ -85,7 +85,7 @@ export const PROPFIRM_RULES: PropfirmRule[] = [
     weekend: 'Tidak disebut di panduan',
     consistency: 'Funded 50% ($100K: 30%)',
     payout: 'Split 80% (90% dengan add-on), pertama 14 hari setelah trade funded pertama',
-    catatan: 'SL wajib dalam 5 menit; exposure maks. 3% per ide; bot dilarang.',
+    catatan: 'SL wajib dalam 5 menit; exposure maks. 3% per ide ($100K: 2%); bot dilarang.',
     cocokUntuk: ['pemula'],
   },
   {
@@ -98,7 +98,7 @@ export const PROPFIRM_RULES: PropfirmRule[] = [
     consistency: 'Tidak disebut',
     payout: 'Split 80%, tiap 14 hari, min. 3 hari profit',
     catatan: 'Trade wajib bertahan > 2 menit; floating loss maks. 2% di funded; EA dilarang di funded.',
-    cocokUntuk: ['swing'],
+    cocokUntuk: ['pemula'],
   },
   {
     id: 'tradeify', nama: 'Tradeify', logo: '/propfirm-logo/tradeify.png', anchor: 'tf-program',
