@@ -10,7 +10,8 @@ import { trackVideoWatch } from '../../hooks/useWatchHistory';
 import { usePromoEvent } from '../../hooks';
 import IndikatorV5Info from '../../components/IndikatorV5Info';
 import { bacaSeen, tandaiDilihat, hitungKoreksiBaru } from '../../lib/koreksiJurnal';
-import { tabDariHash, simpanTabDiUrl } from '../../lib/tabUrl';
+import { tabDariHash, subTabDariHash, simpanTabDiUrl } from '../../lib/tabUrl';
+import FundedHub, { SUB_FUNDED, type SubFunded } from '../../components/funded/FundedHub';
 import { RiwayatDataCard, TabelPerbandingan, versiDari } from '../../components/IndikatorPerbandingan';
 import { diskonEfektif, labelPromo, memberKelasBerbayar, paketDariProduk, terbaruDari } from '../../lib/indikatorV5';
 import {
@@ -431,7 +432,20 @@ export default function DashboardPage() {
   // Tab aktif ikut disimpan di URL (#jurnal) supaya reload tetap di tab yang sama.
   const [active, setActive]           = useState(() =>
     tabDariHash(window.location.hash, TAB_MEMBER) ?? (window.location.pathname === '/trading-plan' ? 'trading-plan' : 'dashboard'));
-  useEffect(() => { simpanTabDiUrl(active, 'dashboard'); }, [active]);
+  // Sub-tab menu Funded (#funded/rules). Default Panduan tidak memakai suffix.
+  const [fundedSub, setFundedSub]     = useState<SubFunded>(() => subTabDariHash(window.location.hash, SUB_FUNDED, 'panduan') as SubFunded);
+  useEffect(() => { simpanTabDiUrl(active, 'dashboard', active === 'funded' ? fundedSub : undefined, 'panduan'); }, [active, fundedSub]);
+  // Link di dalam halaman (href="#funded/rules") mengganti hash → ikuti tab & sub-tabnya.
+  useEffect(() => {
+    const onHash = () => {
+      const t = tabDariHash(window.location.hash, TAB_MEMBER);
+      if (!t) return;
+      setActive(t);
+      if (t === 'funded') setFundedSub(subTabDariHash(window.location.hash, SUB_FUNDED, 'panduan') as SubFunded);
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
   const [videos, setVideos]           = useState<any[]>([]);
   const [files, setFiles]             = useState<any[]>([]);
   const [progress, setProgress]       = useState<Record<string, string>>({});
@@ -2391,15 +2405,15 @@ export default function DashboardPage() {
           )}
 
           {/* ══ STATUS TRADING ══ */}
-          {active === 'funded' && !isIndikatorMember && (
-            <div style={{ padding: 24, background: LP.bg, minHeight: '100%' }}>
+          {active === 'funded' && (
+            <FundedHub sub={fundedSub} onSub={setFundedSub} statusTerkunci={isIndikatorMember}
+              firms={brokers.filter((b: any) => b.jenis === 'propfirm')}
+              statusContent={<div>
               <div style={{ marginBottom: 24 }}>
                 <div style={{ fontFamily: LP.mono, color: LP.primary, fontSize: 10, letterSpacing: 1, marginBottom: 6 }}>STATUS TRADING</div>
                 <h2 style={{ fontSize: 22, fontWeight: 700, margin: '0 0 6px', color: LP.text }}>Status Trading Kamu</h2>
                 <p style={{ color: LP.muted, fontSize: 13, margin: 0 }}>Pilih status trading kamu. Nickname Discord otomatis diupdate sesuai status yang dipilih.</p>
               </div>
-
-              <PanduanPropfirmLink />
 
               {/* Current status banner */}
               <div style={{ background: LP.surface, border: `1px solid ${LP.border}`, borderRadius: 12, padding: '18px 20px', marginBottom: 20, display: 'flex', alignItems: 'center', gap: 16 }}>
@@ -2485,7 +2499,7 @@ export default function DashboardPage() {
                   <AlertTriangle size={13}/> Discord belum terhubung — status tersimpan tapi nickname tidak berubah. Hubungkan di menu Pengaturan.
                 </p>
               )}
-            </div>
+            </div>} />
           )}
 
           {/* ══ SERTIFIKAT ══ */}
