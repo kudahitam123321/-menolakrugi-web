@@ -336,13 +336,12 @@ function HeroPreview({ videoId }: { videoId: string | null }) {
   );
 }
 
-function Komunitas() {
+// Sertifikat payout / lolos funded member — pita berjalan ala "verified payouts" (gambar dari landing_gallery).
+function SertifikatMember() {
   const [images, setImages] = React.useState<{ url: string; caption?: string }[]>([]);
-  const [cur, setCur] = React.useState(0);
-  const [paused, setPaused] = React.useState(false);
+  const [buka, setBuka] = React.useState<string | null>(null);
   const [isMobile, setIsMobile] = React.useState(() => window.matchMedia('(max-width: 767px)').matches);
   React.useEffect(() => { const mq = window.matchMedia('(max-width: 767px)'); const h = (e: MediaQueryListEvent) => setIsMobile(e.matches); mq.addEventListener('change',h); return ()=>mq.removeEventListener('change',h); }, []);
-
   const { ref: refHdr, animStyle: hdrStyle } = useFadeUp();
 
   React.useEffect(() => {
@@ -350,12 +349,79 @@ function Komunitas() {
       if (data && data.length > 0) setImages(data);
     });
   }, []);
-
   React.useEffect(() => {
-    if (paused || images.length <= 1) return;
-    const t = setInterval(() => setCur(c => (c + 1) % images.length), 4000);
-    return () => clearInterval(t);
-  }, [paused, images.length]);
+    if (!buka) return;
+    const h = (e: KeyboardEvent) => { if (e.key === 'Escape') setBuka(null); };
+    window.addEventListener('keydown', h);
+    return () => window.removeEventListener('keydown', h);
+  }, [buka]);
+
+  // Kecepatan tetap dalam px/detik, apa pun jumlah & lebar gambarnya.
+  const pitaRef = React.useRef<HTMLDivElement>(null);
+  const [durasi, setDurasi] = React.useState(120);
+  React.useEffect(() => {
+    const el = pitaRef.current;
+    if (!el) return;
+    const ukur = () => setDurasi(Math.max(20, el.scrollWidth / 2 / (isMobile ? 35 : 55)));
+    ukur();
+    const ro = new ResizeObserver(ukur);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [images.length, isMobile]);
+
+  if (images.length === 0) return null;
+  const tinggi = isMobile ? 190 : 270;
+  const baris = [...images, ...images];
+
+  return (
+    <section data-sertifikat style={{ position: 'relative', overflow: 'hidden', background: '#030805', padding: isMobile ? '56px 0 52px' : '84px 0 76px' }}>
+      <style>{`
+        @keyframes sm-jalan { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+        [data-sertifikat-pita]:hover { animation-play-state: paused !important; }
+        [data-sertifikat-kartu] { transition: transform .25s ease, box-shadow .25s ease; }
+        [data-sertifikat-kartu]:hover { transform: translateY(-6px) scale(1.03); box-shadow: 0 18px 40px rgba(0,0,0,.6), 0 0 0 1px rgba(74,222,128,.5); }
+        @media (prefers-reduced-motion: reduce) { [data-sertifikat-pita] { animation: none !important; } }
+      `}</style>
+      {/* Cahaya hijau di belakang judul */}
+      <div aria-hidden="true" style={{ position: 'absolute', left: '50%', top: isMobile ? 120 : 170, width: isMobile ? 520 : 1100, height: isMobile ? 260 : 360, transform: 'translate(-50%,-50%)', background: 'radial-gradient(ellipse at center, rgba(74,222,128,.32), rgba(22,163,74,.12) 45%, transparent 72%)', filter: 'blur(10px)', pointerEvents: 'none' }} />
+      <div ref={refHdr} style={{ ...hdrStyle, position: 'relative', textAlign: 'center', padding: '0 20px', marginBottom: isMobile ? 32 : 48 }}>
+        <div style={{ fontSize: isMobile ? 34 : 64, fontWeight: 800, letterSpacing: isMobile ? -1 : -2.5, lineHeight: 1.05, color: '#4ade80' }}>
+          {images.length}+ Sertifikat
+        </div>
+        <div style={{ marginTop: 12, fontSize: isMobile ? 16 : 26, fontWeight: 600, color: '#F1F5F9', display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+          funded &amp; payout dari member kami
+          <span aria-hidden="true" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: isMobile ? 20 : 28, height: isMobile ? 20 : 28, borderRadius: '50%', background: '#facc15', color: '#030805', fontSize: isMobile ? 12 : 16, fontWeight: 900 }}>✓</span>
+        </div>
+      </div>
+
+      <div style={{ position: 'relative', WebkitMaskImage: 'linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent)', maskImage: 'linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent)' }}>
+        <div ref={pitaRef} data-sertifikat-pita style={{ display: 'flex', gap: isMobile ? 12 : 18, width: 'max-content', padding: '10px 0', animation: `sm-jalan ${durasi}s linear infinite` }}>
+          {baris.map((img, i) => (
+            <button key={i} type="button" data-sertifikat-kartu onClick={() => setBuka(img.url)} aria-label={`Lihat sertifikat ${(i % images.length) + 1}`}
+              aria-hidden={i >= images.length ? true : undefined} tabIndex={i >= images.length ? -1 : 0}
+              style={{ flexShrink: 0, height: tinggi, padding: 0, border: '1px solid rgba(255,255,255,.1)', borderRadius: 12, overflow: 'hidden', background: '#0b1410', cursor: 'zoom-in', boxShadow: '0 10px 28px rgba(0,0,0,.5)' }}>
+              <img src={img.url} alt={img.caption || 'Sertifikat member'} loading="lazy" style={{ height: '100%', width: 'auto', display: 'block' }} />
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {buka && (
+        <div role="dialog" aria-modal="true" onClick={() => setBuka(null)}
+          style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(2,6,23,.88)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, cursor: 'zoom-out' }}>
+          <img src={buka} alt="Sertifikat member" style={{ maxWidth: '100%', maxHeight: '90vh', borderRadius: 12, boxShadow: '0 20px 60px rgba(0,0,0,.6)' }} />
+          <button type="button" aria-label="Tutup" onClick={() => setBuka(null)} style={{ position: 'absolute', top: 16, right: 16, width: 40, height: 40, borderRadius: '50%', border: 'none', background: 'rgba(255,255,255,.12)', color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><X size={20} /></button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Komunitas() {
+  const [isMobile, setIsMobile] = React.useState(() => window.matchMedia('(max-width: 767px)').matches);
+  React.useEffect(() => { const mq = window.matchMedia('(max-width: 767px)'); const h = (e: MediaQueryListEvent) => setIsMobile(e.matches); mq.addEventListener('change',h); return ()=>mq.removeEventListener('change',h); }, []);
+
+  const { ref: refHdr, animStyle: hdrStyle } = useFadeUp();
 
   return (
     <section style={{ background: LP.bg, padding: isMobile ? '48px 20px' : '72px 40px' }}>
@@ -367,34 +433,6 @@ function Komunitas() {
         <p style={{ color: LP.muted, fontSize: isMobile ? 14 : 16, lineHeight: 1.6, maxWidth: 520, margin: '0 0 32px' }}>
           Bergabung dengan ribuan trader Indonesia. Share setup, diskusi market live, dan tumbuh bersama member yang serius setiap hari.
         </p>
-
-        {images.length > 0 && (
-          <div style={{ position: 'relative', borderRadius: LP.radius, overflow: 'hidden', border: `1px solid ${LP.border}`, boxShadow: LP.shadowMd, marginBottom: 32, userSelect: 'none' as const }}
-            onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
-            <div style={{ overflow: 'hidden' }}>
-              <div style={{ display: 'flex', transition: 'transform 0.55s cubic-bezier(0.25,0.46,0.45,0.94)', transform: `translateX(-${cur * 100}%)` }}>
-                {images.map((img, i) => (
-                  <div key={i} style={{ flexShrink: 0, width: '100%', position: 'relative' }}>
-                    <img src={img.url} alt={img.caption || `galeri-${i + 1}`} style={{ width: '100%', height: isMobile ? 220 : 400, objectFit: 'contain', display: 'block', background: '#0f172a' }} />
-                    {img.caption && (
-                      <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, background: 'linear-gradient(transparent,rgba(15,23,42,0.75))', padding: '28px 20px 14px', color: '#fff', fontSize: 13, lineHeight: 1.5 }}>
-                        {img.caption}
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-            {images.length > 1 && (
-              <div style={{ display: 'flex', justifyContent: 'center', gap: 6, position: 'absolute', bottom: 12, left: 0, right: 0 }}>
-                {images.map((_, i) => (
-                  <button key={i} onClick={() => setCur(i)} aria-label={`Slide ${i + 1}`}
-                    style={{ width: cur === i ? 22 : 6, height: 6, borderRadius: 4, background: cur === i ? '#fff' : 'rgba(255,255,255,0.5)', border: 'none', cursor: 'pointer', padding: 0 }} />
-                ))}
-              </div>
-            )}
-          </div>
-        )}
 
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' as const }}>
           <a href="https://discord.gg/d2Tpf6sGMr" target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>
@@ -836,6 +874,9 @@ export default function LandingPage() {
       <HeroPreview videoId={heroVideoId} />
 
       <BuktiHasil />
+
+      {/* 6.5 — Sertifikat member (pita berjalan) */}
+      <SertifikatMember />
 
       {/* 7 — Komunitas */}
       <Komunitas />
