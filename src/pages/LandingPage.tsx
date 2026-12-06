@@ -1,5 +1,5 @@
 ﻿// pages/LandingPage.tsx — Landing Page Menolak Rugi (Direction A · Terminal)
-// Data: member count + funded count + testimonials dari Supabase.
+// Data: member count + jumlah jurnal + testimonials dari Supabase.
 // Pricing dari DB (dengan fallback hardcode jika tabel belum ada).
 
 import React, { useState } from 'react';
@@ -211,16 +211,15 @@ function useFadeUp(delay = 0) {
 
 // Angka bukti di hero — dihitung langsung dari database (bukan angka karangan).
 function useAngkaHero() {
-  const [angka, setAngka] = React.useState<{ member: number; funded: number; jurnal: number } | null>(null);
+  const [angka, setAngka] = React.useState<{ member: number; jurnal: number } | null>(null);
   React.useEffect(() => {
     (async () => {
       const hitung = async (q: PromiseLike<{ count: number | null }>) => (await q).count ?? 0;
-      const [member, funded, jurnal] = await Promise.all([
+      const [member, jurnal] = await Promise.all([
         hitung(supabase.from('members').select('id', { count: 'exact', head: true })),
-        hitung(supabase.from('members').select('id', { count: 'exact', head: true }).in('funded_status', ['Master', 'MPAID'])),
         hitung(supabase.from('trading_journals').select('id', { count: 'exact', head: true })),
       ]);
-      setAngka({ member, funded, jurnal });
+      setAngka({ member, jurnal });
     })().catch(() => setAngka(null));
   }, []);
   return angka;
@@ -242,7 +241,6 @@ function Hero({ malam = false }: { malam?: boolean }) {
 
   const statistik = angka ? [
     { nilai: `${fmt(angka.member)}+`, label: 'Member bergabung' },
-    { nilai: fmt(angka.funded), label: 'Member funded & payout' },
     { nilai: `${fmt(angka.jurnal)}+`, label: 'Trade tercatat di jurnal' },
   ] : null;
 
@@ -263,7 +261,7 @@ function Hero({ malam = false }: { malam?: boolean }) {
           </p>
 
           {statistik && (
-            <div className='mr-anim-desc' data-hero-angka style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', maxWidth: 640, margin: '0 auto 28px', borderRadius: LP.radius, border: '1px solid rgba(255,255,255,0.14)', background: 'rgba(2,6,23,0.55)', backdropFilter: 'blur(8px)', overflow: 'hidden' }}>
+            <div className='mr-anim-desc' data-hero-angka style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', maxWidth: 480, margin: '0 auto 28px', borderRadius: LP.radius, border: '1px solid rgba(255,255,255,0.14)', background: 'rgba(2,6,23,0.55)', backdropFilter: 'blur(8px)', overflow: 'hidden' }}>
               {statistik.map((x, i) => (
                 <div key={x.label} style={{ padding: isMobile ? '14px 6px' : '18px 12px', borderLeft: i ? '1px solid rgba(255,255,255,0.1)' : 'none' }}>
                   <div style={{ fontFamily: LP.mono, fontSize: isMobile ? 20 : 28, fontWeight: 800, color: '#fff' }}>{x.nilai}</div>
