@@ -48,6 +48,14 @@ export default function PromoPage() {
   const event = ev && ev.mulai && ev.selesai ? ev : null;
   const { produk, loading: loadingProduk } = useProdukDijual();
   const { tiers, loading: loadingKelas } = usePricing();
+  // Layar HP pakai gambar latar potret (kalau tema event punya).
+  const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 767px)').matches);
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px)');
+    const h = (e: MediaQueryListEvent) => setIsMobile(e.matches);
+    mq.addEventListener('change', h);
+    return () => mq.removeEventListener('change', h);
+  }, []);
   const now = useDetik();
 
   const mulai = event?.mulai ? new Date(event.mulai) : null;
@@ -73,7 +81,8 @@ export default function PromoPage() {
   const baru = produk.find((x) => x.id === terbaruDari(produk));
   const lama = produk.find((x) => x.id !== baru?.id);
 
-  const gambarHero = event ? temaEvent(event.nama).gambar : null;
+  const temaHero = event ? temaEvent(event.nama) : null;
+  const gambarHero = (isMobile ? temaHero?.gambarMobile : temaHero?.gambar) ?? null;
   const hero = (judul: string, sub: string, target: Date | null, label: string) => (
     <section style={{ background: gambarHero
       ? `linear-gradient(rgba(2,6,23,0.35), rgba(2,6,23,0.55)), url(${gambarHero}) center bottom / cover no-repeat, #0b1f4d`

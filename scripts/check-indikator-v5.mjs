@@ -183,11 +183,11 @@ assert.equal(L.bisaTradingViewGratis('SMC by MenolakRugi'), false, 'tanpa versi 
 assert.equal(L.bisaTradingViewGratis(null), false, 'nama kosong');
 
 // Tema banner event: Natal pakai pohon + navy, event lain tetap hitam
-assert.deepEqual(L.temaEvent('Christmas Sale'), { ikon: '🎄', latar: '#0b1f4d', gambar: '/promo/natal-bg.webp' }, 'christmas');
-assert.deepEqual(L.temaEvent('Promo Natal'), { ikon: '🎄', latar: '#0b1f4d', gambar: '/promo/natal-bg.webp' }, 'natal');
-assert.deepEqual(L.temaEvent('XMAS deal'), { ikon: '🎄', latar: '#0b1f4d', gambar: '/promo/natal-bg.webp' }, 'xmas');
-assert.deepEqual(L.temaEvent('Black Friday'), { ikon: '🖤', latar: '#020617', gambar: null }, 'black friday');
-assert.deepEqual(L.temaEvent(null), { ikon: '🖤', latar: '#020617', gambar: null }, 'tanpa nama');
+assert.deepEqual(L.temaEvent('Christmas Sale'), { ikon: '🎄', latar: '#0b1f4d', gambar: '/promo/natal-bg.webp', gambarMobile: '/promo/natal-bg-mobile.webp' }, 'christmas');
+assert.deepEqual(L.temaEvent('Promo Natal'), { ikon: '🎄', latar: '#0b1f4d', gambar: '/promo/natal-bg.webp', gambarMobile: '/promo/natal-bg-mobile.webp' }, 'natal');
+assert.deepEqual(L.temaEvent('XMAS deal'), { ikon: '🎄', latar: '#0b1f4d', gambar: '/promo/natal-bg.webp', gambarMobile: '/promo/natal-bg-mobile.webp' }, 'xmas');
+assert.deepEqual(L.temaEvent('Black Friday'), { ikon: '🖤', latar: '#020617', gambar: null, gambarMobile: null }, 'black friday');
+assert.deepEqual(L.temaEvent(null), { ikon: '🖤', latar: '#020617', gambar: null, gambarMobile: null }, 'tanpa nama');
 
 // Bonus event: hanya di kartu unggulan kalau event punya unggulan; tanpa unggulan → semua kartu
 const evB = { bonus: 'BOGO', unggulan: { product_id: 'a', plan: 'lifetime' } };

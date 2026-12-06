@@ -214,7 +214,7 @@ function TierPricing() {
 
   // Event promo kelas sedang berjalan → tema event (ikon + gambar latar header, mis. Natal).
   const tema = event && tiers.some((t) => t.promo_diskon) ? temaEvent(event.nama) : null;
-  const gambar = tema?.gambar ?? null;
+  const gambar = (isMobile ? tema?.gambarMobile : tema?.gambar) ?? null;
 
   return (
     <section style={{ background: LP.bg, padding: isMobile ? '48px 20px 32px' : '72px 40px 48px' }}>
