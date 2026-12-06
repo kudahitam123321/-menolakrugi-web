@@ -386,11 +386,11 @@ function SertifikatMember() {
       <div aria-hidden="true" style={{ position: 'absolute', left: '50%', top: isMobile ? 120 : 170, width: isMobile ? 520 : 1100, height: isMobile ? 260 : 360, transform: 'translate(-50%,-50%)', background: 'radial-gradient(ellipse at center, rgba(74,222,128,.32), rgba(22,163,74,.12) 45%, transparent 72%)', filter: 'blur(10px)', pointerEvents: 'none' }} />
       <div ref={refHdr} style={{ ...hdrStyle, position: 'relative', textAlign: 'center', padding: '0 20px', marginBottom: isMobile ? 32 : 48 }}>
         <div style={{ fontSize: isMobile ? 34 : 64, fontWeight: 800, letterSpacing: isMobile ? -1 : -2.5, lineHeight: 1.05, color: '#4ade80' }}>
-          {images.length}+ Sertifikat
+          Bukti nyata, bukan janji.
         </div>
-        <div style={{ marginTop: 12, fontSize: isMobile ? 16 : 26, fontWeight: 600, color: '#F1F5F9', display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-          funded &amp; payout dari member kami
-          <span aria-hidden="true" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: isMobile ? 20 : 28, height: isMobile ? 20 : 28, borderRadius: '50%', background: '#facc15', color: '#030805', fontSize: isMobile ? 12 : 16, fontWeight: 900 }}>✓</span>
+        <div style={{ marginTop: 12, fontSize: isMobile ? 16 : 26, fontWeight: 600, color: '#F1F5F9', lineHeight: 1.4 }}>
+          Lolos challenge &amp; cair payout, langsung dari member kami
+          <span aria-hidden="true" style={{ display: 'inline-flex', verticalAlign: 'middle', marginLeft: isMobile ? 6 : 10, alignItems: 'center', justifyContent: 'center', width: isMobile ? 20 : 28, height: isMobile ? 20 : 28, borderRadius: '50%', background: '#facc15', color: '#030805', fontSize: isMobile ? 12 : 16, fontWeight: 900 }}>✓</span>
         </div>
       </div>
 
