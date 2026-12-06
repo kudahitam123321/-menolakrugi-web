@@ -86,7 +86,7 @@ export default function PromoPage() {
   const gambarHero = (isMobile ? temaHero?.gambarMobile : temaHero?.gambar) ?? null;
   const hero = (judul: string, sub: string, target: Date | null, label: string) => (
     <section style={{ background: gambarHero ? '#0b1f4d' : 'radial-gradient(ellipse at top, #1e293b 0%, #020617 70%)', color: '#fff', padding: '64px 20px 72px', textAlign: 'center' as const, textShadow: gambarHero ? '0 2px 12px rgba(0,0,0,0.6)' : undefined, position: 'relative' as const, overflow: 'hidden' }}>
-      {gambarHero && <LatarEvent gambar={gambarHero} gelap={0.5} kepadatan={isMobile ? 0.8 : 1.2} />}
+      {gambarHero && <LatarEvent gambar={gambarHero} gelap={0.5} kepadatan={isMobile ? 0.8 : 1.2} pudarKe={LP.bg} />}
       <div style={{ position: 'relative' as const, zIndex: 1 }}>
       <div style={{ fontFamily: LP.mono, fontSize: 11, letterSpacing: 2, color: '#4ade80', marginBottom: 14 }}>MENOLAK RUGI · EVENT</div>
       <h1 style={{ fontSize: 'clamp(36px, 7vw, 64px)', fontWeight: 800, margin: 0, letterSpacing: -1 }}>{judul}</h1>
