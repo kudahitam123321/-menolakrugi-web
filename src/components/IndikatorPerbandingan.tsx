@@ -21,7 +21,7 @@ function useIsMobile() {
   return isMobile;
 }
 
-/** 'SMC by MenolakRugi v4.2' → 'v4.2'; tanpa nomor versi → nama apa adanya. */
+/** 'SMC by MenolakRugi v4.3' → 'v4.3'; tanpa nomor versi → nama apa adanya. */
 export function versiDari(nama: string): string {
   return nama.match(/v\d+(\.\d+)*/i)?.[0] ?? nama;
 }
@@ -62,7 +62,7 @@ export function RiwayatDataCard({ embedded = false }: { embedded?: boolean }) {
   );
 }
 
-// Perbandingan indikator lama vs v5 — tampil di antara blok v5 dan blok v4.2.
+// Perbandingan indikator lama vs v5 — tampil di antara blok v5 dan blok v4.3.
 const PERBANDINGAN: { fitur: string; lama: string | boolean; baru: string | boolean }[] = [
   { fitur: 'Pair & timeframe', lama: 'Bebas pair & timeframe', baru: 'Khusus XAUUSD M5' },
   { fitur: 'Akun TradingView', lama: 'Wajib minimal paket Essential (berbayar)', baru: 'Akun gratis pun bisa' },

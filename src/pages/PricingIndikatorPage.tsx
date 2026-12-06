@@ -123,7 +123,7 @@ function ProductPreview({ paket, preorder, produkId, judul, badge, promo, intro 
                 </div>
                 {preorder && (
                   <ul style={{ listStyle: 'none', padding: 0, margin: '16px 0 0', fontSize: 13, color: LP.muted, lineHeight: 1.9 }}>
-                    {['v4.2 langsung hari ini', 'v5 otomatis saat rilis', ...(plan.key !== 'bulanan' ? ['Discord private Menolak Rugi'] : [])].map((t) => (
+                    {['v4.3 langsung hari ini', 'v5 otomatis saat rilis', ...(plan.key !== 'bulanan' ? ['Discord private Menolak Rugi'] : [])].map((t) => (
                       <li key={t}><span style={{ color: LP.primary, fontWeight: 700 }}>✓</span> {t}</li>
                     ))}
                   </ul>
@@ -187,7 +187,7 @@ function LangkahPembelian({ preorder }: { preorder: boolean }) {
                 <div style={{ color: LP.muted, fontSize: 13, lineHeight: 1.6 }}>
                   {step.desc}
                   {i === 4 && preorder && (
-                    <>{' '}<b style={{ color: LP.text }}>Pre-order: link v4.2 dikirim sekarang, link v5 dikirim saat rilis.</b></>
+                    <>{' '}<b style={{ color: LP.text }}>Pre-order: link v4.3 dikirim sekarang, link v5 dikirim saat rilis.</b></>
                   )}
                 </div>
               </div>
@@ -221,7 +221,7 @@ function StripPemilikLama({ tanggalRilis }: { tanggalRilis: Date | null }) {
         maxWidth: 900, margin: '0 auto', padding: '14px 18px', borderRadius: 14, fontSize: 14, lineHeight: 1.5, color: LP.text,
         background: 'linear-gradient(90deg,rgba(22,163,74,.10),rgba(22,163,74,.04))', border: '1px solid rgba(22,163,74,.35)',
       }}>
-        ✅ <b style={{ color: 'var(--lp-primary-hover)' }}>Sudah pakai v4.2 &amp; masih aktif?</b> Kamu otomatis dapat v5 <b style={{ color: 'var(--lp-primary-hover)' }}>gratis</b> saat rilis {fmtTanggalRilis(tanggalRilis)} — tidak perlu beli lagi.
+        ✅ <b style={{ color: 'var(--lp-primary-hover)' }}>Sudah pakai v4.3 &amp; masih aktif?</b> Kamu otomatis dapat v5 <b style={{ color: 'var(--lp-primary-hover)' }}>gratis</b> saat rilis {fmtTanggalRilis(tanggalRilis)} — tidak perlu beli lagi.
       </div>
     </div>
   );
@@ -271,7 +271,7 @@ function HeroV5({ preorder, tanggalRilis }: { preorder: boolean; tanggalRilis: D
       {preorder && (
         <>
           <p style={{ color: LP.muted, fontSize: isMobile ? 14 : 16, lineHeight: 1.6, margin: '12px auto 0', maxWidth: 560 }}>
-            Pre-order sekarang dengan harga early-bird. <b style={{ color: LP.text }}>Langsung dapat v4.2 hari ini</b>, lalu otomatis upgrade ke v5 saat rilis.
+            Pre-order sekarang dengan harga early-bird. <b style={{ color: LP.text }}>Langsung dapat v4.3 hari ini</b>, lalu otomatis upgrade ke v5 saat rilis.
           </p>
           <HitungMundur tanggalRilis={tanggalRilis} />
         </>

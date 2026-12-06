@@ -66,7 +66,7 @@ export default function PromoBanner() {
       <a href="/pricing-indikator" style={gaya}>
         ⏳ SMC Indikator v5 rilis {fmtTanggalRilis(tanggalRilis)} —{' '}
         {kode ? <>pre-order pakai kode {pil(kode)} hemat {kode.diskon}%</> : <u style={{ textUnderlineOffset: 3 }}>pre-order harga early-bird</u>}
-        {' '}sekarang, langsung dapat v4.2 →
+        {' '}sekarang, langsung dapat v4.3 →
       </a>
     );
   }

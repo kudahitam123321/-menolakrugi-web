@@ -130,9 +130,9 @@ export const TOPIK: TopikPanduan[] = [
     blok: [
       { jenis: 'tabel', kolom: ['Produk', 'Paket', 'Harga normal', 'Akun TradingView'], baris: [
         ['SMC v5', 'Lifetime', 'Rp3.000.000', 'Akun gratis pun bisa'],
-        ['SMC v4.2', 'Bulanan / Tahunan / Lifetime', 'Rp200.000 / Rp2.000.000 / Rp3.000.000', 'Wajib minimal Essential'],
+        ['SMC v4.3', 'Bulanan / Tahunan / Lifetime', 'Rp200.000 / Rp2.000.000 / Rp3.000.000', 'Wajib minimal Essential'],
       ] },
-      { jenis: 'teks', isi: 'v5 khusus XAUUSD M5 dengan label entry otomatis; v4.2 bebas pair & timeframe dengan analisa manual. Data backtest v5 ada di menolakrugi.com/backtest-indikator.' },
+      { jenis: 'teks', isi: 'v5 khusus XAUUSD M5 dengan label entry otomatis; v4.3 bebas pair & timeframe dengan analisa manual. Data backtest v5 ada di menolakrugi.com/backtest-indikator.' },
       { jenis: 'langkah', judul: 'Pembeli baru (belum punya akun)', isi: [
         'Buka menolakrugi.com/pricing-indikator, pilih produk dan paket.',
         'Isi Nama Lengkap, Email, dan No. WhatsApp. Punya kode diskon? Isi di kolomnya.',
@@ -155,21 +155,21 @@ export const TOPIK: TopikPanduan[] = [
     blok: [
       { jenis: 'langkah', isi: [
         'Pembeli baru: buat akun TradingView baru lewat link dari admin.',
-        'Pastikan paket TradingView sesuai: v4.2 wajib minimal Essential, v5 bisa akun gratis.',
+        'Pastikan paket TradingView sesuai: v4.3 wajib minimal Essential, v5 bisa akun gratis.',
         'Simpan link profil TradingView di dashboard: menu Produk → Link Profil TradingView.',
         'Setelah pesanan aktif, admin mengirim link script dan video cara setting lewat WhatsApp.',
         'Buka link script saat login di akun TradingView yang sama, tambahkan ke favorit, lalu pilih dari menu Indikator → Favorit di chart.',
         'Atur setting mengikuti video dari admin.',
       ] },
-      { jenis: 'awas', isi: 'Muncul error di v4.2? Itu karena kebijakan batas waktu indikator dari TradingView; upgrade akun ke minimal paket Essential.' },
+      { jenis: 'awas', isi: 'Muncul error di v4.3? Itu karena kebijakan batas waktu indikator dari TradingView; upgrade akun ke minimal paket Essential.' },
     ],
   },
   {
     id: 'klaim-v5', grup: 'indikator', judul: 'Klaim v5 gratis',
-    ringkas: 'Khusus pemilik v4.2 Lifetime yang dibeli sebelum 20 November 2026 — member kelas mentoring tanpa batas tanggal.',
+    ringkas: 'Khusus pemilik v4.3 Lifetime yang dibeli sebelum 20 November 2026 — member kelas mentoring tanpa batas tanggal.',
     blok: [
       { jenis: 'poin', judul: 'Syarat', isi: [
-        'Punya indikator SMC v4.2 dengan status aktif.',
+        'Punya indikator SMC v4.3 dengan status aktif.',
         'Dibeli sebelum v5 rilis (20 November 2026). Khusus member kelas mentoring (Bronze/Gold/Platinum): kapan pun dibeli tetap bisa klaim.',
         'Paket Lifetime. Paket Bulanan/Tahunan tidak termasuk.',
         'Belum punya SMC v5.',

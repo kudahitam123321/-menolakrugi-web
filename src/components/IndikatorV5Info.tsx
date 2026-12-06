@@ -47,7 +47,7 @@ export default function IndikatorV5Info({ orders, onBeli, member }: {
     },
     habis: {
       judul: 'Pre-order v5 harga early-bird',
-      teks: 'Langsung aktif lagi dengan v4.2, otomatis v5 saat rilis.',
+      teks: 'Langsung aktif lagi dengan v4.3, otomatis v5 saat rilis.',
       aksi: tombol('Pre-order →', onBeli),
     },
     'tidak-diketahui': {
@@ -77,7 +77,7 @@ function KlaimV5({ orders, produk, batas, member }: {
 }) {
   const [ditolak, setDitolak] = useState(false);
   if (!produk || !batas) return null;
-  // Member kelas mentoring: v4.2 Lifetime yang dibeli kapan pun tetap boleh klaim (keputusan pemilik 27/11/2026).
+  // Member kelas mentoring: v4.3 Lifetime yang dibeli kapan pun tetap boleh klaim (keputusan pemilik 27/11/2026).
   const dasar = berhakKlaimV5(orders, produk.id, batas, memberKelasBerbayar(member?.tier));
   const tgl = fmtTanggalRilis(batas);
   if (!dasar) {
@@ -87,7 +87,7 @@ function KlaimV5({ orders, produk, batas, member }: {
           <div style={{ width: 42, height: 42, borderRadius: 12, background: LP.primaryTint, display: 'grid', placeItems: 'center', fontSize: 20, flexShrink: 0 }}>🎁</div>
           <div style={{ flex: '1 1 200px', minWidth: 0 }}>
             <div style={{ fontWeight: 700, fontSize: 14, color: LP.text }}>Klaim {produk.nama} gratis</div>
-            <div style={{ fontSize: 12, color: LP.muted, marginTop: 2, lineHeight: 1.5 }}>Khusus pemilik v4.2 Lifetime yang membeli sebelum v5 rilis (member kelas mentoring: kapan pun).</div>
+            <div style={{ fontSize: 12, color: LP.muted, marginTop: 2, lineHeight: 1.5 }}>Khusus pemilik v4.3 Lifetime yang membeli sebelum v5 rilis (member kelas mentoring: kapan pun).</div>
           </div>
           <button onClick={() => setDitolak(true)} style={{ marginLeft: 'auto', fontFamily: LP.sans, fontSize: 13, fontWeight: 700, color: '#fff', background: LP.primary, border: 'none', padding: '9px 14px', borderRadius: 8, cursor: 'pointer', whiteSpace: 'nowrap' as const }}>
             Klaim v5 Gratis →
@@ -98,7 +98,7 @@ function KlaimV5({ orders, produk, batas, member }: {
             <div style={{ fontWeight: 700, fontSize: 13, color: '#b91c1c' }}>Anda tidak memenuhi syarat klaim gratis.</div>
             <div style={{ fontSize: 12, color: '#7f1d1d', marginTop: 6 }}>Syarat klaim {produk.nama} gratis:</div>
             <ol style={{ fontSize: 12, color: '#7f1d1d', margin: '4px 0 0', paddingLeft: 18, lineHeight: 1.6, listStyle: 'decimal' }}>
-              <li>Memiliki indikator SMC versi sebelumnya (v4.2) dengan status aktif.</li>
+              <li>Memiliki indikator SMC versi sebelumnya (v4.3) dengan status aktif.</li>
               <li>Indikator tersebut dibeli sebelum v5 rilis ({tgl}). Khusus member kelas mentoring (Bronze/Gold/Platinum): tanpa batas tanggal beli.</li>
               <li>Paket Lifetime. Paket Bulanan/Tahunan tidak termasuk klaim gratis.</li>
               <li>Belum memiliki {produk.nama}.</li>
@@ -122,7 +122,7 @@ function KlaimV5({ orders, produk, batas, member }: {
       <div style={{ width: 42, height: 42, borderRadius: 12, background: LP.primaryTint, display: 'grid', placeItems: 'center', fontSize: 20, flexShrink: 0 }}>🎁</div>
       <div style={{ flex: '1 1 200px', minWidth: 0 }}>
         <div style={{ fontWeight: 700, fontSize: 14, color: LP.text }}>Kamu dapat {produk.nama} gratis</div>
-        <div style={{ fontSize: 12, color: LP.muted, marginTop: 2, lineHeight: 1.5 }}>Kamu memenuhi syarat sebagai pemilik v4.2 Lifetime. Klaim lalu admin kirim link-nya lewat WhatsApp.</div>
+        <div style={{ fontSize: 12, color: LP.muted, marginTop: 2, lineHeight: 1.5 }}>Kamu memenuhi syarat sebagai pemilik v4.3 Lifetime. Klaim lalu admin kirim link-nya lewat WhatsApp.</div>
       </div>
       <button onClick={klaim} style={{ marginLeft: 'auto', fontFamily: LP.sans, fontSize: 13, fontWeight: 700, color: '#fff', background: LP.primary, border: 'none', padding: '9px 14px', borderRadius: 8, cursor: 'pointer', whiteSpace: 'nowrap' as const }}>
         Klaim v5 Gratis →

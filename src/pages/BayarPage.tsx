@@ -267,7 +267,7 @@ export default function BayarPage() {
                 )}
                 {preorder && (
                   <div style={{ fontSize: 12, color: C.dim, marginTop: 10, lineHeight: 1.5 }}>
-                    Link v4.2 dikirim setelah verifikasi, link v5 saat rilis.
+                    Link v4.3 dikirim setelah verifikasi, link v5 saat rilis.
                   </div>
                 )}
                 <div style={{ marginTop: 16, paddingTop: 16, borderTop: `1px solid ${C.border}` }}>
