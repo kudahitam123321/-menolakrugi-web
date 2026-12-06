@@ -7,7 +7,7 @@ import { Menu, X, Star, ChevronDown, MessageCircle, Send, Music2, Youtube, Phone
 
 import { MRLogo, CandleChart } from '../components/mr';
 import { useApprovedTestimonials, useLandingPreview, useProdukDijual, useProdukIndikator, usePromoEvent } from '../hooks';
-import { diskonMaksEvent, eventBerjalan, eventTampil, temaEvent } from '../lib/indikatorV5';
+import { diskonMaksEvent, eventBerjalan, eventTampil, fmtTanggalRilis, sisaWaktu, temaEvent, type PromoEvent } from '../lib/indikatorV5';
 import LatarCahaya from '../components/LatarCahaya';
 import type { Testimonial } from '../types/mr.types';
 import { supabase } from '../lib/supabase';
@@ -225,6 +225,63 @@ function useAngkaHero() {
   return angka;
 }
 
+/** Sorotan event promo yang sedang berjalan: menjelaskan ke pengunjung baru "lagi ada event apa", isinya apa,
+ *  dan sampai kapan, sebelum judul hero. Semua teks dari promo_event (admin). */
+function EventSorotan({ event, diskon, isMobile }: { event: PromoEvent; diskon: number; isMobile: boolean }) {
+  const tema = temaEvent(event.nama);
+  const selesai = React.useMemo(() => new Date(event.selesai), [event.selesai]);
+  const [now, setNow] = React.useState(() => new Date());
+  React.useEffect(() => { const t = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(t); }, []);
+  const s = sisaWaktu(selesai, now);
+  const adaKelas = !!event.diskon?._tier;
+  const poin = [
+    diskon > 0 ? { ikon: '💸', teks: <>Diskon hingga <b style={{ color: '#4ade80' }}>{diskon}%</b> untuk {adaKelas ? 'indikator & kelas mentoring' : 'indikator SMC'}</> } : null,
+    event.bonus ? { ikon: '🎁', teks: <>{event.bonus}</> } : null,
+    { ikon: '⏰', teks: <>Berlaku sampai <b>{fmtTanggalRilis(selesai)}</b>, setelah itu harga kembali normal</> },
+  ].filter(Boolean) as { ikon: string; teks: React.ReactNode }[];
+  const kotak = (n: number, l: string) => (
+    <div style={{ minWidth: isMobile ? 52 : 60, padding: isMobile ? '6px 4px' : '8px 6px', borderRadius: 10, background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.18)' }}>
+      <div style={{ fontFamily: LP.mono, fontWeight: 800, fontSize: isMobile ? 20 : 24, lineHeight: 1 }}>{String(n).padStart(2, '0')}</div>
+      <div style={{ fontSize: 10, color: '#cbd5e1', marginTop: 3, letterSpacing: 0.4 }}>{l}</div>
+    </div>
+  );
+
+  return (
+    <a href="/promo" data-event-sorotan style={{ textDecoration: 'none', color: '#fff', textAlign: 'left' as const, maxWidth: 1040, margin: isMobile ? '0 auto 28px' : '0 auto 40px', borderRadius: 20, padding: isMobile ? '18px 16px' : '28px 34px', display: isMobile ? 'block' : 'grid', gridTemplateColumns: '1fr auto', columnGap: 36, alignItems: 'center', background: `linear-gradient(135deg, ${tema.latar} 0%, rgba(22,101,52,0.92) 100%)`, border: '2px solid #4ade80', boxShadow: '0 0 0 6px rgba(74,222,128,0.12), 0 20px 50px rgba(0,0,0,0.45)', textShadow: 'none' }}>
+      <div>
+      <div style={{ display: 'flex', flexWrap: 'wrap' as const, alignItems: 'center', gap: 8, marginBottom: 10 }}>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: '#dc2626', color: '#fff', fontFamily: LP.mono, fontWeight: 800, fontSize: 11, letterSpacing: 0.8, padding: '4px 10px', borderRadius: 99 }}>
+          <span className="mr-blink">●</span> EVENT SEDANG BERJALAN
+        </span>
+        <span style={{ fontSize: 13, color: '#cbd5e1', fontWeight: 600 }}>{tema.ikon} {event.nama}</span>
+      </div>
+      <div style={{ fontSize: isMobile ? 24 : 36, fontWeight: 800, lineHeight: 1.15, letterSpacing: -0.5, marginBottom: 12 }}>{event.judul || event.nama}</div>
+      <div style={{ fontSize: 12, fontWeight: 700, color: '#86efac', letterSpacing: 0.6, marginBottom: 6 }}>APA YANG KAMU DAPAT?</div>
+      <ul style={{ listStyle: 'none', margin: '0 0 14px', padding: 0, display: 'grid', gap: 7 }}>
+        {poin.map((p, i) => (
+          <li key={i} style={{ display: 'flex', gap: 10, fontSize: isMobile ? 14 : 15, lineHeight: 1.45, color: '#f1f5f9' }}>
+            <span style={{ flexShrink: 0 }}>{p.ikon}</span><span>{p.teks}</span>
+          </li>
+        ))}
+      </ul>
+      </div>
+      <div style={{ display: 'flex', flexDirection: isMobile ? 'row' as const : 'column' as const, flexWrap: 'wrap' as const, alignItems: isMobile ? 'center' : 'stretch', justifyContent: 'space-between', gap: isMobile ? 12 : 16, paddingLeft: isMobile ? 0 : 32, borderLeft: isMobile ? 'none' : '1px solid rgba(255,255,255,0.15)' }}>
+        {s && (
+          <div>
+            <div style={{ fontSize: 11, color: '#cbd5e1', marginBottom: 5, fontWeight: 600 }}>Promo berakhir dalam</div>
+            <div style={{ display: 'flex', gap: 6, textAlign: 'center' as const }}>
+              {kotak(s.hari, 'HARI')}{kotak(s.jam, 'JAM')}{kotak(s.menit, 'MENIT')}{kotak(s.detik, 'DETIK')}
+            </div>
+          </div>
+        )}
+        <span style={{ flex: isMobile ? '1 1 100%' : '0 0 auto', textAlign: 'center' as const, background: '#4ade80', color: '#052e16', fontWeight: 800, fontSize: isMobile ? 15 : 16, padding: isMobile ? '12px 20px' : '14px 22px', borderRadius: 12 }}>
+          Lihat semua promo →
+        </span>
+      </div>
+    </a>
+  );
+}
+
 function Hero({ malam = false }: { malam?: boolean }) {
   const { preorder } = useProdukIndikator();
   const { event } = usePromoEvent();
@@ -248,6 +305,7 @@ function Hero({ malam = false }: { malam?: boolean }) {
     <section data-hero={malam ? 'malam' : 'gelap'} style={{ position: 'relative', overflow: 'hidden', background: malam ? 'transparent' : 'radial-gradient(ellipse at top, #13233f 0%, #020617 70%)', color: '#fff' }}>
       <div style={{ position: 'relative', zIndex: 1, padding: isMobile ? '44px 20px 48px' : '72px 40px 80px', textShadow: gambar ? '0 2px 14px rgba(0,0,0,0.55)' : undefined }}>
         <div style={{ maxWidth: isMobile ? 720 : 1080, margin: '0 auto', textAlign: 'center' as const }}>
+          {berjalan && <EventSorotan event={event!} diskon={diskon} isMobile={isMobile} />}
           <div className='mr-anim-badge' style={{ fontFamily: LP.mono, display: 'inline-flex', gap: 8, alignItems: 'center', padding: '6px 14px', borderRadius: 20, border: '1px solid rgba(255,255,255,0.18)', background: 'rgba(255,255,255,0.06)', backdropFilter: 'blur(6px)', color: '#cbd5e1', fontSize: 11, letterSpacing: 0.6, marginBottom: 24 }}>
             <span className="mr-blink" style={{ color: '#4ade80' }}>●</span>
             LIVE · SMART MONEY CONCEPT EDUCATION
@@ -275,7 +333,7 @@ function Hero({ malam = false }: { malam?: boolean }) {
           )}
 
           <div className='mr-anim-cta' style={{ maxWidth: 520, margin: '0 auto' }}>
-            {promo && (
+            {promo && !berjalan && (
               <a href="/promo" data-hero-promo style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '12px 14px 12px 18px', marginBottom: 10, borderRadius: 14, border: '1px solid rgba(255,255,255,0.16)', background: 'rgba(2,6,23,0.6)', backdropFilter: 'blur(8px)', color: '#fff', textDecoration: 'none', textAlign: 'left' as const, fontSize: isMobile ? 13 : 14, fontWeight: 600 }}>
                 <span>{tema?.ikon ?? '🖤'} {event!.bonus || `${event!.nama}: diskon hingga ${diskon}%`}</span>
                 <span style={{ flexShrink: 0, background: '#fff', color: '#052e16', fontFamily: LP.mono, fontWeight: 800, fontSize: 12, padding: '5px 10px', borderRadius: 8 }}>-{diskon}%</span>
