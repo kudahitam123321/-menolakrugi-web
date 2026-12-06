@@ -28,7 +28,7 @@ import {
 } from 'lucide-react';
 
 const G = { gold: 'var(--mr-gold)', gold2: 'var(--mr-gold2)' };
-// Contoh tampilan "kaca" (uji coba): aktif lewat ?kaca=1, dimatikan lewat ?kaca=0 (disimpan di localStorage).
+// Tampilan "kaca" = default untuk semua member (owner 2026-12-06). ?kaca=0 mematikan (disimpan di localStorage), ?kaca=1 menyalakan lagi.
 const KACA_BINGKAI: React.CSSProperties = { background: 'rgba(2,6,23,0.55)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)' };
 // Sidebar kaca: panel melayang dengan kilau tipis di tepi atas, latar tembus samar.
 const KACA_SIDEBAR: React.CSSProperties = {
@@ -39,9 +39,9 @@ const KACA_SIDEBAR: React.CSSProperties = {
 };
 function bacaModeKaca(): boolean {
   const q = new URLSearchParams(window.location.search).get('kaca');
-  if (q === '1') localStorage.setItem('mr_dash_kaca', '1');
-  if (q === '0') localStorage.removeItem('mr_dash_kaca');
-  return localStorage.getItem('mr_dash_kaca') === '1';
+  if (q === '1') localStorage.removeItem('mr_dash_kaca');
+  if (q === '0') localStorage.setItem('mr_dash_kaca', '0');
+  return localStorage.getItem('mr_dash_kaca') !== '0';
 }
 const C = {
   bg: 'var(--mr-bg)', sidebar: 'var(--mr-sidebar)', panel: 'var(--mr-panel)', border: 'var(--mr-border)',
