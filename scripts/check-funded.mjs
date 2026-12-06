@@ -25,24 +25,25 @@ assert.equal(L.hitungRisikoChallenge({ target: 8, daily: 0, maxDD: 10, risk: 0.5
 assert.equal(L.hitungRisikoChallenge({ target: 8, daily: 5, maxDD: 0, risk: 0.5, rr: 3 }), null, 'maxDD 0');
 assert.equal(L.hitungRisikoChallenge({ target: 8, daily: 5, maxDD: 10, risk: 1e-320, rr: 3 }), null, 'risk subnormal → tidak Infinity');
 
-// propfirmRules — data 8 firm harus cocok dengan public/panduan-propfirm.html
+// propfirmRules — data 9 firm harus cocok dengan public/panduan-propfirm.html
 const outR = join('node_modules', '.cache', 'bt-check', `pfrules-${Date.now()}.mjs`);
 execSync(`npx esbuild src/lib/propfirmRules.ts --bundle --format=esm --platform=node --log-level=error --outfile="${outR}"`, { stdio: 'inherit' });
 const R = await import(pathToFileURL(resolve(outR)).href);
 const html = readFileSync('public/panduan-propfirm.html', 'utf8');
-assert.equal(R.PROPFIRM_RULES.length, 8, '8 firm');
-assert.deepEqual(R.PROPFIRM_RULES.map((f) => f.anchor), ['p-program', 'fp-program', 't5-program', 'hp-program', 'of-program', 'sl-program', 'tf-program', 'to-program'], 'urutan & anchor');
+assert.equal(R.PROPFIRM_RULES.length, 9, '9 firm');
+assert.deepEqual(R.PROPFIRM_RULES.map((f) => f.anchor), ['fp-program', 'p-program', 't5-program', 'hp-program', 'of-program', 'sl-program', 'tf-program', 'to-program', 'fn-program'], 'urutan & anchor');
 for (const f of R.PROPFIRM_RULES) {
   assert.ok(html.includes(`id="${f.anchor}"`), `anchor ada di panduan: ${f.anchor}`);
   assert.ok(existsSync('public' + f.logo), `logo ada: ${f.logo}`);
   for (const k of ['programAcuan', 'target', 'dailyDD', 'maxDD', 'batasWaktu', 'news', 'weekend', 'consistency', 'payout']) assert.ok(f[k]?.trim(), `${f.id}.${k} terisi`);
   assert.ok(f.cocokUntuk.length > 0, `${f.id}.cocokUntuk terisi`);
 }
-assert.equal(R.PROPFIRM_RULES.reduce((s, f) => s + f.jumlahProgram, 0), 43, 'total program = 43');
+assert.equal(R.PROPFIRM_RULES.reduce((s, f) => s + f.jumlahProgram, 0), 47, 'total program = 47');
 assert.equal(R.cariRuleFirm('FUNDINGPIPS')?.id, 'fundingpips', 'cari case-insensitive');
 assert.equal(R.cariRuleFirm('Top One Trader')?.id, 'topone', 'cari nama panjang');
 assert.equal(R.cariRuleFirm('TopOne')?.id, 'topone', 'cari nama pendek');
 assert.equal(R.cariRuleFirm('Sure Leverage Funding')?.id, 'sureleverage', 'cari SLF');
+assert.equal(R.cariRuleFirm('Funded Next')?.id, 'fundednext', 'cari FundedNext');
 assert.equal(R.cariRuleFirm('Exness'), null, 'broker bukan prop firm');
 assert.ok(!R.cariRuleFirm('Sure Leverage Funding').cocokUntuk.includes('swing'), 'SLF: aturan weekend tidak disebut → bukan swing');
 assert.ok(R.cariRuleFirm('OneFunded').catatan.includes('$100K: 2%'), 'OneFunded: exposure $100K 2%');

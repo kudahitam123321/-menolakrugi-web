@@ -32,7 +32,7 @@ export default function FundedRekomendasi({ firms }: { firms: FirmRekomendasi[] 
     return (
       <div style={{ ...kartu, padding: '36px 20px', textAlign: 'center' }}>
         <div style={{ fontSize: 15, fontWeight: 600, color: LP.text, marginBottom: 6 }}>Rekomendasi sedang disiapkan mentor</div>
-        <div style={{ fontSize: 13, color: LP.muted }}>Sambil menunggu, bandingkan rules 8 prop firm di <a href="#funded/rules" style={{ color: LP.primary, fontWeight: 600 }}>tab Rules Prop Firm</a>.</div>
+        <div style={{ fontSize: 13, color: LP.muted }}>Sambil menunggu, bandingkan rules 9 prop firm di <a href="#funded/rules" style={{ color: LP.primary, fontWeight: 600 }}>tab Rules Prop Firm</a>.</div>
       </div>
     );
   }

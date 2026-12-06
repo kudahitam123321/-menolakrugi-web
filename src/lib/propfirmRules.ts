@@ -1,4 +1,4 @@
-// Ringkasan rules 8 prop firm untuk menu Funded di dashboard member.
+// Ringkasan rules 9 prop firm untuk menu Funded di dashboard member.
 // Sumber: public/panduan-propfirm.html (Edisi 2, rules dicek 1 Desember 2026).
 // Satu baris per firm = program acuan (2-step standar; 1 fase kalau tidak ada 2-step).
 // Kalau panduan diperbarui, perbarui juga file ini. Dicek: node scripts/check-funded.mjs
@@ -32,17 +32,6 @@ export const RULES_DICEK = '1 Desember 2026';
 
 export const PROPFIRM_RULES: PropfirmRule[] = [
   {
-    id: 'propanium', nama: 'Propanium', logo: '/propfirm-logo/propanium.png', anchor: 'p-program',
-    programAcuan: 'Two-Step', jumlahProgram: 6,
-    target: '5% per fase (2 fase)', dailyDD: '4%', maxDD: '7%',
-    batasWaktu: 'Tidak ada (tanpa minimal/maksimal hari)',
-    news: 'Boleh, tapi buka order ±2 menit dari news ditolak',
-    weekend: 'Boleh', consistency: 'Tidak ada',
-    payout: 'Split 90%, min. $15, buffer 4% tidak bisa ditarik',
-    catatan: 'Smart Exit 2% dan cap profit harian 5% di fase funded.',
-    cocokUntuk: ['scalper', 'swing', 'news', 'ea', 'pemula'],
-  },
-  {
     id: 'fundingpips', nama: 'FundingPips', logo: '/propfirm-logo/fundingpips.png', anchor: 'fp-program',
     programAcuan: '2 Step Standard', jumlahProgram: 8,
     target: '8% lalu 5%', dailyDD: '3% atau 5%', maxDD: '10% statis',
@@ -52,6 +41,17 @@ export const PROPFIRM_RULES: PropfirmRule[] = [
     consistency: 'Tidak disebut',
     payout: 'Weekly 60% / Bi-weekly 80% / On Demand 100%',
     cocokUntuk: ['scalper', 'pemula'],
+  },
+  {
+    id: 'propanium', nama: 'Propanium', logo: '/propfirm-logo/propanium.png', anchor: 'p-program',
+    programAcuan: 'Two-Step', jumlahProgram: 6,
+    target: '5% per fase (2 fase)', dailyDD: '4%', maxDD: '7%',
+    batasWaktu: 'Tidak ada (tanpa minimal/maksimal hari)',
+    news: 'Boleh, tapi buka order ±2 menit dari news ditolak',
+    weekend: 'Boleh', consistency: 'Tidak ada',
+    payout: 'Split 90%, min. $15, buffer 4% tidak bisa ditarik',
+    catatan: 'Smart Exit 2% dan cap profit harian 5% di fase funded.',
+    cocokUntuk: ['scalper', 'swing', 'news', 'ea', 'pemula'],
   },
   {
     id: 'the5ers', nama: 'The5ers', logo: '/propfirm-logo/the5ers.png', anchor: 't5-program',
@@ -122,6 +122,18 @@ export const PROPFIRM_RULES: PropfirmRule[] = [
     consistency: 'Tidak ada (min. 3 hari profit)',
     payout: 'Split 85% (s.d. 100% dengan add-on), dua mingguan',
     catatan: 'Trade profit wajib terbuka min. 5 menit; EA hanya di evaluasi.',
+    cocokUntuk: ['swing', 'pemula'],
+  },
+  {
+    id: 'fundednext', nama: 'FundedNext', logo: '/propfirm-logo/fundednext.svg', anchor: 'fn-program',
+    programAcuan: 'Stellar 2-Step', jumlahProgram: 4,
+    target: '8% lalu 5%', dailyDD: '5% (dari saldo kemarin)', maxDD: '10% statis',
+    batasWaktu: 'Tidak ada (min. 5 hari trading per fase)',
+    news: 'Boleh; funded: profit ±5 menit news hanya dihitung 40%',
+    weekend: 'Boleh',
+    consistency: 'Hanya opsi payout On-Demand: hari terbaik maks. 40%',
+    payout: 'Split 80%, pertama 21 hari lalu tiap 14 hari (opsi 60% / 90%)',
+    catatan: 'Funded: total risiko terbuka maks. 3% dan SL wajib; trade < 30 detik dibatasi (Quick Strike).',
     cocokUntuk: ['swing', 'pemula'],
   },
 ];

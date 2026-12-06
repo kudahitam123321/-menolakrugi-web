@@ -1,4 +1,4 @@
-// Sub-tab "Rules Prop Firm" menu Funded — tabel perbandingan 8 firm dari src/lib/propfirmRules.ts.
+// Sub-tab "Rules Prop Firm" menu Funded — tabel perbandingan 9 firm dari src/lib/propfirmRules.ts.
 import { useState } from 'react';
 import { ExternalLink, AlertTriangle } from 'lucide-react';
 import { PROPFIRM_RULES, RULES_DICEK, GAYA_LABEL, type GayaTrading } from '../../lib/propfirmRules';

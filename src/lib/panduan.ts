@@ -216,7 +216,7 @@ export const TOPIK: TopikPanduan[] = [
   },
   {
     id: 'rules-propfirm', grup: 'fitur', judul: 'Rules prop firm',
-    ringkas: 'Panduan drawdown, payout, news, dan larangan 8 prop firm, lengkap dengan contoh kasus berhitung.',
+    ringkas: 'Panduan drawdown, payout, news, dan larangan 9 prop firm, lengkap dengan contoh kasus berhitung.',
     blok: [
       { jenis: 'teks', isi: 'Sebelum membeli challenge, baca dulu aturan prop firm yang kamu pilih. Panduan ini merangkum rules Propanium, FundingPips, The5ers, HolaPrime, OneFunded, Sure Leverage Funding, Tradeify, dan TopOne Trader dalam bahasa sederhana.' },
       { jenis: 'tautan', label: 'Buka Panduan Rules Prop Firm', href: '/panduan-propfirm', ket: 'Drawdown harian & maksimal, jam reset dalam WIB/WITA, syarat payout, news, dan larangan.' },
