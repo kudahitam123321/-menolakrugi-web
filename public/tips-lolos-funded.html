@@ -88,6 +88,17 @@ html{background:#05060a}
 .check li:before{background:rgba(34,197,94,.18)}
 .cta{background:linear-gradient(180deg,rgba(34,197,94,.10),transparent)}
 .btn.ghost{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.2);color:var(--text)}
+/* tamparan */
+.slap-intro{background:rgba(239,68,68,.10);border:1px solid rgba(248,113,113,.35);border-radius:14px;padding:18px 20px;margin-top:18px;color:var(--text)}
+.slaps{display:grid;gap:16px;margin-top:24px}
+.slap{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--down);border-radius:14px;padding:20px 22px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.slap .k{font-family:"Geist Mono",monospace;font-size:12px;letter-spacing:.1em;color:var(--down)}
+.slap h3{font-size:20px;margin:4px 0 10px}
+.slap .fakta{font-size:15px;color:var(--mute);margin:0 0 10px}
+.slap .fakta b{color:var(--text)}
+.slap .tampar{font-size:17px;font-weight:700;color:#fca5a5;border-left:3px solid var(--down);padding:2px 0 2px 12px;margin:12px 0}
+.slap .lakukan{background:rgba(34,197,94,.12);border:1px solid rgba(74,222,128,.35);border-radius:10px;padding:10px 14px;font-size:15px;color:var(--text)}
+.slap .lakukan b{color:var(--up)}
 </style>
 </head>
 <body>
@@ -117,7 +128,7 @@ v.poster=i.src;v.src='/latar/'+n+'.mp4';var p=function(){if(!document.hidden)v.p
     <div class="stats">
       <div class="stat"><div class="n red">10–20%</div><div class="l">perkiraan trader yang lolos challenge</div></div>
       <div class="stat"><div class="n red">78,7%</div><div class="l">challenge gagal di satu firm karena melanggar <strong>daily loss</strong></div></div>
-      <div class="stat"><div class="n green">±2×</div><div class="l">peluang lolos dengan lot kecil vs lot agresif</div></div>
+      <div class="stat"><div class="n green">±2×</div><div class="l">peluang lolos dengan risk kecil vs risk agresif</div></div>
     </div>
     <p class="note">Catatan: angka di atas berasal dari laporan prop firm dan blog industri (sumber di bawah). Hampir tidak ada firm yang merilis data resmi yang diaudit, jadi anggap sebagai gambaran umum.</p>
   </div>
@@ -131,7 +142,7 @@ v.poster=i.src;v.src='/latar/'+n+'.mp4';var p=function(){if(!document.hidden)v.p
     <p>Akun $10.000, daily loss 5% ($500), total drawdown 10%. Trader sudah profit +4% dan tinggal sedikit lagi ke target.</p>
     <div class="timeline">
       <div class="tl"><div class="t">09.00</div><div class="d">Entry setup biasa, risk 1%. Kena SL. <span class="red">−1%</span></div></div>
-      <div class="tl"><div class="t">10.30</div><div class="d">"Harus balik modal." Entry lagi tanpa konfirmasi, lot dinaikkan jadi 2%. SL lagi. <span class="red">−3%</span></div></div>
+      <div class="tl"><div class="t">10.30</div><div class="d">"Harus balik modal." Entry lagi tanpa konfirmasi, risk dinaikkan jadi 2%. SL lagi. <span class="red">−3%</span></div></div>
       <div class="tl"><div class="t">13.15</div><div class="d">Emosi. Entry 3%, SL dilebarkan supaya "tidak kena". Floating minus makin dalam.</div></div>
       <div class="tl bad"><div class="t">14.02</div><div class="d"><strong class="red">Equity menyentuh −5% hari itu. Akun gagal.</strong> Padahal total drawdown belum sampai 1%.</div></div>
     </div>
@@ -146,8 +157,8 @@ v.poster=i.src;v.src='/latar/'+n+'.mp4';var p=function(){if(!document.hidden)v.p
     <h2>5 penyebab utama gagal funded</h2>
     <div class="causes">
       <div class="cause"><div class="i">01</div><div><h3>Melanggar daily loss</h3><p>Satu hari buruk menutup akun walau total drawdown masih aman.</p></div></div>
-      <div class="cause"><div class="i">02</div><div><h3>Revenge trading</h3><p>Menaikkan lot atau menambah entry setelah loss supaya cepat balik modal.</p></div></div>
-      <div class="cause"><div class="i">03</div><div><h3>Lot terlalu besar</h3><p>Ingin cepat sampai target, jadi 3–4 loss beruntun sudah menghabiskan batas.</p></div></div>
+      <div class="cause"><div class="i">02</div><div><h3>Revenge trading</h3><p>Menaikkan risk atau menambah entry setelah loss supaya cepat balik modal.</p></div></div>
+      <div class="cause"><div class="i">03</div><div><h3>Risk per trade terlalu besar</h3><p>Ingin cepat sampai target, jadi 3–4 loss beruntun sudah menghabiskan batas.</p></div></div>
       <div class="cause"><div class="i">04</div><div><h3>Overtrading</h3><p>Mengambil setup yang "lumayan", bukan setup yang sesuai SOP.</p></div></div>
       <div class="cause"><div class="i">05</div><div><h3>Tidak paham aturan firm</h3><p>Tidak tahu daily loss dihitung dari equity (termasuk floating), jam reset server, larangan news, atau consistency rule.</p></div></div>
     </div>
@@ -165,7 +176,7 @@ v.poster=i.src;v.src='/latar/'+n+'.mp4';var p=function(){if(!document.hidden)v.p
       <div class="card"><div class="num">ATURAN 2</div><h3>Pasang daily stop sendiri, lebih ketat dari aturan firm</h3><p>Buat batas pribadi 30–50% lebih kecil dari daily loss firm. Kalau batas firm 5%, kamu berhenti di −2% sampai −2,5%.</p><div class="rule">Aturan simpel: <strong>2 loss di hari yang sama → tutup chart.</strong></div></div>
       <div class="card"><div class="num">ATURAN 3</div><h3>Hitung dari equity, bukan dari posisi yang sudah ditutup</h3><p>Banyak firm menghitung floating loss juga, dan batas harian di-reset di jam server. Cek detail tiap firm di <a href="/panduan-propfirm">Panduan Rules Prop Firm</a>.</p></div>
       <div class="card"><div class="num">ATURAN 4</div><h3>Hanya ambil setup A+</h3><p>POI valid di area Deep plus konfirmasi stack M5 dan M3/M1. Challenge bukan tempat mencoba setup baru.</p></div>
-      <div class="card"><div class="num">ATURAN 5</div><h3>Jangan naikkan lot, apa pun alasannya</h3><p>Tidak setelah loss, tidak juga saat mendekati target. Kalau sudah dekat target, justru turunkan risk ke 0,25%.</p></div>
+      <div class="card"><div class="num">ATURAN 5</div><h3>Jangan naikkan risk, apa pun alasannya</h3><p>Tidak setelah loss, tidak juga saat mendekati target. Kalau sudah dekat target, justru turunkan risk ke 0,25%.</p></div>
       <div class="card"><div class="num">ATURAN 6</div><h3>Hindari jam news merah</h3><p>NFP, CPI, FOMC: spread melebar, slippage besar, dan beberapa firm melarang entry di sekitar jam news.</p></div>
       <div class="card"><div class="num">ATURAN 7</div><h3>Pilih firm yang aturannya cocok dengan gayamu</h3><p>Perhatikan batas waktu, boleh tidaknya hold akhir pekan, dan ada tidaknya consistency rule.</p></div>
       <div class="card"><div class="num">ATURAN 8</div><h3>Isi jurnal setiap trade</h3><p>Jurnal adalah satu-satunya bukti apakah edge kamu masih jalan atau kamu sedang trading dengan emosi.</p></div>
@@ -198,10 +209,34 @@ v.poster=i.src;v.src='/latar/'+n+'.mp4';var p=function(){if(!document.hidden)v.p
   </div>
 </section>
 
+<!-- TAMPARAN -->
+<section id="tamparan">
+  <div class="wrap">
+    <div class="tag" style="color:var(--down)">06 · Tamparan keras</div>
+    <h2>12 kesalahan nyata yang bikin trader gagal, atau sudah lolos tapi <span class="red">tidak dibayar</span>.</h2>
+    <p>Bagian ini sengaja ditulis keras. Semua diambil dari data industri dan kasus nyata trader prop firm, bukan teori. Kalau ada yang terasa menyindirmu, bagus. Lebih baik tersinggung sekarang daripada akunmu hangus nanti.</p>
+    <div class="slap-intro"><strong>Pahit tapi nyata:</strong> dari 100 orang yang beli challenge, sekitar 14 lolos dan hanya sekitar 7 yang pernah menerima payout. Sisanya membayar untuk gagal.</div>
+    <div class="slaps">
+      <div class="slap"><div class="k">TAMPARAN 01</div><h3>Mengira lolos challenge = sudah sukses</h3><p class="fakta"><b>Faktanya:</b> Data FPFX Tech dari 300.000 akun di 10 prop firm: hanya <b>14% lolos</b> challenge, dan cuma <b>7% dari semua trader</b> yang pernah menerima payout. Rata-rata payout-nya hanya <b>sekitar 4% dari ukuran akun</b>.</p><p class="tampar">Lolos challenge itu baru tiket masuk. Kalau kamu sudah merasa jadi trader pro di sini, kamu sedang antre jadi bagian 93% yang tidak pernah dibayar.</p><div class="lakukan"><b>Lakukan ini:</b> Ukur dirimu dari payout ke-2 dan ke-3, bukan dari email "Congratulations, you passed".</div></div>
+      <div class="slap"><div class="k">TAMPARAN 02</div><h3>Beli challenge lagi, lagi, dan lagi</h3><p class="fakta"><b>Faktanya:</b> Rata-rata trader menghabiskan <b>sekitar $800 untuk ±3 challenge</b> di 2 prop firm. Ada trader yang mengaku sudah membakar <b>sekitar $10.000</b> untuk biaya challenge selama beberapa tahun. Model bisnis prop firm memang hidup dari biaya challenge orang yang gagal.</p><p class="tampar">Tombol "Reset" itu bukan kesempatan kedua. Itu mesin slot. Kalau sistemmu belum terbukti, beli challenge baru cuma cara mahal untuk gagal dengan cara yang sama.</p><div class="lakukan"><b>Lakukan ini:</b> Gagal 2 kali berturut-turut → STOP beli. Balik ke akun demo/kecil, isi jurnal 30 hari, baru coba lagi kalau win rate dan RR-mu terbukti.</div></div>
+      <div class="slap"><div class="k">TAMPARAN 03</div><h3>Risk dinaikkan setelah lolos atau setelah payout pertama</h3><p class="fakta"><b>Faktanya:</b> Kesalahan paling sering di akun funded: trader berubah dari mode "bertahan" ke mode "kejar profit" begitu lolos, lalu melanggar aturan yang justru membuatnya lolos.</p><p class="tampar">Yang membuatmu lolos adalah risk kecil dan sabar. Begitu kamu merasa "sekarang saatnya cuan besar", kamu sedang membuang akun yang susah payah kamu dapat.</p><div class="lakukan"><b>Lakukan ini:</b> Di akun funded, pakai risk <b>sama atau lebih kecil</b> dari saat challenge. Lot boleh berubah mengikuti lebar SL, tapi risk % per trade harus tetap sama. Naikkan ukuran akun lewat scaling resmi firm, bukan dengan menaikkan risk.</div></div>
+      <div class="slap"><div class="k">TAMPARAN 04</div><h3>Login dari IP, VPN, VPS, atau perangkat yang sama dengan orang lain</h3><p class="fakta"><b>Faktanya:</b> Dari analisis 1.150 keluhan trader terhadap 15 prop firm (MQL5, November 2026), <b>8,3%</b> akunnya ditutup karena IP/VPN/VPS/perangkat sama dengan akun lain, dan ini disebut penyebab tunggal terbesar <b>payout ditolak</b> di sampel tersebut.</p><p class="tampar">Pakai jasa joki/pass challenge, login di laptop teman, atau satu VPS rame-rame? Kamu bukan sedang cari jalan pintas. Kamu sedang menyiapkan alasan buat firm untuk tidak membayarmu.</p><div class="lakukan"><b>Lakukan ini:</b> Satu akun, satu orang, satu perangkat milik sendiri. Jangan pernah pakai jasa joki atau bagi login ke siapa pun.</div></div>
+      <div class="slap"><div class="k">TAMPARAN 05</div><h3>Copy trade, EA, dan hedging antar akun tanpa baca aturan</h3><p class="fakta"><b>Faktanya:</b> Di sampel yang sama, <b>4,6%</b> kasus karena copy trading / group trading / EA terdeteksi, dan <b>1,5%</b> karena hedging di dalam atau antar akun. Contoh nyata: FundedNext menolak payout karena copy trade antar akun funded.</p><p class="tampar">Firm melihat semua eksekusi kamu sampai hitungan milidetik. Entry yang identik dengan akun lain atau posisi yang saling mengunci itu bukan strategi pintar. Itu bukti yang kamu kirim sendiri.</p><div class="lakukan"><b>Lakukan ini:</b> Sebelum pakai EA atau trade copier, cari kalimatnya di aturan firm. Tidak tertulis "boleh" = anggap <b>tidak boleh</b>. Hedging antar akun/antar firm: jangan pernah.</div></div>
+      <div class="slap"><div class="k">TAMPARAN 06</div><h3>Tidak baca aturan sampai detail terkecil</h3><p class="fakta"><b>Faktanya:</b> Rincian dari analisis 1.150 keluhan: daily/max loss dilanggar <b>7,8%</b>, wajib SL atau batas risk per trade <b>5,6%</b>, batas open loss terpisah dari daily loss <b>2,5%</b>, consistency rule <b>2,2%</b>, aturan baru muncul setelah lolos <b>1,8%</b>, minimum holding time/HFT <b>1,8%</b>, aturan news <b>1,7%</b>.</p><p class="tampar">"Saya tidak tahu ada aturan itu" tidak pernah mengembalikan akun siapa pun. Kamu bayar challenge, berarti kamu setuju. Firm tidak wajib mengingatkan, kamu yang wajib membaca.</p><div class="lakukan"><b>Lakukan ini:</b> Sebelum bayar, screenshot halaman aturan & FAQ firm. Catat: daily loss dihitung dari apa, jam reset, aturan news, consistency, holding time, risk per trade. Bandingkan di <a href="/panduan-propfirm">Rules Prop Firm</a>.</div></div>
+      <div class="slap"><div class="k">TAMPARAN 07</div><h3>KYC dan negara baru dicek saat mau payout</h3><p class="fakta"><b>Faktanya:</b> <b>6,9%</b> keluhan di sampel MQL5 menyangkut verifikasi identitas (KYC). Beberapa firm juga melarang negara tertentu; contohnya Tradeify melarang trader Indonesia.</p><p class="tampar">Profit di akun yang tidak bisa kamu tarik itu sama saja dengan nol. Lebih sakit lagi kalau baru tahu setelah capek-capek lolos.</p><div class="lakukan"><b>Lakukan ini:</b> Sebelum beli challenge, pastikan negara Indonesia diizinkan dan siapkan KTP/paspor + bukti alamat yang namanya sama persis dengan akun.</div></div>
+      <div class="slap"><div class="k">TAMPARAN 08</div><h3>All-in satu trade lalu berdoa</h3><p class="fakta"><b>Faktanya:</b> <b>2,9%</b> kasus ditolak dengan alasan "gambling" atau strategi terlarang. Klausul ini sering dirumuskan longgar, jadi satu trade dengan risk besar yang kebetulan profit pun bisa dianulir.</p><p class="tampar">Kalau profitmu datang dari satu-dua trade nekat, itu bukan skill. Firm tahu, dan mereka berhak tidak membayarnya.</p><div class="lakukan"><b>Lakukan ini:</b> Pasang SL di setiap trade, risk per trade konsisten (0,5–1%), dan jangan ada satu hari yang menyumbang sebagian besar profitmu.</div></div>
+      <div class="slap"><div class="k">TAMPARAN 09</div><h3>Memilih firm karena promo paling besar</h3><p class="fakta"><b>Faktanya:</b> My Forex Funds, salah satu prop firm terbesar, asetnya dibekukan regulator AS (CFTC) pada Agustus 2023. Sekitar <b>135.000 customer</b> terdampak dan payout yang tertunda baru mulai dibayar lagi April 2026, hampir 3 tahun kemudian.</p><p class="tampar">Diskon 90% tidak ada artinya kalau firm-nya tidak bisa atau tidak mau membayar. Firm yang murah tapi payout macet itu bukan murah, itu mahal.</p><div class="lakukan"><b>Lakukan ini:</b> Pilih firm dari rekam jejak payout, bukan dari banner diskon. Cek rating di <a href="/panduan-propfirm">panduan kami</a>, dan tarik payout begitu memenuhi syarat, jangan ditimbun.</div></div>
+      <div class="slap"><div class="k">TAMPARAN 10</div><h3>Mengira akun funded itu uang sungguhan yang aman</h3><p class="fakta"><b>Faktanya:</b> Sebagian besar akun funded adalah <b>akun simulasi</b> dengan harga live. Payout yang kamu terima memang uang nyata, tetapi dibayar oleh firm, dan firm memeriksa setiap trade sebelum membayar.</p><p class="tampar">Kamu tidak sedang mengelola uang firm. Kamu sedang diuji terus-menerus. Setiap trade asal-asalan adalah alasan yang sah untuk menolak payout-mu.</p><div class="lakukan"><b>Lakukan ini:</b> Perlakukan setiap trade di akun funded seperti akan diaudit: ada alasan entry, ada SL, ada di jurnal.</div></div>
+      <div class="slap"><div class="k">TAMPARAN 11</div><h3>Menetapkan target harian lalu merasa dikejar-kejar</h3><p class="fakta"><b>Faktanya:</b> Banyak trader memasang target "harus profit sekian per hari" atau "harus lolos minggu ini". Padahal sebagian besar prop firm sekarang <b>tidak lagi memberi batas waktu</b> untuk challenge. Tekanan itu dibuat sendiri, dan ujungnya selalu sama: entry di setup yang belum siap, risk dinaikkan, lalu overtrading menjelang akhir hari.</p><p class="tampar">Market tidak tahu dan tidak peduli target kamu. Begitu kamu "harus" profit hari ini, kamu berhenti menunggu setup dan mulai memaksa market memberi uang. Market selalu menang di permainan itu.</p><div class="lakukan"><b>Lakukan ini:</b> Ganti target profit dengan target proses: "hari ini hanya entry kalau setup sesuai SOP". Tidak ada setup = tidak trading, dan itu hari yang berhasil. Kalau firm punya batas waktu, hitung dengan kalkulator di atas: berapa TP yang dibutuhkan per minggu dengan risk normal, bukan risk dinaikkan.</div></div>
+      <div class="slap"><div class="k">TAMPARAN 12</div><h3>Trading saat pikiran sedang kacau</h3><p class="fakta"><b>Faktanya:</b> Lihat lagi cerita akun hangus di atas: yang menghabiskan akun bukan setup pertama, tetapi keputusan yang diambil dalam keadaan emosi. Kurang tidur, habis ribut, masalah keuangan, atau baru saja loss, semuanya membuat kamu melihat setup yang sebenarnya tidak ada.</p><p class="tampar">Kalau kepalamu sedang berantakan, jangan buka chart. Akun challenge bukan tempat pelampiasan stres. Market bukan psikolog, dan tagihan "sesi curhat" di sana dibayar dengan akunmu.</p><div class="lakukan"><b>Lakukan ini:</b> Sebelum buka platform, tanya diri sendiri: "Kalau hari ini loss 2 kali, apakah saya bisa berhenti dengan tenang?" Kalau jawabannya ragu, hari ini libur. Tulis kondisi emosimu di jurnal setiap trade supaya polanya kelihatan.</div></div>
+    </div>
+  </div>
+</section>
+
 <!-- CHECKLIST -->
 <section>
   <div class="wrap">
-    <div class="tag">06 · Sebelum mulai challenge</div>
+    <div class="tag">07 · Sebelum mulai challenge</div>
     <h2>Checklist harian</h2>
     <ul class="check">
       <li>Sudah baca aturan firm: daily loss, max drawdown, jam reset, larangan news, consistency rule.</li>
@@ -237,6 +272,13 @@ v.poster=i.src;v.src='/latar/'+n+'.mp4';var p=function(){if(!document.hidden)v.p
     <li><a href="https://www.mql5.com/en/blogs/post/770118">MQL5 – Why Most Prop Firm Challenges Fail in a Single Session</a></li>
     <li><a href="https://damnpropfirms.com/trading-guides/why-traders-fail-prop-challenges-drawdown-mistakes/">damnpropfirms – Why Traders Fail Prop Challenges</a></li>
     <li><a href="https://www.benzinga.com/money/how-to-pass-a-prop-firm-challenge">Benzinga – How to Pass a Prop Firm Challenge</a></li>
+  <li><a href="https://www.financemagnates.com/forex/exclusive-only-7-of-300000-prop-trading-accounts-achieved-payouts/">Finance Magnates – Only 7% of 300,000 Prop Trading Accounts Achieved Payouts (data FPFX Tech)</a></li>
+    <li><a href="https://www.mql5.com/en/blogs/post/779301">MQL5 – Why traders lose prop firm accounts: what 1,150 negative reviews say</a></li>
+    <li><a href="https://finance.yahoo.com/news/inside-12-billion-prop-trading-183001184.html">Business Insider via Yahoo Finance – Inside the $12 billion prop trading industry</a></li>
+    <li><a href="https://www.cftc.gov/PressRoom/PressReleases/8771-23">CFTC – Release 8771-23 (My Forex Funds)</a></li>
+    <li><a href="https://www.financemagnates.com/forex/anyone-that-had-requested-a-payout-should-be-expecting-communications-shortly-says-mff-ceo-murtuza-kazmi/">Finance Magnates – MFF mulai menghubungi trader soal payout</a></li>
+    <li><a href="https://www.babypips.com/news/zero-payout-denial-prop-firms-2026-03-16">BabyPips – Payout denial di prop firm</a></li>
+    <li><a href="https://cryptoslate.com/guides/live-vs-simulated-funded-accounts/">CryptoSlate – Live vs Simulated Funded Accounts</a></li>
   </ul>
   <p style="margin-top:14px">Bukan nasihat keuangan. Trading mengandung risiko kehilangan modal.</p>
 </div>
