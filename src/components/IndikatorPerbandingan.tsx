@@ -79,7 +79,8 @@ const PERBANDINGAN: { fitur: string; lama: string | boolean; baru: string | bool
   { fitur: 'Cocok untuk', lama: 'Yang mau belajar membaca SMC & analisa sendiri', baru: 'Yang mau eksekusi disiplin tanpa analisa panjang' },
 ];
 
-export function TabelPerbandingan({ namaLama, namaBaru, embedded = false }: { namaLama: string; namaBaru: string; embedded?: boolean }) {
+/** gelap: judul berwarna terang untuk latar gelap (mis. halaman Produk saat event berjalan). */
+export function TabelPerbandingan({ namaLama, namaBaru, embedded = false, gelap = false }: { namaLama: string; namaBaru: string; embedded?: boolean; gelap?: boolean }) {
   const isMobile = useIsMobile();
   const sel = (v: string | boolean, baru: boolean) =>
     typeof v === 'string'
@@ -92,8 +93,8 @@ export function TabelPerbandingan({ namaLama, namaBaru, embedded = false }: { na
     <section style={embedded ? {} : { background: LP.bg, padding: isMobile ? '8px 20px 40px' : '8px 40px 56px' }}>
       <div style={{ maxWidth: embedded ? 'none' : 900, margin: '0 auto' }}>
         <div style={{ textAlign: 'center' as const, marginBottom: 20 }}>
-          <div style={{ fontFamily: LP.mono, color: LP.muted, fontSize: 11, letterSpacing: 0.8 }}>// PERBANDINGAN</div>
-          <h2 style={{ fontSize: isMobile ? 22 : 30, letterSpacing: -0.8, fontWeight: 800, color: LP.text, margin: '10px 0 0' }}>Pilih yang Cocok Buatmu</h2>
+          <div style={{ fontFamily: LP.mono, color: gelap ? '#cbd5e1' : LP.muted, fontSize: 11, letterSpacing: 0.8 }}>// PERBANDINGAN</div>
+          <h2 style={{ fontSize: isMobile ? 22 : 30, letterSpacing: -0.8, fontWeight: 800, color: gelap ? '#fff' : LP.text, margin: '10px 0 0' }}>Pilih yang Cocok Buatmu</h2>
         </div>
         <div style={{ background: LP.surface, border: `1px solid ${LP.border}`, borderRadius: LP.radius, overflow: 'hidden', boxShadow: LP.shadowSm, fontSize: isMobile ? 12 : 14 }}>
           <div style={{ display: 'grid', gridTemplateColumns: kolom, background: LP.bg, borderBottom: `1px solid ${LP.border}` }}>

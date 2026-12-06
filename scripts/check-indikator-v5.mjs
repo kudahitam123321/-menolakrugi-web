@@ -196,4 +196,26 @@ assert.equal(L.bonusDiKartu(evB, false), false, 'kartu biasa tanpa bonus');
 assert.equal(L.bonusDiKartu({ bonus: 'SCOB', unggulan: null }, false), true, 'tanpa unggulan → semua');
 assert.equal(L.bonusDiKartu({ bonus: null, unggulan: null }, true), false, 'tanpa bonus');
 
+// Rincian event untuk kartu event di tab Produk member
+const evR = { aktif: true, nama: 'Christmas Sale', judul: 'Christmas Came Early', subjudul: 'Diskon 40%', mulai: '2026-12-05T17:00:00Z', selesai: '2026-12-25T16:59:59Z',
+  diskon: { _kelas: { lifetime: 50 }, a: { bulanan: 40, lifetime: 40 }, b: { lifetime: 40 } }, bonus: 'Beli v4.3 Lifetime gratis v5', unggulan: { product_id: 'a', plan: 'lifetime' } };
+const pA = { id: 'a', nama: 'SMC v4.3', harga_bulanan: 200000, harga_lifetime: 1500000 };
+const pB = { id: 'b', nama: 'SMC v5', harga_lifetime: 3000000 };
+const pC = { id: 'c', nama: 'Tanpa diskon', harga_lifetime: 100000 };
+const nowR = new Date('2026-12-06T08:00:00Z');
+const rR = L.rincianEvent(evR, [pB, pA, pC], nowR);
+assert.equal(rR.judul, 'Christmas Came Early', 'judul');
+assert.equal(rR.bonus, 'Beli v4.3 Lifetime gratis v5', 'bonus');
+assert.deepEqual(rR.unggulan, { product_id: 'a', plan: 'lifetime', nama: 'SMC v4.3', paket: 'Lifetime' }, 'unggulan + nama produk');
+assert.deepEqual(rR.diskon, [
+  { product_id: 'b', nama: 'SMC v5', paket: [{ nama: 'Lifetime', diskon: 40 }] },
+  { product_id: 'a', nama: 'SMC v4.3', paket: [{ nama: 'Bulanan', diskon: 40 }, { nama: 'Lifetime', diskon: 40 }] },
+], 'produk tanpa diskon event tidak tampil');
+assert.equal(rR.selesai.toISOString(), '2026-12-25T16:59:59.000Z', 'selesai');
+const rK = L.rincianEvent(evR, [pB, pA], nowR, { kelas: true });
+assert.deepEqual(rK.diskon[0].paket, [{ nama: 'Lifetime', diskon: 50 }], 'member kelas: diskon _kelas lebih besar');
+assert.equal(L.rincianEvent(evR, [pA], new Date('2026-12-26T00:00:00Z')), null, 'event selesai → null');
+assert.equal(L.rincianEvent(null, [pA], nowR), null, 'tanpa event → null');
+assert.equal(L.rincianEvent({ ...evR, unggulan: { product_id: 'x', plan: 'lifetime' } }, [pA], nowR).unggulan, null, 'unggulan produk tidak dijual → null');
+
 console.log('OK — status pre-order');

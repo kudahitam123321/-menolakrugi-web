@@ -3321,6 +3321,11 @@ export default function AdminPage({ initialTab, embedded }: { initialTab?: strin
                                 <button onClick={()=>{setEditPPanduanFile(null);setEditPPanduanUrl('');if(editPPanduanRef.current)editPPanduanRef.current.value='';}} style={{background:'transparent',border:'none',color:'#ef4444',cursor:'pointer',fontSize:11}}>✕ hapus</button>
                               )}
                             </div>
+                            {!editPPanduanFile && (
+                              <input value={editPPanduanUrl} onChange={e=>setEditPPanduanUrl(e.target.value.trim())}
+                                placeholder="atau link video tutorial YouTube (tombol jadi 'Tonton Tutorial')"
+                                style={{marginTop:6,width:'100%',background:'#0d0d0d',border:'1px solid #2a2a2a',padding:'6px 10px',fontFamily:'monospace',fontSize:10,color:'#ddd',boxSizing:'border-box'}}/>
+                            )}
                           </div>
                           <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:10}}>
                             <button onClick={()=>setEditPAktif(v=>!v)}

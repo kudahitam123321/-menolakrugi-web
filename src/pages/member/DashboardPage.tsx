@@ -9,11 +9,13 @@ import CompetitionPage from '../CompetitionPage';
 import { trackVideoWatch } from '../../hooks/useWatchHistory';
 import { usePromoEvent } from '../../hooks';
 import IndikatorV5Info from '../../components/IndikatorV5Info';
+import EventPromoProduk, { EventPromoHook } from '../../components/EventPromoProduk';
+import LatarEvent from '../../components/LatarEvent';
 import { bacaSeen, tandaiDilihat, hitungKoreksiBaru } from '../../lib/koreksiJurnal';
 import { tabDariHash, subTabDariHash, simpanTabDiUrl } from '../../lib/tabUrl';
 import FundedHub, { SUB_FUNDED, type SubFunded } from '../../components/funded/FundedHub';
 import { RiwayatDataCard, TabelPerbandingan, versiDari } from '../../components/IndikatorPerbandingan';
-import { diskonEfektif, labelPromo, memberKelasBerbayar, paketDariProduk, terbaruDari } from '../../lib/indikatorV5';
+import { diskonEfektif, eventBerjalan, labelPromo, temaEvent, memberKelasBerbayar, paketDariProduk, terbaruDari } from '../../lib/indikatorV5';
 import {
   Search, LayoutGrid, PlayCircle, BookOpen, LineChart, NotebookPen, ClipboardList,
   MessageCircle, Landmark, ShoppingBag, Rocket, Trophy, Medal, Award, Target, Star,
@@ -437,6 +439,8 @@ function CertificateCanvas({ nama, tier, tanggal }: { nama: string; tier: string
 
 export default function DashboardPage() {
   const { event: promoEvent } = usePromoEvent();
+  // Selama event berjalan, seluruh halaman Produk memakai latar tema event (navy + gambar Natal di atas).
+  const temaProduk = eventBerjalan(promoEvent) ? temaEvent(promoEvent!.nama) : null;
   const [member, setMember]           = useState<Member | null>(null);
   // Tab aktif ikut disimpan di URL (#jurnal) supaya reload tetap di tab yang sama.
   const [active, setActive]           = useState(() =>
@@ -1495,6 +1499,8 @@ export default function DashboardPage() {
                     <h1 style={{ fontSize: 22, fontWeight: 700, letterSpacing: -0.5, margin: 0, color: LP.text }}>{member.nama}</h1>
                   </div>
 
+                  <EventPromoHook event={promoEvent} produk={products as any} kelas={diskonKelas} onBuka={() => { setActive('produk'); setProdView('katalog'); }} />
+
                   <div style={{ background: LP.surface, border: `1px solid ${LP.border}`, borderRadius: 16, padding: 24, position: 'relative' as const, overflow: 'hidden' }}>
                     <div style={{ position: 'absolute' as const, top: 0, left: 0, right: 0, height: 4, background: order ? statusColor(order.status) : LP.border }} />
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18, flexWrap: 'wrap' as const, gap: 10 }}>
@@ -1590,6 +1596,8 @@ export default function DashboardPage() {
                   )}
                 </div>
               </div>
+
+              {eventBerjalan(promoEvent) && <div style={{ marginBottom: 16 }}><EventPromoHook event={promoEvent} produk={products as any} kelas={diskonKelas} onBuka={() => { setActive('produk'); setProdView('katalog'); }} /></div>}
 
               {/* ── Progress belajar — compact bars ── */}
               {(() => {
@@ -2757,18 +2765,23 @@ export default function DashboardPage() {
 
           {/* ══ PRODUK ══ */}
           {active === 'produk' && (
-            <div className="mr-content-pad" style={{ padding: 24, background: LP.bg, minHeight: '100%' }}>
+            <div className="mr-content-pad" style={{ padding: 24, background: temaProduk ? temaProduk.latar : LP.bg, minHeight: '100%', position: 'relative', isolation: 'isolate' }}>
+              {temaProduk?.gambar && (
+                <div aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 'min(820px, 100%)', zIndex: -1, pointerEvents: 'none' }}>
+                  <LatarEvent gambar={(isMobile ? temaProduk.gambarMobile : temaProduk.gambar) || temaProduk.gambar} gelap={0.55} kepadatan={isMobile ? 0.8 : 1.1} pudarKe={temaProduk.latar} />
+                </div>
+              )}
               {/* Header + toggle */}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 24, flexWrap: 'wrap' as const, gap: 12 }}>
                 <div>
-                  <div style={{ fontFamily: LP.mono, color: LP.primary, fontSize: 10, letterSpacing: 1, marginBottom: 6 }}>TOKO PRODUK</div>
-                  <h2 style={{ fontSize: 22, fontWeight: 700, margin: '0 0 4px', color: LP.text }}>Produk Indikator</h2>
-                  <p style={{ color: LP.muted, fontSize: 13, margin: 0 }}>Indikator TradingView eksklusif dari Menolak Rugi.</p>
+                  <div style={{ fontFamily: LP.mono, color: temaProduk ? '#4ade80' : LP.primary, fontSize: 10, letterSpacing: 1, marginBottom: 6 }}>TOKO PRODUK</div>
+                  <h2 style={{ fontSize: 22, fontWeight: 700, margin: '0 0 4px', color: temaProduk ? '#fff' : LP.text }}>Produk Indikator</h2>
+                  <p style={{ color: temaProduk ? '#cbd5e1' : LP.muted, fontSize: 13, margin: 0 }}>Indikator TradingView eksklusif dari Menolak Rugi.</p>
                 </div>
                 <div style={{ display: 'flex', gap: 6 }}>
                   {(['katalog','pesanan'] as const).map(v => (
                     <button key={v} onClick={() => setProdView(v)}
-                      style={{ display: 'flex', alignItems: 'center', gap: 6, fontFamily: LP.mono, fontSize: 11, fontWeight: 700, padding: '7px 18px', border: `1px solid ${prodView === v ? LP.primary : LP.border}`, background: prodView === v ? LP.primaryTint : 'transparent', color: prodView === v ? LP.primary : LP.muted, cursor: 'pointer', borderRadius: 8 }}>
+                      style={{ display: 'flex', alignItems: 'center', gap: 6, fontFamily: LP.mono, fontSize: 11, fontWeight: 700, padding: '7px 18px', border: `1px solid ${prodView === v ? LP.primary : temaProduk ? 'rgba(255,255,255,.25)' : LP.border}`, background: prodView === v ? (temaProduk ? '#fff' : LP.primaryTint) : 'transparent', color: prodView === v ? LP.primary : temaProduk ? '#e2e8f0' : LP.muted, cursor: 'pointer', borderRadius: 8 }}>
                       {v === 'katalog' ? <Package size={13}/> : <Receipt size={13}/>}
                       {v === 'katalog' ? 'Katalog' : 'Pesanan Saya'}
                     </button>
@@ -2776,6 +2789,14 @@ export default function DashboardPage() {
                 </div>
               </div>
 
+              <div style={{ marginBottom: 16 }}>
+                <EventPromoProduk event={promoEvent} produk={products as any} kelas={diskonKelas} menyatu={!!temaProduk?.gambar}
+                  onPilih={(id, plan) => {
+                    setProdView('katalog');
+                    setSelectedPlanByProduct(prev => ({ ...prev, [id]: plan }));
+                    setTimeout(() => document.getElementById(`produk-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+                  }} />
+              </div>
               <div style={{ marginBottom: 20 }}>
                 <IndikatorV5Info orders={myOrders} onBeli={() => setProdView('katalog')} member={member as any} />
               </div>
@@ -2784,7 +2805,7 @@ export default function DashboardPage() {
               {prodView === 'katalog' && (
                 <>
                   {!products.length && (
-                    <div style={{ textAlign: 'center' as const, padding: '60px 20px', color: LP.muted, fontFamily: LP.mono, fontSize: 13 }}>
+                    <div style={{ textAlign: 'center' as const, padding: '60px 20px', color: temaProduk ? '#cbd5e1' : LP.muted, fontFamily: LP.mono, fontSize: 13 }}>
                       Belum ada produk tersedia saat ini.
                     </div>
                   )}
@@ -2799,7 +2820,7 @@ export default function DashboardPage() {
                       const activePlan    = plans.find(r => r.plan === activePlanKey) ?? plans[0];
                       const finalH        = activePlan ? (activePlan.d ? Math.round(activePlan.h * (1 - activePlan.d / 100)) : activePlan.h) : 0;
                       return (
-                        <div key={p.id} style={{ background: LP.surface, border: `1px solid ${LP.border}`, borderRadius: 14, overflow: 'hidden', display: 'flex', flexDirection: 'column' as const }}>
+                        <div key={p.id} id={`produk-${p.id}`} style={{ background: LP.surface, border: `1px solid ${eventBerjalan(promoEvent) && promoEvent?.bonus && promoEvent?.unggulan?.product_id === p.id ? '#facc15' : LP.border}`, borderRadius: 14, overflow: 'hidden', display: 'flex', flexDirection: 'column' as const }}>
                           <div style={{ aspectRatio: '16/9', background: LP.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', position: 'relative' as const }}>
                             <div style={{ position: 'absolute', top: 10, left: 10, zIndex: 1, display: 'flex', alignItems: 'center', gap: 5, fontFamily: LP.mono, fontSize: 10, fontWeight: 700, padding: '4px 10px', borderRadius: 20, background: p.status === 'preorder' ? LP.text : LP.surface, color: p.status === 'preorder' ? LP.surface : LP.text }}>
                               {p.status === 'preorder' ? <Clock size={11}/> : <CheckCircle2 size={11}/>}
@@ -2825,6 +2846,9 @@ export default function DashboardPage() {
                               <div style={{ fontWeight: 700, fontSize: 19, color: LP.text }}>{p.nama}</div>
                               {products.length > 1 && p.id === terbaruDari(products) && (
                                 <span style={{ background: LP.primary, color: '#fff', padding: '3px 9px', fontSize: 10, letterSpacing: 0.8, fontWeight: 700, borderRadius: 20, fontFamily: LP.mono }}>TERBARU</span>
+                              )}
+                              {eventBerjalan(promoEvent) && promoEvent?.bonus && promoEvent?.unggulan?.product_id === p.id && (
+                                <span style={{ background: '#facc15', color: '#1c1917', padding: '3px 9px', fontSize: 10, letterSpacing: 0.6, fontWeight: 700, borderRadius: 20, fontFamily: LP.mono }}>🎁 BONUS {promoEvent.unggulan?.plan.toUpperCase()}</span>
                               )}
                               {labelPromo(p, new Date(), promoEvent, { kelas: diskonKelas }) && (
                                 <span style={{ background: '#FEF3C7', color: '#92400e', border: '1px solid #FDE68A', padding: '2px 9px', fontSize: 10, letterSpacing: 0.6, fontWeight: 700, borderRadius: 20, fontFamily: LP.mono }}>{labelPromo(p, new Date(), promoEvent, { kelas: diskonKelas })}</span>
@@ -2866,7 +2890,13 @@ export default function DashboardPage() {
                               </button>
                             )}
 
-                            {p.panduan_url && (
+                            {p.panduan_url && extractYtId(p.panduan_url) && (
+                              <a href={p.panduan_url} target="_blank" rel="noopener noreferrer"
+                                style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, width: '100%', padding: '10px', fontFamily: LP.mono, fontSize: 12, fontWeight: 700, background: 'transparent', color: '#ef4444', border: '1px solid #ef444455', borderRadius: 8, cursor: 'pointer', textDecoration: 'none', boxSizing: 'border-box' as const }}>
+                                <PlayCircle size={14}/> Tonton Tutorial Pasang & Setting
+                              </a>
+                            )}
+                            {p.panduan_url && !extractYtId(p.panduan_url) && (
                               <button onClick={async () => {
                                 try {
                                   const res = await fetch(p.panduan_url);
@@ -2892,7 +2922,7 @@ export default function DashboardPage() {
                     return (
                       <div style={{ display: 'flex', flexDirection: 'column' as const, gap: 24, marginTop: 28 }}>
                         <RiwayatDataCard embedded />
-                        <TabelPerbandingan embedded namaLama={versiDari(lama.nama)} namaBaru={versiDari(baru.nama)} />
+                        <TabelPerbandingan embedded gelap={!!temaProduk} namaLama={versiDari(lama.nama)} namaBaru={versiDari(baru.nama)} />
                       </div>
                     );
                   })()}

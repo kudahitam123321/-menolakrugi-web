@@ -286,3 +286,31 @@ export function bisaTradingViewGratis(nama: string | null | undefined): boolean 
 export function syaratTradingView(nama: string | null | undefined): string {
   return bisaTradingViewGratis(nama) ? 'Jalan di akun TradingView GRATIS' : 'Wajib TradingView minimal paket Essential';
 }
+
+export interface RincianEvent {
+  nama: string;
+  judul: string | null;
+  subjudul: string | null;
+  bonus: string | null;
+  selesai: Date;
+  unggulan: { product_id: string; plan: KeyPaket; nama: string; paket: string } | null;
+  diskon: { product_id: string; nama: string; paket: { nama: string; diskon: number }[] }[];
+}
+
+/** Isi kartu event di tab Produk member selama event berjalan: judul, bonus, produk unggulan, dan diskon per paket
+ *  (harga yang sama dengan kartu katalog: paketDariProduk). Produk tanpa diskon event dilewati. Tidak berjalan → null. */
+export function rincianEvent(ev: PromoEvent | null | undefined, produk: ProdukJual[], now: Date = new Date(), opt?: { kelas?: boolean }): RincianEvent | null {
+  if (!eventBerjalan(ev, now)) return null;
+  const e = ev!;
+  const diskon = produk
+    .filter((p) => e.diskon?.[p.id] || (opt?.kelas && e.diskon?._kelas))
+    .map((p) => ({ product_id: p.id, nama: p.nama, paket: paketDariProduk(p, now, e, opt).filter((x) => x.diskon > 0).map((x) => ({ nama: x.nama, diskon: x.diskon })) }))
+    .filter((r) => r.paket.length > 0);
+  const pu = e.unggulan ? produk.find((p) => p.id === e.unggulan!.product_id) : undefined;
+  const namaPaket: Record<KeyPaket, string> = { bulanan: 'Bulanan', tahunan: 'Tahunan', lifetime: 'Lifetime' };
+  return {
+    nama: e.nama, judul: e.judul, subjudul: e.subjudul, bonus: e.bonus, selesai: new Date(e.selesai),
+    unggulan: pu ? { product_id: pu.id, plan: e.unggulan!.plan, nama: pu.nama, paket: namaPaket[e.unggulan!.plan] } : null,
+    diskon,
+  };
+}
