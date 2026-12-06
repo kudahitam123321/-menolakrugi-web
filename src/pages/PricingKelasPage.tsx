@@ -3,6 +3,7 @@
 
 import React from 'react';
 import { Check } from 'lucide-react';
+import LatarEvent from '../components/LatarEvent';
 import { usePricingEvent } from '../hooks';
 import { diskonMaksKelas, fmtTanggalRilis, temaEvent } from '../lib/indikatorV5';
 
@@ -221,9 +222,10 @@ function TierPricing() {
       <div style={{ maxWidth: 1160, margin: '0 auto' }}>
         <div data-kelas-hero={gambar ? 'event' : 'biasa'} style={gambar ? {
           textAlign: 'center' as const, marginBottom: 24, borderRadius: LP.radius, padding: isMobile ? '40px 18px' : '64px 32px',
-          background: `linear-gradient(rgba(2,6,23,0.35), rgba(2,6,23,0.55)), url(${gambar}) center bottom / cover no-repeat, #0b1f4d`,
-          textShadow: '0 2px 12px rgba(0,0,0,0.6)',
+          background: '#0b1f4d', textShadow: '0 2px 12px rgba(0,0,0,0.6)', position: 'relative' as const, overflow: 'hidden',
         } : { textAlign: 'center' as const, marginBottom: 32 }}>
+          {gambar && <LatarEvent gambar={gambar} gelap={0.5} kepadatan={isMobile ? 0.8 : 1.2} radius={LP.radius} />}
+          <div style={{ position: 'relative' as const, zIndex: 1 }}>
           <div style={{ fontFamily: LP.mono, color: gambar ? '#4ade80' : LP.muted, fontSize: 11, letterSpacing: 0.8 }}>// PILIH KELAS</div>
           <h1 style={{ fontSize: isMobile ? 26 : 42, letterSpacing: -1, lineHeight: 1.15, margin: '14px 0 12px', fontWeight: 800, color: gambar ? '#fff' : LP.text }}>
             Kelas mana yang cocok buat kamu?
@@ -231,6 +233,7 @@ function TierPricing() {
           <p style={{ color: gambar ? '#E2E8F0' : LP.muted, fontSize: isMobile ? 14 : 16, lineHeight: 1.6, margin: '0 auto', maxWidth: 560 }}>
             Mulai dari Trial buat coba dulu, atau langsung ambil Gold/Platinum buat mentoring intensif.
           </p>
+        </div>
         </div>
 
         {event && tiers.some((t) => t.promo_diskon) && (

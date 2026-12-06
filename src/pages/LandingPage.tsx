@@ -7,7 +7,8 @@ import { Menu, X, Star, ChevronDown, MessageCircle, Send, Music2, Youtube, Phone
 
 import { MRLogo, CandleChart } from '../components/mr';
 import { useApprovedTestimonials, useLandingPreview, useProdukDijual, useProdukIndikator, usePromoEvent } from '../hooks';
-import { diskonMaksEvent, eventBerjalan, eventTampil } from '../lib/indikatorV5';
+import { diskonMaksEvent, eventBerjalan, eventTampil, temaEvent } from '../lib/indikatorV5';
+import LatarEvent from '../components/LatarEvent';
 import type { Testimonial } from '../types/mr.types';
 import { supabase } from '../lib/supabase';
 
@@ -208,55 +209,96 @@ function useFadeUp(delay = 0) {
   return { ref, animStyle };
 }
 
+// Angka bukti di hero — dihitung langsung dari database (bukan angka karangan).
+function useAngkaHero() {
+  const [angka, setAngka] = React.useState<{ member: number; funded: number; jurnal: number } | null>(null);
+  React.useEffect(() => {
+    (async () => {
+      const hitung = async (q: PromiseLike<{ count: number | null }>) => (await q).count ?? 0;
+      const [member, funded, jurnal] = await Promise.all([
+        hitung(supabase.from('members').select('id', { count: 'exact', head: true })),
+        hitung(supabase.from('members').select('id', { count: 'exact', head: true }).in('funded_status', ['Master', 'MPAID'])),
+        hitung(supabase.from('trading_journals').select('id', { count: 'exact', head: true })),
+      ]);
+      setAngka({ member, funded, jurnal });
+    })().catch(() => setAngka(null));
+  }, []);
+  return angka;
+}
+
 function Hero() {
   const { preorder } = useProdukIndikator();
   const { event } = usePromoEvent();
   const { produk: dijual } = useProdukDijual();
+  const angka = useAngkaHero();
   const promo = !preorder && eventTampil(event);
-  const promoLabel = promo ? `${event!.nama.toUpperCase()} -${diskonMaksEvent(event, dijual)}%` : '';
+  const berjalan = !preorder && eventBerjalan(event);
+  const tema = berjalan ? temaEvent(event!.nama) : null;
+  const diskon = promo ? diskonMaksEvent(event, dijual) : 0;
   const [isMobile, setIsMobile] = React.useState(() => window.matchMedia('(max-width: 767px)').matches);
   React.useEffect(() => { const mq = window.matchMedia('(max-width: 767px)'); const h = (e: MediaQueryListEvent) => setIsMobile(e.matches); mq.addEventListener('change',h); return ()=>mq.removeEventListener('change',h); }, []);
+  const gambar = (isMobile ? tema?.gambarMobile : tema?.gambar) ?? null;
+  const fmt = (n: number) => new Intl.NumberFormat('id-ID').format(n);
+
+  const statistik = angka ? [
+    { nilai: `${fmt(angka.member)}+`, label: 'Member bergabung' },
+    { nilai: fmt(angka.funded), label: 'Member funded & payout' },
+    { nilai: `${fmt(angka.jurnal)}+`, label: 'Trade tercatat di jurnal' },
+  ] : null;
 
   return (
-    <section style={{ background: LP.bg }}>
-      <div style={{ padding: isMobile ? '48px 20px 40px' : '72px 40px 56px' }}>
+    <section data-hero={gambar ? 'event' : 'gelap'} style={{ position: 'relative', overflow: 'hidden', background: 'radial-gradient(ellipse at top, #13233f 0%, #020617 70%)', color: '#fff' }}>
+      {gambar && <LatarEvent gambar={gambar} gelap={0.55} kepadatan={isMobile ? 0.8 : 1.1} />}
+      <div style={{ position: 'relative', zIndex: 1, padding: isMobile ? '44px 20px 48px' : '72px 40px 80px', textShadow: gambar ? '0 2px 14px rgba(0,0,0,0.55)' : undefined }}>
         <div style={{ maxWidth: isMobile ? 720 : 1080, margin: '0 auto', textAlign: 'center' as const }}>
-          <div className='mr-anim-badge' style={{ fontFamily: LP.mono, display: 'inline-flex', gap: 8, alignItems: 'center', padding: '6px 12px', borderRadius: 20, border: `1px solid ${LP.border}`, background: LP.surface, color: LP.muted, fontSize: 11, letterSpacing: 0.6, marginBottom: 24 }}>
-            <span className="mr-blink" style={{ color: LP.primary }}>●</span>
+          <div className='mr-anim-badge' style={{ fontFamily: LP.mono, display: 'inline-flex', gap: 8, alignItems: 'center', padding: '6px 14px', borderRadius: 20, border: '1px solid rgba(255,255,255,0.18)', background: 'rgba(255,255,255,0.06)', backdropFilter: 'blur(6px)', color: '#cbd5e1', fontSize: 11, letterSpacing: 0.6, marginBottom: 24 }}>
+            <span className="mr-blink" style={{ color: '#4ade80' }}>●</span>
             LIVE · SMART MONEY CONCEPT EDUCATION
           </div>
-          <h1 className='mr-hero-h1' style={{ fontSize: isMobile ? 34 : 56, lineHeight: 1.1, letterSpacing: -1.5, margin: '0 0 24px', fontWeight: 800, color: LP.text, whiteSpace: isMobile ? 'normal' : 'nowrap' } as React.CSSProperties}>
-            <span className='mr-anim-h1-1' style={{ display: 'block' }}>Berhenti trading tanpa arah.</span>
-            <span className='mr-anim-h1-2' style={{ display: 'inline-block', position: 'relative' }}>
-              <span aria-hidden="true" style={{ position: 'absolute', inset: '-10px -20px', background: `linear-gradient(90deg, ${LP.primary}, #22c55e, ${LP.primary})`, filter: 'blur(28px)', opacity: 0.35, zIndex: 0 }} />
-              <span style={{ position: 'relative', color: LP.primary }}>Mulai pahami market structure.</span>
-            </span>
+          <h1 className='mr-hero-h1' style={{ fontSize: isMobile ? 36 : 64, lineHeight: 1.05, letterSpacing: -1.5, margin: '0 0 22px', fontWeight: 800 } as React.CSSProperties}>
+            <span className='mr-anim-h1-1' style={{ display: 'block', color: '#4ade80' }}>Berhenti trading tanpa arah.</span>
+            <span className='mr-anim-h1-2' style={{ display: 'block', color: '#fff' }}>Mulai pahami market structure.</span>
           </h1>
-          <p className='mr-anim-desc' style={{ fontSize: isMobile ? 15 : 18, color: LP.muted, lineHeight: 1.65, maxWidth: 520, margin: '0 auto 32px' }}>
-            Smart Money Concept yang kami gunakan langsung di funded account. Belajar membaca arah market lewat struktur yang jelas — dari trend, BOS, CHoCH, sampai validasi entry. Bukan sekadar entry karena feeling.
+          <p className='mr-anim-desc' style={{ fontSize: isMobile ? 15 : 18, color: '#cbd5e1', lineHeight: 1.65, maxWidth: 560, margin: '0 auto 28px' }}>
+            Smart Money Concept yang kami gunakan langsung di <b style={{ color: '#fff' }}>funded account</b>. Belajar membaca arah market lewat struktur yang jelas — dari trend, BOS, CHoCH, sampai validasi entry.
           </p>
-          <div className='mr-anim-cta' style={{ display: 'flex', gap: 12, flexWrap: 'wrap' as const, justifyContent: 'center' }}>
-            <button onClick={() => window.location.href = '/pricing-kelas'}
-              style={{ fontFamily: LP.sans, background: LP.primary, color: '#fff', fontWeight: 700, padding: '15px 28px', fontSize: 14, borderRadius: 10, border: 'none', cursor: 'pointer', boxShadow: LP.shadowMd }}>
-              Beli Kelas →
-            </button>
+
+          {statistik && (
+            <div className='mr-anim-desc' data-hero-angka style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', maxWidth: 640, margin: '0 auto 28px', borderRadius: LP.radius, border: '1px solid rgba(255,255,255,0.14)', background: 'rgba(2,6,23,0.55)', backdropFilter: 'blur(8px)', overflow: 'hidden' }}>
+              {statistik.map((x, i) => (
+                <div key={x.label} style={{ padding: isMobile ? '14px 6px' : '18px 12px', borderLeft: i ? '1px solid rgba(255,255,255,0.1)' : 'none' }}>
+                  <div style={{ fontFamily: LP.mono, fontSize: isMobile ? 20 : 28, fontWeight: 800, color: '#fff' }}>{x.nilai}</div>
+                  <div style={{ fontSize: isMobile ? 10.5 : 12, color: '#94a3b8', marginTop: 4, lineHeight: 1.3 }}>{x.label}</div>
+                </div>
+              ))}
+              <div style={{ gridColumn: '1 / -1', borderTop: '1px solid rgba(255,255,255,0.1)', padding: '8px 12px', fontFamily: LP.mono, fontSize: 10.5, color: '#64748b', letterSpacing: 0.4 }}>
+                <span className="mr-blink" style={{ color: '#4ade80' }}>●</span> Data langsung dari platform Menolak Rugi
+              </div>
+            </div>
+          )}
+
+          <div className='mr-anim-cta' style={{ maxWidth: 520, margin: '0 auto' }}>
+            {promo && (
+              <a href="/promo" data-hero-promo style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '12px 14px 12px 18px', marginBottom: 10, borderRadius: 14, border: '1px solid rgba(255,255,255,0.16)', background: 'rgba(2,6,23,0.6)', backdropFilter: 'blur(8px)', color: '#fff', textDecoration: 'none', textAlign: 'left' as const, fontSize: isMobile ? 13 : 14, fontWeight: 600 }}>
+                <span>{tema?.ikon ?? '🖤'} {event!.bonus || `${event!.nama}: diskon hingga ${diskon}%`}</span>
+                <span style={{ flexShrink: 0, background: '#fff', color: '#052e16', fontFamily: LP.mono, fontWeight: 800, fontSize: 12, padding: '5px 10px', borderRadius: 8 }}>-{diskon}%</span>
+              </a>
+            )}
             <button onClick={() => window.location.href = promo ? '/promo' : '/pricing-indikator'} data-hero-indikator={promo ? 'promo' : 'biasa'}
-              style={{ fontFamily: LP.sans, border: promo ? '1px solid #020617' : `1px solid ${LP.border}`, padding: '15px 24px', fontSize: 14, fontWeight: promo ? 700 : 600, borderRadius: 10, background: promo ? '#020617' : LP.surface, color: promo ? '#fff' : LP.text, cursor: 'pointer', position: 'relative' as const, boxShadow: promo ? '0 0 0 3px rgba(74,222,128,.35)' : 'none' }}>
-              {preorder ? 'Pre-order Indikator v5 →' : 'Beli Indikator →'}
+              style={{ width: '100%', fontFamily: LP.sans, background: '#4ade80', color: '#052e16', fontWeight: 800, padding: '16px 24px', fontSize: 16, borderRadius: 14, border: 'none', cursor: 'pointer', boxShadow: '0 10px 30px rgba(74,222,128,0.35)', position: 'relative' as const }}>
+              {preorder ? 'Pre-order Indikator v5 →' : promo ? 'Ambil promo sekarang →' : 'Beli Indikator →'}
               {preorder && (
                 <span style={{ position: 'absolute' as const, top: -9, right: -8, background: '#d97706', color: '#fff', fontSize: 9, fontWeight: 700, letterSpacing: 0.4, padding: '2px 7px', borderRadius: 10 }}>EARLY-BIRD</span>
               )}
-              {promo && (
-                <span style={{ position: 'absolute' as const, top: -10, right: -10, background: '#4ade80', color: '#052e16', fontSize: 9, fontWeight: 800, letterSpacing: 0.4, padding: '3px 8px', borderRadius: 10, whiteSpace: 'nowrap' as const, fontFamily: LP.mono }}>🖤 {promoLabel}</span>
-              )}
+            </button>
+            <button onClick={() => window.location.href = '/pricing-kelas'}
+              style={{ width: '100%', marginTop: 10, fontFamily: LP.sans, background: 'rgba(255,255,255,0.06)', color: '#fff', fontWeight: 700, padding: '14px 24px', fontSize: 14, borderRadius: 14, border: '1px solid rgba(255,255,255,0.2)', cursor: 'pointer' }}>
+              Lihat Kelas Mentoring
             </button>
           </div>
-          <div data-hero-tv-gratis style={{ marginTop: 14, textAlign: 'center' as const, fontSize: 13, color: LP.muted }}>
-            <span style={{ color: '#15803d', fontWeight: 700 }}>✓ Indikator v5 jalan di akun TradingView GRATIS</span> — tidak perlu langganan.
+          <div data-hero-tv-gratis style={{ marginTop: 16, textAlign: 'center' as const, fontSize: 13, color: '#94a3b8' }}>
+            <span style={{ color: '#4ade80', fontWeight: 700 }}>✓ Indikator v5 jalan di akun TradingView GRATIS</span> — tidak perlu langganan.
           </div>
-          <p style={{ fontFamily: LP.mono, fontSize: 12, color: LP.muted, marginTop: 24 }}>
-            Akses langsung setelah verifikasi pembayaran · Upgrade atau berhenti kapan saja
-          </p>
         </div>
       </div>
     </section>
