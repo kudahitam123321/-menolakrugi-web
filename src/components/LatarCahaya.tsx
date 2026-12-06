@@ -18,12 +18,21 @@ function useMedia(q: string) {
   return m;
 }
 
-/** redup: 'ringan' untuk login (gambar terlihat jelas), 'kuat' untuk halaman berisi form/teks kecil. */
-export default function LatarCahaya({ redup = 'kuat' }: { redup?: 'ringan' | 'kuat' }) {
+/** video: nama berkas di /public/latar (punya pasangan <nama>-mobile.mp4 dan .jpg sebagai poster).
+ *  redup: 'ringan' untuk login/landing (gambar terlihat jelas), 'kuat' untuk halaman berisi form/teks kecil. */
+export default function LatarCahaya({ video = 'gerbang', redup = 'kuat' }: { video?: string; redup?: 'ringan' | 'kuat' }) {
   const tegak = useMedia('(max-aspect-ratio: 4/5)');
   const diam = useMedia('(prefers-reduced-motion: reduce)');
-  const nama = tegak ? 'gerbang-mobile' : 'gerbang';
+  const nama = tegak ? `${video}-mobile` : video;
   const poster = `/latar/${nama}.jpg`;
+  const vidRef = React.useRef<HTMLVideoElement>(null);
+  // Browser menjeda video saat tab disembunyikan; putar lagi begitu tab terlihat.
+  React.useEffect(() => {
+    const putar = () => { if (!document.hidden) vidRef.current?.play().catch(() => {}); };
+    putar();
+    document.addEventListener('visibilitychange', putar);
+    return () => document.removeEventListener('visibilitychange', putar);
+  }, [nama, diam]);
 
   // Diredupkan lewat filter langsung pada video/poster (bukan lapisan gelap di atasnya): di sebagian
   // browser lapisan video dikomposit di atas elemen lain, jadi lapisan gelap tidak selalu kelihatan.
@@ -33,7 +42,7 @@ export default function LatarCahaya({ redup = 'kuat' }: { redup?: 'ringan' | 'ku
   return (
     <div aria-hidden="true" data-latar-cahaya style={{ position: 'fixed', inset: 0, zIndex: -1, overflow: 'hidden', background: '#05060a', pointerEvents: 'none' }}>
       <img src={poster} alt="" style={isi} />
-      {!diam && <video key={nama} src={`/latar/${nama}.mp4`} poster={poster} autoPlay muted loop playsInline preload="auto" style={isi} />}
+      {!diam && <video ref={vidRef} key={nama} src={`/latar/${nama}.mp4`} poster={poster} autoPlay muted loop playsInline preload="auto" style={isi} />}
     </div>
   );
 }

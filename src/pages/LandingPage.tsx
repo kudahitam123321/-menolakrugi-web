@@ -8,7 +8,7 @@ import { Menu, X, Star, ChevronDown, MessageCircle, Send, Music2, Youtube, Phone
 import { MRLogo, CandleChart } from '../components/mr';
 import { useApprovedTestimonials, useLandingPreview, useProdukDijual, useProdukIndikator, usePromoEvent } from '../hooks';
 import { diskonMaksEvent, eventBerjalan, eventTampil, temaEvent } from '../lib/indikatorV5';
-import LatarEvent from '../components/LatarEvent';
+import LatarCahaya from '../components/LatarCahaya';
 import type { Testimonial } from '../types/mr.types';
 import { supabase } from '../lib/supabase';
 
@@ -802,27 +802,18 @@ export default function LandingPage() {
   const { testimonials } = useApprovedTestimonials(12);
   const { preview }      = useLandingPreview();
 
-  // Hero sedang pakai latar event (gambar) → kotak video/chart dinaikkan menumpuk batas bawah hero.
-  const { event: evHero } = usePromoEvent();
-  const { preorder: poHero } = useProdukIndikator();
-  const heroEvent = !poHero && eventBerjalan(evHero) && !!temaEvent(evHero!.nama).gambar;
-  const [mobileMalam, setMobileMalam] = React.useState(() => window.matchMedia('(max-width: 767px)').matches);
-  React.useEffect(() => { const mq = window.matchMedia('(max-width: 767px)'); const h = (e: MediaQueryListEvent) => setMobileMalam(e.matches); mq.addEventListener('change',h); return ()=>mq.removeEventListener('change',h); }, []);
-  const temaMalam = heroEvent ? temaEvent(evHero!.nama) : null;
-  const gambarMalam = (mobileMalam ? temaMalam?.gambarMobile : temaMalam?.gambar) ?? null;
+  // Landing selalu bertema malam dengan latar video black hole (di belakang seluruh halaman).
 
   const heroVideoId = preview?.yt_url
     ? (preview.yt_url.match(/(?:youtu\.be\/|[?&]v=)([^&?/\s]+)/)?.[1] ?? null)
     : null;
 
   return (
-    <div className={heroEvent ? 'mr-light-v2 mr-landing-malam' : 'mr-light-v2'} data-landing={heroEvent ? 'malam' : 'biasa'} style={{ fontFamily: LP.sans, color: LP.text, background: heroEvent ? '#020617' : LP.bg, minHeight: '100vh', WebkitFontSmoothing: 'antialiased', overflowX: 'hidden', position: 'relative' }}>
-      {/* Tema malam event: gambar + aurora + bintang + salju diam di belakang seluruh halaman. */}
-      {heroEvent && gambarMalam && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 0, pointerEvents: 'none' }}>
-          <LatarEvent gambar={gambarMalam} gelap={0.6} kepadatan={mobileMalam ? 0.8 : 1.1} />
-        </div>
-      )}
+    <div className="mr-light-v2 mr-landing-malam" data-landing="malam" style={{ fontFamily: LP.sans, color: LP.text, background: '#020617', minHeight: '100vh', WebkitFontSmoothing: 'antialiased', overflowX: 'hidden', position: 'relative' }}>
+      {/* Latar video black hole, diam di belakang seluruh halaman. */}
+      <div aria-hidden="true" style={{ position: 'fixed', inset: 0, zIndex: 0, pointerEvents: 'none' }}>
+        <LatarCahaya video="blackhole" redup="ringan" />
+      </div>
       <div style={{ position: 'relative', zIndex: 1 }}>
       <style>{`
         .mr-nav-links { display: flex; }
@@ -868,7 +859,7 @@ export default function LandingPage() {
       <NavBar />
 
       {/* 3 — Hero */}
-      <Hero malam={heroEvent} />
+      <Hero malam />
 
       {/* 4.2 — Hero preview (video/chart) */}
       <HeroPreview videoId={heroVideoId} />

@@ -276,8 +276,8 @@ html, body, #root {
   .ap-grid15   { grid-template-columns: 1fr !important; }
   .ap-grid16   { grid-template-columns: 1fr !important; }
 
-  /* ── Fix modal/overlay full screen on mobile ── */
-  [style*="position: fixed"][style*="inset: 0"] > div:last-child {
+  /* ── Fix modal/overlay full screen on mobile ── (latar dekoratif ber-aria-hidden dikecualikan) */
+  [style*="position: fixed"][style*="inset: 0"]:not([aria-hidden="true"]) > div:last-child {
     max-width: 100vw !important;
     width: 100vw !important;
     margin: 0 !important;
