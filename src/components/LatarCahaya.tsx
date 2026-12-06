@@ -1,8 +1,8 @@
-// components/LatarCahaya.tsx — Latar video "cosmic explorer" (astronot di bulan) untuk halaman login &
+// components/LatarCahaya.tsx — Latar video "cosmic gateway" (gerbang portal di orbit) untuk halaman login &
 // pembayaran. Dipasang sebagai anak pertama elemen root yang diberi `isolation: isolate` + background
 // transparan (kelas .mr-cahaya): latar ini position fixed dengan zIndex -1, jadi selalu di belakang konten
 // tanpa perlu membungkus ulang isi halaman.
-// Layar tegak (HP) memakai potongan tegak video supaya astronot tetap terlihat.
+// Layar tegak (HP) memakai potongan tegak video supaya portal tetap di tengah.
 // Pengguna dengan "kurangi gerakan" (prefers-reduced-motion) hanya mendapat gambar diam (poster).
 
 import React from 'react';
@@ -22,7 +22,7 @@ function useMedia(q: string) {
 export default function LatarCahaya({ redup = 'kuat' }: { redup?: 'ringan' | 'kuat' }) {
   const tegak = useMedia('(max-aspect-ratio: 4/5)');
   const diam = useMedia('(prefers-reduced-motion: reduce)');
-  const nama = tegak ? 'kosmik-mobile' : 'kosmik';
+  const nama = tegak ? 'gerbang-mobile' : 'gerbang';
   const poster = `/latar/${nama}.jpg`;
 
   // Diredupkan lewat filter langsung pada video/poster (bukan lapisan gelap di atasnya): di sebagian
