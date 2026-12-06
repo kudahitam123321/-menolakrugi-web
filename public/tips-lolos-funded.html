@@ -75,9 +75,27 @@ input,select{width:100%;background:var(--panel2);border:1px solid var(--line);co
 .src a{color:#57534e}
 .src li{margin:4px 0 4px 18px}
 @media (max-width:600px){section{padding:48px 0}.hero{padding:56px 0 48px}.hero p.lead{font-size:17px}}
+.latar-galaksi{position:fixed;inset:0;z-index:-1;overflow:hidden;background:#05060a;pointer-events:none}.latar-galaksi img,.latar-galaksi video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.38) saturate(.95)}
+/* tema gelap di atas latar galaksi */
+:root{color-scheme:dark;--bg:transparent;--panel:rgba(10,16,26,.72);--panel2:rgba(255,255,255,.06);--line:rgba(255,255,255,.12);--text:#f1f5f9;--mute:#b6c0cc;--up:#4ade80;--down:#f87171}
+html{background:#05060a}
+.stat,.cause,.card,.calc{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.hero{background:radial-gradient(ellipse at 50% 0%,rgba(34,197,94,.16),transparent 65%)}
+.brand .logo{border-color:rgba(255,255,255,.85);box-shadow:0 0 0 1px rgba(255,255,255,.2),0 2px 6px rgba(0,0,0,.4)}
+.note,.src{color:#9aa5b1}.src a{color:#cbd5e1}
+.tl:before{border-color:#94a3b8}
+.rule{background:rgba(34,197,94,.12);border-color:rgba(74,222,128,.35)}
+.check li:before{background:rgba(34,197,94,.18)}
+.cta{background:linear-gradient(180deg,rgba(34,197,94,.10),transparent)}
+.btn.ghost{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.2);color:var(--text)}
 </style>
 </head>
 <body>
+<div class="latar-galaksi" aria-hidden="true"><img src="/latar/galaksi.jpg" alt=""><video muted loop playsinline preload="auto"></video></div>
+<script>(function(){var d=document.querySelector('.latar-galaksi'),v=d.querySelector('video'),i=d.querySelector('img');
+var n=matchMedia('(max-aspect-ratio: 4/5)').matches?'galaksi-mobile':'galaksi';i.src='/latar/'+n+'.jpg';
+if(matchMedia('(prefers-reduced-motion: reduce)').matches){v.remove();return}
+v.poster=i.src;v.src='/latar/'+n+'.mp4';var p=function(){if(!document.hidden)v.play().catch(function(){})};p();document.addEventListener('visibilitychange',p)})();</script>
 
 <!-- HOOK -->
 <header class="hero">
@@ -236,9 +254,9 @@ function hitung(){
   $('oDd').textContent=Math.max(lm,0)+'×';
   $('oStop').textContent='−'+fmt(stop)+'%';
   const v=$('verdict');
-  if(ld>=8){v.textContent='✅ Aman. Kamu punya ruang loss yang cukup lebar. Tinggal disiplin di daily stop.';v.style.background='#f0fdf4';v.style.color='#166534'}
-  else if(ld>=4){v.textContent='⚠️ Cukup, tapi tipis. Satu hari revenge trading bisa menghabiskan daily loss. Pertimbangkan turunkan risk.';v.style.background='#fffbeb';v.style.color='#92400e'}
-  else{v.textContent='❌ Terlalu agresif. Hanya beberapa loss beruntun sudah melanggar daily loss. Turunkan risk ke 0,5% atau kurang.';v.style.background='#fef2f2';v.style.color='#991b1b'}
+  if(ld>=8){v.textContent='✅ Aman. Kamu punya ruang loss yang cukup lebar. Tinggal disiplin di daily stop.';v.style.background='rgba(34,197,94,.14)';v.style.color='#86efac'}
+  else if(ld>=4){v.textContent='⚠️ Cukup, tapi tipis. Satu hari revenge trading bisa menghabiskan daily loss. Pertimbangkan turunkan risk.';v.style.background='rgba(245,158,11,.14)';v.style.color='#fcd34d'}
+  else{v.textContent='❌ Terlalu agresif. Hanya beberapa loss beruntun sudah melanggar daily loss. Turunkan risk ke 0,5% atau kurang.';v.style.background='rgba(239,68,68,.14)';v.style.color='#fca5a5'}
 }
 document.querySelectorAll('.calc input').forEach(i=>i.addEventListener('input',hitung));hitung();
 </script>
