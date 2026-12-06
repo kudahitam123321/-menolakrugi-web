@@ -5,6 +5,7 @@ import React from 'react';
 import { Check } from 'lucide-react';
 import LatarEvent from '../components/LatarEvent';
 import { usePricingEvent } from '../hooks';
+import { supabase } from '../lib/supabase';
 import { diskonMaksKelas, fmtTanggalRilis, temaEvent } from '../lib/indikatorV5';
 
 const LP = {
@@ -41,11 +42,11 @@ const BASIC_MODULES = [
   },
   {
     mod: 'B4', title: 'Simple SMC',
-    items: ['Penyatuan Structure + Liquidity + POI', 'Simple Entry Model', 'Basic Market Narrative'],
+    items: ['Penyatuan Structure + Liquidity + POI', 'Simple Entry Model', 'Basic Market Narrative', 'Top Down Analysis Simple'],
   },
   {
     mod: 'BONUS', title: 'Bonus Basic Tips',
-    items: ['Tips membaca market lebih sederhana', 'Cara menghindari entry FOMO', 'Kesalahan umum trader SMC', 'Cara membangun bias harian'],
+    items: ['Tips membaca market lebih sederhana', 'Cara menghindari entry FOMO', 'Kesalahan umum trader SMC', 'Cara membangun bias harian', 'Penyebab psikologi trading rusak', 'Latihan mapping market structure', 'Rekaman sesi 1 on 1 dengan mentor'],
     bonus: true,
   },
 ];
@@ -62,7 +63,7 @@ const ADVANCED_MODULES = [
   },
   {
     mod: 'A3', title: 'Konfirmasi Entry',
-    items: ['SCOB', 'Mchoch', 'Flip'],
+    items: ['SCOB', 'Mchoch', 'Flip', 'Stack Konfirmasi Model', 'Fractal Entry'],
   },
   {
     mod: 'A4', title: 'IFC',
@@ -74,19 +75,15 @@ const ADVANCED_MODULES = [
   },
   {
     mod: 'A6', title: 'Trading Plan',
-    items: ['Risk Management', 'Position Management', 'Session Planning', 'Consistency Framework'],
+    items: ['Risk Management'],
   },
   {
     mod: 'A7', title: 'Simple Trading Plan',
-    items: ['Template Trading Plan', 'Daily Execution Workflow', 'Journaling & Review'],
+    items: ['Template Trading Plan', 'Daily Execution Workflow', 'Journaling & Review', 'Rekaman sesi backtest Simple Trading Plan'],
   },
   {
-    mod: 'A8', title: 'Prop Firm Preparation',
-    items: ['Cara Lolos Challenge', 'Risk Control untuk Propfirm', 'Konsistensi Target Harian', 'Rules & Psychology'],
-  },
-  {
-    mod: 'A9', title: 'Advanced Tips & Deep Discussion',
-    items: ['Case Study', 'Real Market Breakdown', 'Advanced Narrative', 'Psychology & Consistency'],
+    mod: 'A8', title: 'Advanced Tips & Deep Discussion',
+    items: ['POI Counter', 'Ketika POI tertembus', 'Case Study', 'Real Market Breakdown', 'Advanced Narrative', 'Psychology & Consistency'],
   },
 ];
 
@@ -116,42 +113,64 @@ function useFadeUp(delay = 0) {
 function Curriculum() {
   const [isMobile, setIsMobile] = React.useState(() => window.matchMedia('(max-width: 767px)').matches);
   React.useEffect(() => { const mq = window.matchMedia('(max-width: 767px)'); const h = (e: MediaQueryListEvent) => setIsMobile(e.matches); mq.addEventListener('change',h); return ()=>mq.removeEventListener('change',h); }, []);
-  const [activeBasic, setActiveBasic] = React.useState<number|null>(null);
-  const [activeAdv, setActiveAdv]     = React.useState<number|null>(null);
   const { ref: refHdr, animStyle: hdrStyle } = useFadeUp();
+  // Jumlah video asli per jalur (video "COMING SOON" tidak dihitung).
+  const [jmlVideo, setJmlVideo] = React.useState<{ basic: number; advanced: number } | null>(null);
+  React.useEffect(() => {
+    supabase.from('videos').select('judul,kategori').then(({ data }) => {
+      if (!data) return;
+      const ada = data.filter((v: any) => !/coming soon/i.test(v.judul || ''));
+      setJmlVideo({
+        basic: ada.filter((v: any) => v.kategori === 'basic' || v.kategori === 'tips-basic').length,
+        advanced: ada.filter((v: any) => v.kategori === 'advanced' || v.kategori === 'tips-advanced').length,
+      });
+    });
+  }, []);
 
-  function ModCard({ mod, idx, isAdv }: { mod: any; idx: number; isAdv?: boolean }) {
-    const isOpen = isAdv ? activeAdv === idx : activeBasic === idx;
-    const toggle = () => isAdv ? setActiveAdv(isOpen ? null : idx) : setActiveBasic(isOpen ? null : idx);
-    const isBonusCard = mod.bonus;
-    const accent = isBonusCard ? '#7c3aed' : LP.primary;
+  function Jalur({ label, sub, akses, color, modules, jml }: { label: string; sub: string; akses: string; color: string; modules: any[]; jml?: number }) {
+    const totalMateri = modules.reduce((n, m) => n + m.items.length, 0);
     return (
-      <div style={{ borderBottom: `1px solid ${LP.border}`, overflow: 'hidden' }}>
-        <button onClick={toggle}
-          style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '16px 20px', background: isOpen ? LP.primaryTint : 'transparent', border: 'none', cursor: 'pointer', textAlign: 'left' as const, transition: 'background .2s' }}>
-          <span style={{ fontFamily: LP.mono, fontSize: 10, fontWeight: 700, color: accent, background: `${accent}14`, padding: '2px 8px', flexShrink: 0, minWidth: 52, textAlign: 'center' as const, borderRadius: 4 }}>
-            {mod.mod}
-          </span>
-          <span style={{ flex: 1, fontSize: 14, fontWeight: 600, color: isOpen ? accent : LP.text }}>
-            {mod.title}
-          </span>
-        </button>
-        {isOpen && (
-          <div style={{ padding: '4px 20px 16px 60px', background: LP.bg }}>
-            {mod.items.map((item: string, i: number) => (
-              <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, padding: '5px 0', fontSize: 13, color: LP.muted }}>
-                <span style={{ color: accent, flexShrink: 0, marginTop: 1 }}>▸</span>
-                <span>{item}</span>
-              </div>
+      <div style={{ background: LP.bg, border: `1px solid ${LP.border}`, borderRadius: LP.radius, overflow: 'hidden', boxShadow: LP.shadowSm, display: 'flex', flexDirection: 'column' }}>
+        <div style={{ padding: isMobile ? '20px 18px' : '24px 26px', background: `linear-gradient(135deg, ${color}1f, ${color}05 70%)`, borderBottom: `1px solid ${LP.border}` }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' as const }}>
+            <span style={{ fontFamily: LP.mono, fontSize: 11, fontWeight: 700, letterSpacing: 1, color: '#fff', background: color, padding: '4px 10px', borderRadius: 999 }}>{label}</span>
+            <span style={{ fontFamily: LP.mono, fontSize: 11, color, fontWeight: 600 }}>{akses}</span>
+          </div>
+          <div style={{ fontSize: isMobile ? 19 : 22, fontWeight: 800, color: LP.text, marginTop: 12, letterSpacing: -0.4 }}>{sub}</div>
+          <div style={{ display: 'flex', gap: 8, marginTop: 14, flexWrap: 'wrap' as const }}>
+            {[`${modules.length} modul`, `${totalMateri} materi`, ...(jml ? [`${jml} video`] : [])].map(t => (
+              <span key={t} style={{ fontFamily: LP.mono, fontSize: 11, color: LP.text, background: LP.surface, border: `1px solid ${LP.border}`, padding: '4px 10px', borderRadius: 999 }}>{t}</span>
             ))}
           </div>
-        )}
+        </div>
+        <div style={{ padding: isMobile ? 14 : 18, display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {modules.map((m, i) => <Modul key={i} mod={m} color={m.bonus ? '#d97706' : color} />)}
+        </div>
+      </div>
+    );
+  }
+
+  function Modul({ mod, color }: { mod: any; color: string }) {
+    const [hover, setHover] = React.useState(false);
+    return (
+      <div onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
+        style={{ border: `1px solid ${hover ? color : LP.border}`, borderRadius: LP.radiusSm, padding: '14px 16px', background: hover ? `${color}0a` : LP.surface, transition: 'border-color .2s, background .2s, transform .2s', transform: hover ? 'translateY(-1px)' : 'none' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <span style={{ fontFamily: LP.mono, fontSize: 11, fontWeight: 700, color, background: `${color}17`, minWidth: 44, height: 26, padding: '0 8px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: 7, flexShrink: 0 }}>{mod.mod}</span>
+          <span style={{ flex: 1, fontSize: 15, fontWeight: 700, color: LP.text }}>{mod.title}</span>
+          <span style={{ fontFamily: LP.mono, fontSize: 10, color: LP.muted, flexShrink: 0 }}>{mod.items.length} materi</span>
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap' as const, gap: 6, marginTop: 10, paddingLeft: isMobile ? 0 : 56 }}>
+          {mod.items.map((it: string, i: number) => (
+            <span key={i} style={{ fontSize: 12, color: LP.text, background: LP.bg, border: `1px solid ${LP.border}`, padding: '4px 10px', borderRadius: 999, lineHeight: 1.4 }}>{it}</span>
+          ))}
+        </div>
       </div>
     );
   }
 
   return (
-    <section id="kurikulum" style={{ background: LP.surface, borderBottom: `1px solid ${LP.border}` }}>
+    <section id="kurikulum" style={{ background: LP.surface, borderBottom: `1px solid ${LP.border}`, paddingBottom: isMobile ? 40 : 64 }}>
       <div ref={refHdr} style={{ ...hdrStyle, padding: isMobile ? '40px 20px 24px' : '56px 40px 32px', maxWidth: 1200, margin: '0 auto' }}>
         <div style={{ fontFamily: LP.mono, color: LP.muted, fontSize: 11, letterSpacing: 0.8, marginBottom: 8 }}>// KURIKULUM</div>
         <h2 style={{ fontSize: isMobile ? 24 : 40, fontWeight: 800, margin: 0, letterSpacing: -1, color: LP.text }}>Apa yang kamu pelajari</h2>
@@ -160,30 +179,9 @@ function Curriculum() {
         </p>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', maxWidth: 1200, margin: '0 auto', border: `1px solid ${LP.border}`, borderBottom: 'none' }}>
-        <div style={{ borderRight: isMobile ? 'none' : `1px solid ${LP.border}`, borderBottom: isMobile ? `1px solid ${LP.border}` : 'none' }}>
-          <div style={{ padding: '20px 20px 14px', borderBottom: `1px solid ${LP.border}`, display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div style={{ width: 10, height: 10, borderRadius: '50%', background: LP.primary, flexShrink: 0 }} />
-            <div>
-              <div style={{ fontFamily: LP.mono, fontSize: 10, color: LP.primary, letterSpacing: 1, fontWeight: 700 }}>BASIC CLASS</div>
-              <div style={{ fontSize: 13, color: LP.muted, marginTop: 2 }}>Smart Money Concept Foundation</div>
-            </div>
-            <span style={{ marginLeft: 'auto', fontFamily: LP.mono, fontSize: 11, color: LP.muted }}>{BASIC_MODULES.length} modul</span>
-          </div>
-          {BASIC_MODULES.map((mod, i) => <ModCard key={i} mod={mod} idx={i} isAdv={false} />)}
-        </div>
-
-        <div>
-          <div style={{ padding: '20px 20px 14px', borderBottom: `1px solid ${LP.border}`, display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div style={{ width: 10, height: 10, borderRadius: '50%', background: '#7c3aed', flexShrink: 0 }} />
-            <div>
-              <div style={{ fontFamily: LP.mono, fontSize: 10, color: '#7c3aed', letterSpacing: 1, fontWeight: 700 }}>ADVANCED CLASS</div>
-              <div style={{ fontSize: 13, color: LP.muted, marginTop: 2 }}>Market Narrative & Execution</div>
-            </div>
-            <span style={{ marginLeft: 'auto', fontFamily: LP.mono, fontSize: 11, color: LP.muted }}>{ADVANCED_MODULES.length} modul</span>
-          </div>
-          {ADVANCED_MODULES.map((mod, i) => <ModCard key={i} mod={mod} idx={i} isAdv={true} />)}
-        </div>
+      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: isMobile ? 16 : 24, maxWidth: 1200, margin: '0 auto', padding: isMobile ? '0 16px' : '0 40px', alignItems: 'start' }}>
+        <Jalur label="BASIC CLASS" sub="Smart Money Concept Foundation" akses="Semua tier" color="#16a34a" modules={BASIC_MODULES} jml={jmlVideo?.basic} />
+        <Jalur label="ADVANCED CLASS" sub="Market Narrative & Execution" akses="Gold & Platinum" color="#7c3aed" modules={ADVANCED_MODULES} jml={jmlVideo?.advanced} />
       </div>
     </section>
   );
