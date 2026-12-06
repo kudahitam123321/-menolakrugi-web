@@ -2,6 +2,7 @@
 // URL: /pricing-kelas (anchor #kurikulum untuk section kurikulum)
 
 import React from 'react';
+import LatarCahaya from '../components/LatarCahaya';
 import { Check } from 'lucide-react';
 import LatarEvent from '../components/LatarEvent';
 import { usePricingEvent } from '../hooks';
@@ -245,7 +246,7 @@ function TierPricing() {
             {tiers.map(tier => (
               <div key={tier.id} style={{
                 borderRadius: LP.radius, padding: '24px 20px',
-                background: tier.is_featured ? LP.text : LP.surface,
+                background: tier.is_featured ? 'rgba(22,163,74,0.16)' : LP.surface,
                 border: tier.is_featured ? 'none' : `1px solid ${LP.border}`,
                 boxShadow: tier.is_featured ? LP.shadowMd : LP.shadowSm,
                 position: 'relative' as const,
@@ -291,14 +292,14 @@ function TierPricing() {
             ))}
           </div>
         ) : (
-          <table style={{ width: '100%', borderCollapse: 'collapse' as const }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse' as const, background: 'rgba(2,6,23,0.6)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)' }}>
             <thead>
               <tr>
                 <th style={{ padding: '16px 12px' }}></th>
                 {tiers.map(tier => (
                   <th key={tier.id} style={{
                     padding: '24px 16px', textAlign: 'center' as const, verticalAlign: 'top' as const,
-                    background: tier.is_featured ? LP.text : 'transparent',
+                    background: tier.is_featured ? 'rgba(22,163,74,0.16)' : 'transparent',
                     borderRadius: tier.is_featured ? `${LP.radius}px ${LP.radius}px 0 0` : 0,
                   }}>
                     {tier.badge && (
@@ -326,7 +327,7 @@ function TierPricing() {
                   {tiers.map(tier => (
                     <td key={tier.id} style={{
                       padding: '14px 16px', textAlign: 'center' as const,
-                      background: tier.is_featured ? LP.text : 'transparent',
+                      background: tier.is_featured ? 'rgba(22,163,74,0.16)' : 'transparent',
                       borderBottom: tier.is_featured ? '1px solid rgba(255,255,255,0.12)' : `1px solid ${LP.border}`,
                     }}>
                       {row.included[tier.id] ? (
@@ -343,7 +344,7 @@ function TierPricing() {
                 {tiers.map(tier => (
                   <td key={tier.id} style={{
                     padding: '20px 16px', textAlign: 'center' as const,
-                    background: tier.is_featured ? LP.text : 'transparent',
+                    background: tier.is_featured ? 'rgba(22,163,74,0.16)' : 'transparent',
                     borderRadius: tier.is_featured ? `0 0 ${LP.radius}px ${LP.radius}px` : 0,
                   }}>
                     <button
@@ -369,7 +370,12 @@ function TierPricing() {
 
 export default function PricingKelasPage() {
   return (
-    <div className="mr-light-v2" style={{ fontFamily: LP.sans, color: LP.text, background: LP.bg, minHeight: '100vh', WebkitFontSmoothing: 'antialiased' }}>
+    <div className="mr-light-v2 mr-landing-malam" style={{ fontFamily: LP.sans, color: LP.text, background: '#020617', minHeight: '100vh', WebkitFontSmoothing: 'antialiased', position: 'relative', overflowX: 'hidden' }}>
+      {/* Latar malam yang sama dengan landing (black hole), diam di belakang seluruh halaman. */}
+      <div aria-hidden="true" style={{ position: 'fixed', inset: 0, zIndex: 0, pointerEvents: 'none' }}>
+        <LatarCahaya video="blackhole" redup="kuat" />
+      </div>
+      <div style={{ position: 'relative', zIndex: 1 }}>
       <div style={{ borderBottom: `1px solid ${LP.border}`, padding: '14px 32px', display: 'flex', alignItems: 'center', gap: 10 }}>
         <a href="/" style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none', color: LP.text, fontWeight: 800, letterSpacing: 0.3, fontSize: 14 }}>
           <img src="/logo.png" alt="MR" style={{ width: 28, height: 28, objectFit: 'contain' }} />
@@ -378,6 +384,7 @@ export default function PricingKelasPage() {
       </div>
       <TierPricing />
       <Curriculum />
+      </div>
     </div>
   );
 }

@@ -3,6 +3,7 @@
 // Dipindah dari komponen ProductPreview ("Preview Platform") di LandingPage.tsx
 
 import React from 'react';
+import LatarCahaya from '../components/LatarCahaya';
 import BadgeTradingView from '../components/BadgeTradingView';
 import { useLandingPreview, useProdukIndikator, useProdukDijual, usePromoEvent } from '../hooks';
 import { RiwayatDataCard, TabelPerbandingan, versiDari } from '../components/IndikatorPerbandingan';
@@ -63,9 +64,9 @@ function ProductPreview({ paket, preorder, produkId, judul, badge, promo, intro 
             {badge && (
               <span style={{ marginTop: 16, background: LP.primary, color: '#fff', padding: '4px 10px', fontSize: 10, letterSpacing: 0.8, fontWeight: 700, borderRadius: 20, fontFamily: LP.mono }}>{badge}</span>
             )}
-            <span style={{ marginTop: 16 }}><BadgeTradingView nama={judul} /></span>
+            <span style={{ marginTop: 16 }}><BadgeTradingView nama={judul} gelap /></span>
             {promo && (
-              <span style={{ marginTop: 16, background: '#FEF3C7', color: '#92400e', border: '1px solid #FDE68A', padding: '3px 10px', fontSize: 10, letterSpacing: 0.8, fontWeight: 700, borderRadius: 20, fontFamily: LP.mono }}>{promo}</span>
+              <span style={{ marginTop: 16, background: 'rgba(245,158,11,0.14)', color: '#fbbf24', border: '1px solid rgba(251,191,36,0.4)', padding: '3px 10px', fontSize: 10, letterSpacing: 0.8, fontWeight: 700, borderRadius: 20, fontFamily: LP.mono }}>{promo}</span>
             )}
           </div>
         )}
@@ -101,7 +102,7 @@ function ProductPreview({ paket, preorder, produkId, judul, badge, promo, intro 
                       <span style={{ background: LP.primary, color: '#fff', padding: '4px 12px', fontSize: 10, letterSpacing: 0.6, fontWeight: 700, borderRadius: 20 }}>{paket.length === 1 ? 'SEKALI BAYAR, SELAMANYA' : 'PALING POPULER'}</span>
                     )}
                     {preorder && plan.diskon > 0 && (
-                      <span style={{ background: '#FEF3C7', color: '#92400e', border: '1px solid #FDE68A', padding: '3px 10px', fontSize: 10, letterSpacing: 0.6, fontWeight: 700, borderRadius: 20 }}>EARLY-BIRD -{plan.diskon}%</span>
+                      <span style={{ background: 'rgba(245,158,11,0.14)', color: '#fbbf24', border: '1px solid rgba(251,191,36,0.4)', padding: '3px 10px', fontSize: 10, letterSpacing: 0.6, fontWeight: 700, borderRadius: 20 }}>EARLY-BIRD -{plan.diskon}%</span>
                     )}
                   </div>
                 )}
@@ -266,7 +267,7 @@ function HeroV5({ preorder, tanggalRilis }: { preorder: boolean; tanggalRilis: D
         Bukan cuma baca struktur — langsung tahu kapan entry.
       </h1>
       {!preorder && (
-        <div style={{ marginTop: 14 }}><BadgeTradingView nama="v5" besar /></div>
+        <div style={{ marginTop: 14 }}><BadgeTradingView nama="v5" besar gelap /></div>
       )}
       {preorder && (
         <>
@@ -329,7 +330,12 @@ export default function PricingIndikatorPage() {
   const blokProduk = dijual.filter((p) => paketDariProduk(p, now, event).length > 0);
 
   return (
-    <div className="mr-light-v2" style={{ fontFamily: LP.sans, color: LP.text, background: LP.bg, minHeight: '100vh', WebkitFontSmoothing: 'antialiased' }}>
+    <div className="mr-light-v2 mr-landing-malam" style={{ fontFamily: LP.sans, color: LP.text, background: '#020617', minHeight: '100vh', WebkitFontSmoothing: 'antialiased', position: 'relative', overflowX: 'hidden' }}>
+      {/* Latar malam yang sama dengan landing (black hole), diam di belakang seluruh halaman. */}
+      <div aria-hidden="true" style={{ position: 'fixed', inset: 0, zIndex: 0, pointerEvents: 'none' }}>
+        <LatarCahaya video="blackhole" redup="kuat" />
+      </div>
+      <div style={{ position: 'relative', zIndex: 1 }}>
       <div style={{ borderBottom: `1px solid ${LP.border}`, padding: '14px 32px', display: 'flex', alignItems: 'center', gap: 10 }}>
         <a href="/" style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none', color: LP.text, fontWeight: 800, letterSpacing: 0.3, fontSize: 14 }}>
           <img src="/logo.png" alt="MR" style={{ width: 28, height: 28, objectFit: 'contain' }} />
@@ -379,6 +385,7 @@ export default function PricingIndikatorPage() {
       ) : (
         <div style={{ padding: 60, textAlign: 'center' as const, color: LP.muted, fontFamily: LP.mono, fontSize: 13 }}>Memuat...</div>
       )}
+      </div>
     </div>
   );
 }
