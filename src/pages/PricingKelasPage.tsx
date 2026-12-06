@@ -4,7 +4,7 @@
 import React from 'react';
 import { Check } from 'lucide-react';
 import { usePricingEvent } from '../hooks';
-import { diskonMaksKelas, fmtTanggalRilis } from '../lib/indikatorV5';
+import { diskonMaksKelas, fmtTanggalRilis, temaEvent } from '../lib/indikatorV5';
 
 const LP = {
   bg:            'var(--lp-bg)',
@@ -212,22 +212,30 @@ function TierPricing() {
     );
   }
 
+  // Event promo kelas sedang berjalan → tema event (ikon + gambar latar header, mis. Natal).
+  const tema = event && tiers.some((t) => t.promo_diskon) ? temaEvent(event.nama) : null;
+  const gambar = tema?.gambar ?? null;
+
   return (
     <section style={{ background: LP.bg, padding: isMobile ? '48px 20px 32px' : '72px 40px 48px' }}>
       <div style={{ maxWidth: 1160, margin: '0 auto' }}>
-        <div style={{ textAlign: 'center' as const, marginBottom: 32 }}>
-          <div style={{ fontFamily: LP.mono, color: LP.muted, fontSize: 11, letterSpacing: 0.8 }}>// PILIH KELAS</div>
-          <h1 style={{ fontSize: isMobile ? 26 : 42, letterSpacing: -1, lineHeight: 1.15, margin: '14px 0 12px', fontWeight: 800, color: LP.text }}>
+        <div data-kelas-hero={gambar ? 'event' : 'biasa'} style={gambar ? {
+          textAlign: 'center' as const, marginBottom: 24, borderRadius: LP.radius, padding: isMobile ? '40px 18px' : '64px 32px',
+          background: `linear-gradient(rgba(2,6,23,0.35), rgba(2,6,23,0.55)), url(${gambar}) center bottom / cover no-repeat, #0b1f4d`,
+          textShadow: '0 2px 12px rgba(0,0,0,0.6)',
+        } : { textAlign: 'center' as const, marginBottom: 32 }}>
+          <div style={{ fontFamily: LP.mono, color: gambar ? '#4ade80' : LP.muted, fontSize: 11, letterSpacing: 0.8 }}>// PILIH KELAS</div>
+          <h1 style={{ fontSize: isMobile ? 26 : 42, letterSpacing: -1, lineHeight: 1.15, margin: '14px 0 12px', fontWeight: 800, color: gambar ? '#fff' : LP.text }}>
             Kelas mana yang cocok buat kamu?
           </h1>
-          <p style={{ color: LP.muted, fontSize: isMobile ? 14 : 16, lineHeight: 1.6, margin: '0 auto', maxWidth: 560 }}>
+          <p style={{ color: gambar ? '#E2E8F0' : LP.muted, fontSize: isMobile ? 14 : 16, lineHeight: 1.6, margin: '0 auto', maxWidth: 560 }}>
             Mulai dari Trial buat coba dulu, atau langsung ambil Gold/Platinum buat mentoring intensif.
           </p>
         </div>
 
         {event && tiers.some((t) => t.promo_diskon) && (
-          <a href="/black-friday" data-kelas-promo style={{ display: 'block', background: '#020617', color: '#fff', borderRadius: LP.radius, padding: '14px 18px', marginBottom: 24, textDecoration: 'none', textAlign: 'center' as const, fontSize: 14, fontWeight: 600 }}>
-            🖤 {event.nama}: kelas diskon hingga <b style={{ color: '#4ade80' }}>{diskonMaksKelas(event)}%</b> dari harga normal · berakhir {fmtTanggalRilis(new Date(event.selesai))} <span style={{ color: '#4ade80' }}>Lihat promo →</span>
+          <a href="/promo" data-kelas-promo style={{ display: 'block', background: tema?.latar ?? '#020617', color: '#fff', borderRadius: LP.radius, padding: '14px 18px', marginBottom: 24, textDecoration: 'none', textAlign: 'center' as const, fontSize: 14, fontWeight: 600 }}>
+            {tema?.ikon} {event.nama}: kelas diskon hingga <b style={{ color: '#4ade80' }}>{diskonMaksKelas(event)}%</b> dari harga normal · berakhir {fmtTanggalRilis(new Date(event.selesai))} <span style={{ color: '#4ade80' }}>Lihat promo →</span>
           </a>
         )}
 
@@ -243,7 +251,7 @@ function TierPricing() {
               }}>
                 {tier.badge && (
                   <div style={{ display: 'inline-block', background: tier.promo_diskon ? '#0f172a' : LP.primary, color: '#fff', padding: '4px 12px', fontSize: 10, letterSpacing: 0.6, fontWeight: 700, borderRadius: 20, marginBottom: 12 }}>
-                    {tier.promo_diskon ? `🖤 ${tier.badge!.toUpperCase()}` : tier.is_featured ? 'POPULER' : tier.badge.toUpperCase()}
+                    {tier.promo_diskon ? `${tema?.ikon ?? '🖤'} ${tier.badge!.toUpperCase()}` : tier.is_featured ? 'POPULER' : tier.badge.toUpperCase()}
                   </div>
                 )}
                 <div style={{ fontFamily: LP.mono, fontSize: 11, letterSpacing: 1, fontWeight: 700, color: tier.is_featured ? 'rgba(255,255,255,0.8)' : LP.muted }}>{tier.tag.toUpperCase()}</div>
@@ -294,7 +302,7 @@ function TierPricing() {
                   }}>
                     {tier.badge && (
                       <div style={{ display: 'inline-block', background: tier.promo_diskon ? '#0f172a' : LP.primary, color: '#fff', padding: '4px 12px', fontSize: 10, letterSpacing: 0.6, fontWeight: 700, borderRadius: 20, marginBottom: 10 }}>
-                        {tier.promo_diskon ? `🖤 ${tier.badge!.toUpperCase()}` : tier.is_featured ? 'POPULER' : tier.badge.toUpperCase()}
+                        {tier.promo_diskon ? `${tema?.ikon ?? '🖤'} ${tier.badge!.toUpperCase()}` : tier.is_featured ? 'POPULER' : tier.badge.toUpperCase()}
                       </div>
                     )}
                     <div style={{ fontFamily: LP.mono, fontSize: 11, letterSpacing: 1, fontWeight: 700, color: tier.is_featured ? '#fff' : LP.muted }}>{tier.tag.toUpperCase()}</div>
