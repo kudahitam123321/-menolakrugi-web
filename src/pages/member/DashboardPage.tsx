@@ -1,6 +1,7 @@
 ﻿import React, { useState, useEffect, useRef, memo } from 'react';
 import { supabase } from '../../lib/supabase';
 import LanjutkanBelajar from '../../components/LanjutkanBelajar';
+import { antrianBelajar } from '../../lib/lanjutkanBelajar';
 import JurnalPage from './JurnalPage';
 import LeaderboardPage from './LeaderboardPage';
 import MemberTradingPlan from './MemberTradingPlan';
@@ -50,6 +51,15 @@ const LP = {
 const DISCORD  = 'https://discord.gg/d2Tpf6sGMr';
 const TELEGRAM = 'https://t.me/+_azyX2h9oFhmNjNl';
 const WA_ADMIN = 'https://wa.me/6281242224939';
+// Label kartu "Status Trading" di beranda dashboard (kode = members.funded_status).
+const STATUS_TRADING: Record<string, { label: string; desc: string }> = {
+  DA: { label: 'Demo', desc: 'Sedang trading di akun demo' },
+  P1: { label: 'Phase 1', desc: 'Challenge phase pertama' },
+  P2: { label: 'Phase 2', desc: 'Challenge phase kedua' },
+  Master: { label: 'Master', desc: 'Lolos phase 2' },
+  MPAID: { label: 'Sudah Payout', desc: 'Berhasil withdrawal pertama' },
+  Ap: { label: 'Akun Pribadi', desc: 'Trading dengan akun sendiri' },
+};
 const KURS_USD = 18000; // Rp per 1 USD — dipakai buat estimasi harga USD di produk indikator
 function TradingViewLinkBox({ member, tvLink, setTvLink, tvEditing, setTvEditing, onSave }: {
   member: { tradingview_url?: string };
@@ -1632,12 +1642,14 @@ export default function DashboardPage() {
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: 16, color: member.funded_status ? LP.primary : LP.muted, letterSpacing: -0.3 }}>
                     {member.funded_status ? (
                       <>
-                        {member.funded_status === 'DA' ? <FlaskConical size={16} /> : member.funded_status === 'P1' ? <CircleDot size={16} color="#a855f7" /> : member.funded_status === 'P2' ? <CircleDot size={16} color="#eab308" /> : member.funded_status === 'Master' ? <Trophy size={16} /> : member.funded_status === 'MPAID' ? <DollarSign size={16} /> : <Briefcase size={16} />}
-                        {member.funded_status==='DA'?'Demo':member.funded_status==='P1'?'Phase 1':member.funded_status==='P2'?'Phase 2':member.funded_status==='Master'?'Master':member.funded_status==='MPAID'?'Sudah Payout':member.funded_status}
+                        {member.funded_status === 'DA' ? <FlaskConical size={16} /> : member.funded_status === 'P1' ? <CircleDot size={16} color="#a855f7" /> : member.funded_status === 'P2' ? <CircleDot size={16} color="#eab308" /> : member.funded_status === 'Master' ? <Trophy size={16} /> : member.funded_status === 'MPAID' ? <DollarSign size={16} /> : member.funded_status === 'Ap' ? <Briefcase size={16} color="#ec4899" /> : <Briefcase size={16} />}
+                        {STATUS_TRADING[member.funded_status]?.label ?? member.funded_status}
                       </>
                     ) : '— Belum diset'}
                   </div>
-                  {!member.funded_status && <div style={{ fontFamily: LP.mono, fontSize: 9, color: '#f97316', marginTop: 4 }}>Klik untuk set →</div>}
+                  {member.funded_status
+                    ? <div style={{ fontFamily: LP.mono, fontSize: 9, color: LP.muted, marginTop: 4 }}>{STATUS_TRADING[member.funded_status]?.desc ?? 'Status trading kamu'} · ubah di menu Funded →</div>
+                    : <div style={{ fontFamily: LP.mono, fontSize: 9, color: '#f97316', marginTop: 4 }}>Klik untuk set →</div>}
                 </div>
                 {/* Akses Kelas */}
                 <div style={{ background: LP.surface, border: `1px solid ${isExpired ? LP.danger + '44' : LP.border}`, borderRadius: 10, padding: '12px 14px' }}>
@@ -1677,28 +1689,18 @@ export default function DashboardPage() {
                 </div>
               )}
 
-              {/* ── Banner broker rekomendasi ── */}
-              {brokers.length > 0 && (
-                <div className="mr-broker-banner" style={{ background: `linear-gradient(135deg,${LP.primaryTint},${LP.bg})`, border: `1px solid ${LP.primary}33`, borderRadius: 12, padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 14 }}>
-                  <span className="mr-broker-icon" style={{ flexShrink: 0 }}><Landmark size={22} color={LP.primary} /></span>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontWeight: 700, fontSize: 13, color: LP.text }}>
-                      Cek broker rekomendasi kami
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => setActive('tools')}
-                    style={{ fontFamily: LP.mono, fontSize: 11, fontWeight: 700, color: '#fff', background: LP.primary, border: 'none', padding: '7px 14px', borderRadius: 7, cursor: 'pointer', whiteSpace: 'nowrap' as const, flexShrink: 0 }}
-                  >
-                    Cek Broker ›
-                  </button>
-                </div>
-              )}
-
               <LanjutkanBelajar
                 key={watchRefreshKey}
                 memberId={member.id}
                 memberTier={member.tier}
+                antrian={antrianBelajar(videos, progress, !!member.is_advance)}
+                onTonton={async (videoId) => {
+                  if (progress[videoId] !== 'mulai' && progress[videoId] !== 'selesai') {
+                    await supabase.from('member_progress').upsert({ member_id: member.id, video_id: videoId, status: 'mulai' }, { onConflict: 'member_id,video_id' });
+                    setProgress(p => ({ ...p, [videoId]: 'mulai' }));
+                  }
+                }}
+                onLihatSemua={() => setActive('kelas')}
               />
 
               {/* ── My Trading Stats ── */}
@@ -1751,6 +1753,24 @@ export default function DashboardPage() {
                   </div>
                   <button onClick={() => setActive('jurnal')} style={{ marginLeft: 'auto', fontFamily: LP.mono, fontSize: 10, fontWeight: 700, color: '#fff', background: LP.primary, border: 'none', padding: '7px 14px', borderRadius: 6, cursor: 'pointer', flexShrink: 0 }}>
                     Buka Jurnal ›
+                  </button>
+                </div>
+              )}
+
+              {/* ── Banner broker rekomendasi ── */}
+              {brokers.length > 0 && (
+                <div className="mr-broker-banner" style={{ background: `linear-gradient(135deg,${LP.primaryTint},${LP.bg})`, border: `1px solid ${LP.primary}33`, borderRadius: 12, padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 14 }}>
+                  <span className="mr-broker-icon" style={{ flexShrink: 0 }}><Landmark size={22} color={LP.primary} /></span>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontWeight: 700, fontSize: 13, color: LP.text }}>
+                      Cek broker rekomendasi kami
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setActive('tools')}
+                    style={{ fontFamily: LP.mono, fontSize: 11, fontWeight: 700, color: '#fff', background: LP.primary, border: 'none', padding: '7px 14px', borderRadius: 7, cursor: 'pointer', whiteSpace: 'nowrap' as const, flexShrink: 0 }}
+                  >
+                    Cek Broker ›
                   </button>
                 </div>
               )}

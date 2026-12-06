@@ -1,6 +1,6 @@
 import { supabase } from '../lib/supabase';
 
-type DbVideo = {
+export type DbVideo = {
   id: string;
   judul: string | null;
   deskripsi?: string | null;
@@ -37,7 +37,7 @@ function getYoutubeId(url?: string | null) {
   return url.match(/(?:youtu\.be\/|v=|embed\/)([^&?/\s]+)/)?.[1] ?? null;
 }
 
-function normalizeVideo(row: DbVideo): LanjutkanVideo {
+export function normalizeVideo(row: DbVideo): LanjutkanVideo {
   const youtubeId = getYoutubeId(row.youtube_url);
 
   return {
