@@ -127,9 +127,11 @@ export interface PromoEvent {
   unggulan: { product_id: string; plan: KeyPaket } | null;
 }
 
-/** Ikon + warna latar banner event: event Natal/Christmas/Xmas pakai pohon + navy, lainnya hitam. */
-export function temaEvent(nama: string | null | undefined): { ikon: string; latar: string } {
-  return /natal|christmas|xmas/i.test(nama ?? '') ? { ikon: '🎄', latar: '#0b1f4d' } : { ikon: '🖤', latar: '#020617' };
+/** Tema event: ikon + warna banner, dan gambar latar hero /promo (event Natal/Christmas/Xmas); lainnya hitam polos. */
+export function temaEvent(nama: string | null | undefined): { ikon: string; latar: string; gambar: string | null } {
+  return /natal|christmas|xmas/i.test(nama ?? '')
+    ? { ikon: '🎄', latar: '#0b1f4d', gambar: '/promo/natal-bg.webp' }
+    : { ikon: '🖤', latar: '#020617', gambar: null };
 }
 
 /** Tampilkan bonus event di kartu ini? Kalau event punya unggulan, bonus hanya milik kartu unggulan. */
