@@ -374,7 +374,7 @@ function SertifikatMember() {
   const baris = [...images, ...images];
 
   return (
-    <section data-sertifikat style={{ position: 'relative', overflow: 'hidden', background: '#030805', padding: isMobile ? '56px 0 52px' : '84px 0 76px' }}>
+    <section data-sertifikat style={{ position: 'relative', overflow: 'hidden', background: 'linear-gradient(to bottom, transparent, #030805 22%, #030805 78%, transparent)', padding: isMobile ? '56px 0 52px' : '84px 0 76px' }}>
       <style>{`
         @keyframes sm-jalan { from { transform: translateX(0); } to { transform: translateX(-50%); } }
         [data-sertifikat-pita]:hover { animation-play-state: paused !important; }
@@ -873,10 +873,10 @@ export default function LandingPage() {
       {/* 4.2 — Hero preview (video/chart) */}
       <HeroPreview videoId={heroVideoId} />
 
-      <BuktiHasil />
-
-      {/* 6.5 — Sertifikat member (pita berjalan) */}
+      {/* 4.3 — Sertifikat member (pita berjalan), tepat di bawah video */}
       <SertifikatMember />
+
+      <BuktiHasil />
 
       {/* 7 — Komunitas */}
       <Komunitas />
