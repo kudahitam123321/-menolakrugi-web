@@ -305,7 +305,7 @@ html, body, #root {
   isolation: isolate;
   --mr-bg: transparent;
   --mr-sidebar: rgba(10,10,10,0.55);
-  --mr-panel: rgba(18,18,18,0.72);
+  --mr-panel: rgba(14,14,16,0.84);
   --mr-dark: rgba(5,5,5,0.72);
   --mr-darker: rgba(3,3,3,0.8);
   --mr-border: rgba(255,255,255,0.09);

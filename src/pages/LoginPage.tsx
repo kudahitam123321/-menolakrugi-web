@@ -203,10 +203,10 @@ export default function LoginPage() {
   }, []);
   return (
     <div className='mr-lp-outer mr-cahaya' style={{fontFamily:'"Geist",system-ui,sans-serif',background:'transparent',minHeight:'100vh',color:'var(--mr-text)',WebkitFontSmoothing:'antialiased',overflowX:'hidden'}}>
-      <LatarCahaya />
+      <LatarCahaya redup='ringan' />
       <style>{`
         .mr-lp-outer { display: grid; grid-template-columns: 1fr minmax(420px, 560px); min-height: 100vh; }
-        .mr-lp-left { display: flex; flex-direction: column; justify-content: space-between; padding: 40px 56px; }
+        .mr-lp-left { display: flex; flex-direction: column; justify-content: flex-end; gap: 14px; padding: 40px 56px; }
         .mr-lp-right { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 48px 56px 48px 24px; }
         .mr-lp-form { width: 100%; max-width: 440px; padding: 40px 44px; }
         @media (max-width: 899px) {
@@ -219,7 +219,6 @@ export default function LoginPage() {
       `}</style>
       {/* Kiri — hanya slogan di atas garis cahaya */}
       <div className='mr-lp-left'>
-        <div />
         <div style={{fontFamily:'"Geist Mono",monospace',fontSize:12,letterSpacing:3.5,color:'rgba(255,255,255,0.72)',textShadow:'0 1px 12px rgba(0,0,0,.6)'}}>
           DISIPLIN HARI INI. FUNDED BESOK.
         </div>
