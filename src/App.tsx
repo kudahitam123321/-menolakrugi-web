@@ -32,6 +32,7 @@ import PricingKelasPage from './pages/PricingKelasPage';
 import PromoPage from './pages/PromoPage';
 import PanduanPage from './pages/PanduanPage';
 import PromoBanner from './components/PromoBanner';
+import TombolKembali from './components/TombolKembali';
 
 function getPage() {
   const path = window.location.pathname;
@@ -67,8 +68,7 @@ function getPage() {
   return 'home';
 }
 
-function App() {
-  const page = getPage();
+function Halaman({ page }: { page: string }) {
 
   // ── Halaman lama (tetap jalan) ──────────────────────────────────────────
   if (page === 'checkout')          return <CheckoutPage />;
@@ -107,6 +107,16 @@ function App() {
   // ── Home / Landing page ─────────────────────────────────────────────────
   // Ganti ke LandingPage baru, atau tetap pakai yang lama (komponen di bawah)
   return <><PromoBanner /><LandingPage /></>;
+}
+
+
+// Sub halaman publik mendapat tombol mengambang "← Kembali" (halaman sebelumnya, atau beranda bila dibuka langsung).
+// Landing, dashboard member/admin, dan callback Discord tidak.
+const TANPA_KEMBALI = new Set(['home', 'member', 'admin', 'admin-panel', 'admin-trading-plan', 'admin-competition', 'trading-plan', 'kurikulum', 'discord-callback']);
+
+function App() {
+  const page = getPage();
+  return <><Halaman page={page} />{!TANPA_KEMBALI.has(page) && <TombolKembali />}</>;
 }
 
 export default App;

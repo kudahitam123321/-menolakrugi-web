@@ -1,6 +1,7 @@
 // Ubah dashboard backtest milik user (BACKTEST FIX.html) menjadi public/backtest-indikator.html.
 // Pakai: node scripts/make-backtest-page.mjs "D:/backtest/BACKTEST FIX.html" public/backtest-indikator.html src/lib/supabase.ts
 import { readFileSync, writeFileSync } from 'node:fs';
+import { pasangTombolKembali } from './tombol-kembali.mjs';
 const [src, out, sbFile] = process.argv.slice(2);
 let h = readFileSync(src, 'utf8');
 const key = readFileSync(sbFile, 'utf8').match(/eyJ[A-Za-z0-9._-]+/)[0];
@@ -103,5 +104,5 @@ const loader = `
 })();
 </script>`;
 h = head + loader + deferred;
-writeFileSync(out, h);
+writeFileSync(out, pasangTombolKembali(h));
 console.log('ok', n, 'penggantian;', Math.round(h.length / 1024), 'KB');
