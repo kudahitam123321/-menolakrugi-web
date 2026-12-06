@@ -9,6 +9,7 @@ import { MRLogo, CandleChart } from '../components/mr';
 import { useApprovedTestimonials, useLandingPreview, useProdukDijual, useProdukIndikator, usePromoEvent } from '../hooks';
 import { diskonMaksEvent, eventBerjalan, eventTampil, fmtTanggalRilis, sisaWaktu, temaEvent, type PromoEvent } from '../lib/indikatorV5';
 import LatarCahaya from '../components/LatarCahaya';
+import { useDiscordStat, bulatkanMember } from '../hooks/useDiscordStat';
 import type { Testimonial } from '../types/mr.types';
 import { supabase } from '../lib/supabase';
 
@@ -47,8 +48,24 @@ const FAQ = [
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
-function NavBar() {
-  const [active, setActive]       = React.useState('KELAS');
+/** CSS responsif menu atas; dipakai juga oleh halaman lain yang memakai <NavBar />. */
+export const NAV_CSS = `
+  .mr-nav-links { display: flex; }
+  @media (max-width: 1365px) { .mr-nav-item { padding: 8px 8px !important; font-size: 13.5px !important; } }
+  @media (max-width: 1279px) {
+    .mr-nav-topbar { padding-left: 20px !important; padding-right: 20px !important; }
+    .mr-nav-item { padding: 8px 6px !important; font-size: 13px !important; }
+  }
+  @media (max-width: 1119px) { .mr-nav-item { padding: 8px 3px !important; font-size: 12px !important; } }
+  @media (max-width: 1023px) {
+    .mr-nav-links { display: none !important; }
+    .mr-mobile-nav-right { display: flex !important; }
+  }
+  @media (max-width: 767px) { .mr-nav-topbar { padding: 10px 16px !important; } }
+`;
+
+export function NavBar({ aktif = 'KELAS' }: { aktif?: string } = {}) {
+  const [active, setActive]       = React.useState(aktif);
   const [isLoggedIn, setIsLoggedIn] = React.useState(false);
   const [menuOpen, setMenuOpen]   = React.useState(false);
   const [scrolled, setScrolled]   = React.useState(false);
@@ -395,7 +412,7 @@ function HeroPreview({ videoId }: { videoId: string | null }) {
 }
 
 // Sertifikat payout / lolos funded member — pita berjalan ala "verified payouts" (gambar dari landing_gallery).
-function SertifikatMember() {
+export function SertifikatMember() {
   const [images, setImages] = React.useState<{ url: string; caption?: string }[]>([]);
   const [buka, setBuka] = React.useState<string | null>(null);
   const [isMobile, setIsMobile] = React.useState(() => window.matchMedia('(max-width: 767px)').matches);
@@ -498,6 +515,7 @@ function Komunitas() {
   React.useEffect(() => { const mq = window.matchMedia('(max-width: 767px)'); const h = (e: MediaQueryListEvent) => setIsMobile(e.matches); mq.addEventListener('change',h); return ()=>mq.removeEventListener('change',h); }, []);
 
   const { ref: refHdr, animStyle: hdrStyle } = useFadeUp();
+  const discord = useDiscordStat();
 
   return (
     <section style={{ background: LP.bg, padding: isMobile ? '48px 20px' : '72px 40px' }}>
@@ -507,7 +525,7 @@ function Komunitas() {
           Belajar lebih cepat di dalam komunitas.
         </h2>
         <p style={{ color: LP.muted, fontSize: isMobile ? 14 : 16, lineHeight: 1.6, maxWidth: 520, margin: '0 0 32px' }}>
-          Bergabung dengan ribuan trader Indonesia. Share setup, diskusi market live, dan tumbuh bersama member yang serius setiap hari.
+          Bergabung dengan {discord ? `${bulatkanMember(discord.member)} trader` : 'ratusan trader'} Indonesia di Discord. Share setup, diskusi market live, dan tumbuh bersama member yang serius setiap hari.
         </p>
 
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' as const }}>
@@ -525,7 +543,7 @@ function Komunitas() {
           </a>
         </div>
         <div style={{ fontFamily: LP.mono, fontSize: 11, color: LP.muted, marginTop: 16 }}>
-          Gratis · Aktif setiap hari · 500+ member online
+          Gratis · Aktif setiap hari{discord ? ` · ${discord.member.toLocaleString('id-ID')} member` : ''}
         </div>
       </div>
     </section>
@@ -610,7 +628,7 @@ function Testimonials({ testimonials }: { testimonials: Testimonial[] }) {
 }
 
 
-function BuktiHasil() {
+export function BuktiHasil() {
   const [entries, setEntries] = React.useState<any[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [isMobile, setIsMobile] = React.useState(() => window.matchMedia('(max-width: 767px)').matches);
@@ -797,7 +815,7 @@ function CTA() {
   );
 }
 
-function Footer() {
+export function Footer() {
   const [isMobile, setIsMobile] = React.useState(() => window.matchMedia('(max-width: 767px)').matches);
   React.useEffect(() => { const mq = window.matchMedia('(max-width: 767px)'); const h = (e: MediaQueryListEvent) => setIsMobile(e.matches); mq.addEventListener('change',h); return ()=>mq.removeEventListener('change',h); }, []);
   const SOCIALS = [
@@ -891,27 +909,9 @@ export default function LandingPage() {
         <LatarCahaya video="blackhole" redup="ringan" />
       </div>
       <div style={{ position: 'relative', zIndex: 1 }}>
-      <style>{`
-        .mr-nav-links { display: flex; }
+      <style>{NAV_CSS + `
         .mr-curriculum-grid { grid-template-columns: 1fr 1fr; }
-        @media (max-width: 1365px) {
-          .mr-nav-item { padding: 8px 8px !important; font-size: 13.5px !important; }
-        }
-        @media (max-width: 1279px) {
-          .mr-nav-topbar { padding-left: 20px !important; padding-right: 20px !important; }
-          .mr-nav-item { padding: 8px 6px !important; font-size: 13px !important; }
-        }
-        @media (max-width: 1119px) {
-          .mr-nav-item { padding: 8px 3px !important; font-size: 12px !important; }
-        }
-        @media (max-width: 1023px) {
-          .mr-nav-links { display: none !important; }
-          .mr-mobile-nav-right { display: flex !important; }
-        }
         @media (max-width: 767px) {
-          .mr-nav-links { display: none !important; }
-          .mr-nav-topbar { padding: 10px 16px !important; }
-          .mr-mobile-nav-right { display: flex !important; }
           .mr-hero-h1 { font-size: 38px !important; letter-spacing: -1.5px !important; line-height: 1.08 !important; }
           .mr-curriculum-grid { grid-template-columns: 1fr !important; }
         }
