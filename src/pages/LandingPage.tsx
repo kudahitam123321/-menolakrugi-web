@@ -473,6 +473,9 @@ function SertifikatMember() {
           <p style={{ margin: 0, color: '#E2E8F0', fontSize: isMobile ? 14 : 15, lineHeight: 1.65 }}>
             Trading itu tidak mudah. Butuh dedikasi, waktu untuk belajar dan backtest, disiplin mengikuti SOP walau sedang bosan atau emosi, dan kesiapan menerima loss. Tidak ada indikator, kelas, atau mentor yang bisa menjamin kamu lolos. Yang bisa kami berikan adalah ilmu, sistem, dan lingkungan untuk berproses. Sisanya ditentukan oleh konsistensi kamu sendiri.
           </p>
+          <p style={{ margin: '12px 0 0', paddingTop: 12, borderTop: '1px solid rgba(252,211,77,.25)', color: '#86efac', fontWeight: 600, fontSize: isMobile ? 14 : 15, lineHeight: 1.65 }}>
+            💪 Kabar baiknya: kalau kamu bersungguh-sungguh, intens belajar, dan aktif berdiskusi, jalannya pasti akan jauh lebih mudah. Jangan gengsi atau sungkan bertanya kepada mentor maupun sesama trader. Pertanyaan yang kamu tahan hari ini bisa jadi kesalahan yang terulang di akun challenge besok.
+          </p>
         </div>
       </div>
 
