@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import BadgeTradingView from '../components/BadgeTradingView';
 import { usePricing, usePromoEvent, useProdukDijual } from '../hooks';
-import { diskonMaksEvent, diskonMaksKelas, eventBerjalan, hargaKelasEvent, fmtTanggalRilis, paketDariProduk, sisaWaktu, terbaruDari, type KeyPaket } from '../lib/indikatorV5';
+import { bonusDiKartu, diskonMaksEvent, diskonMaksKelas, eventBerjalan, hargaKelasEvent, fmtTanggalRilis, paketDariProduk, sisaWaktu, terbaruDari, type KeyPaket } from '../lib/indikatorV5';
 import { RiwayatDataCard, TabelPerbandingan, versiDari } from '../components/IndikatorPerbandingan';
 
 const LP = {
@@ -114,7 +114,7 @@ export default function PromoPage() {
                 <div style={{ fontFamily: LP.mono, fontSize: 13, color: LP.muted, textDecoration: 'line-through' }}>{rp(k.harga_asli)}</div>
                 <div style={{ fontFamily: LP.mono, fontSize: 26, fontWeight: 700 }}>{rp(harga)}</div>
                 <div style={{ fontSize: 13, color: '#16a34a', fontWeight: 600, marginTop: 4 }}>Hemat {rp(k.harga_asli - harga)}</div>
-                {event.bonus && <div style={{ fontSize: 12, color: LP.muted, marginTop: 8 }}>🎁 {event.bonus}</div>}
+                {bonusDiKartu(event, unggulan) && <div style={{ fontSize: 12, color: LP.muted, marginTop: 8 }}>🎁 {event.bonus}</div>}
                 <div style={{ marginTop: 8 }}><BadgeTradingView nama={p.nama} /></div>
                 <div style={{ flex: 1 }} />
                 {belum

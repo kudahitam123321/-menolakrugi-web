@@ -127,6 +127,17 @@ export interface PromoEvent {
   unggulan: { product_id: string; plan: KeyPaket } | null;
 }
 
+/** Ikon + warna latar banner event: event Natal/Christmas/Xmas pakai pohon + navy, lainnya hitam. */
+export function temaEvent(nama: string | null | undefined): { ikon: string; latar: string } {
+  return /natal|christmas|xmas/i.test(nama ?? '') ? { ikon: '🎄', latar: '#0b1f4d' } : { ikon: '🖤', latar: '#020617' };
+}
+
+/** Tampilkan bonus event di kartu ini? Kalau event punya unggulan, bonus hanya milik kartu unggulan. */
+export function bonusDiKartu(ev: Pick<PromoEvent, 'bonus' | 'unggulan'>, unggulan: boolean): boolean {
+  if (!ev.bonus) return false;
+  return ev.unggulan ? unggulan : true;
+}
+
 /** Event aktif dan sekarang di antara mulai dan selesai (inklusif). */
 export function eventBerjalan(ev: PromoEvent | null | undefined, now: Date = new Date()): boolean {
   if (!ev || !ev.aktif || !ev.mulai || !ev.selesai) return false;

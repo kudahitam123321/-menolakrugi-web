@@ -182,4 +182,18 @@ assert.equal(L.bisaTradingViewGratis('SMC by MenolakRugi v4.2'), false, 'v4.2 bu
 assert.equal(L.bisaTradingViewGratis('SMC by MenolakRugi'), false, 'tanpa versi → anggap butuh Essential');
 assert.equal(L.bisaTradingViewGratis(null), false, 'nama kosong');
 
+// Tema banner event: Natal pakai pohon + navy, event lain tetap hitam
+assert.deepEqual(L.temaEvent('Christmas Sale'), { ikon: '🎄', latar: '#0b1f4d' }, 'christmas');
+assert.deepEqual(L.temaEvent('Promo Natal'), { ikon: '🎄', latar: '#0b1f4d' }, 'natal');
+assert.deepEqual(L.temaEvent('XMAS deal'), { ikon: '🎄', latar: '#0b1f4d' }, 'xmas');
+assert.deepEqual(L.temaEvent('Black Friday'), { ikon: '🖤', latar: '#020617' }, 'black friday');
+assert.deepEqual(L.temaEvent(null), { ikon: '🖤', latar: '#020617' }, 'tanpa nama');
+
+// Bonus event: hanya di kartu unggulan kalau event punya unggulan; tanpa unggulan → semua kartu
+const evB = { bonus: 'BOGO', unggulan: { product_id: 'a', plan: 'lifetime' } };
+assert.equal(L.bonusDiKartu(evB, true), true, 'kartu unggulan dapat bonus');
+assert.equal(L.bonusDiKartu(evB, false), false, 'kartu biasa tanpa bonus');
+assert.equal(L.bonusDiKartu({ bonus: 'SCOB', unggulan: null }, false), true, 'tanpa unggulan → semua');
+assert.equal(L.bonusDiKartu({ bonus: null, unggulan: null }, true), false, 'tanpa bonus');
+
 console.log('OK — status pre-order');

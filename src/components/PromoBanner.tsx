@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useProdukIndikator, useProdukDijual, usePromoEvent } from '../hooks';
-import { diskonMaksEvent, eventBerjalan, eventTerjadwal, fmtTanggalRilis, promoRilis } from '../lib/indikatorV5';
+import { diskonMaksEvent, eventBerjalan, eventTerjadwal, fmtTanggalRilis, promoRilis, temaEvent } from '../lib/indikatorV5';
 
 interface KodeBanner { kode: string; diskon: number; teks: string | null }
 
@@ -41,8 +41,8 @@ export default function PromoBanner() {
   // Event promo (mis. Black Friday) sedang berjalan: banner event menang dari semua banner lain.
   if (eventBerjalan(event)) {
     return (
-      <a href="/promo" data-banner="event" style={{ ...gaya, background: '#020617' }}>
-        🖤 {event!.nama} — diskon hingga{' '}
+      <a href="/promo" data-banner="event" style={{ ...gaya, background: temaEvent(event!.nama).latar }}>
+        {temaEvent(event!.nama).ikon} {event!.nama} — diskon hingga{' '}
         <b style={{ background: '#4ade80', color: '#052e16', padding: '1px 8px', borderRadius: 6, fontFamily: '"Geist Mono",monospace' }}>{diskonMaksEvent(event, dijual)}%</b>
         {' '}· berakhir {fmtTanggalRilis(new Date(event!.selesai))}. Lihat promo →
       </a>
@@ -52,8 +52,8 @@ export default function PromoBanner() {
   // Event promo terjadwal (belum mulai): umumkan lebih dulu supaya pengunjung bisa siap-siap.
   if (eventTerjadwal(event)) {
     return (
-      <a href="/promo" data-banner="event-terjadwal" style={{ ...gaya, background: '#020617' }}>
-        🖤 {event!.nama} mulai {fmtTanggalRilis(new Date(event!.mulai))} — diskon hingga{' '}
+      <a href="/promo" data-banner="event-terjadwal" style={{ ...gaya, background: temaEvent(event!.nama).latar }}>
+        {temaEvent(event!.nama).ikon} {event!.nama} mulai {fmtTanggalRilis(new Date(event!.mulai))} — diskon hingga{' '}
         <b style={{ background: '#4ade80', color: '#052e16', padding: '1px 8px', borderRadius: 6, fontFamily: '"Geist Mono",monospace' }}>{diskonMaksEvent(event, dijual)}%</b>
         . Lihat harganya →
       </a>
