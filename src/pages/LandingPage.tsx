@@ -85,7 +85,7 @@ function NavBar() {
   return (
     <>
     <nav className='mr-nav-topbar' style={{
-      background: scrolled ? 'rgba(255,255,255,0.85)' : LP.surface,
+      background: scrolled ? 'var(--lp-nav-scrolled, rgba(255,255,255,0.85))' : LP.surface,
       backdropFilter: scrolled ? 'blur(12px)' : 'none',
       WebkitBackdropFilter: scrolled ? 'blur(12px)' : 'none',
       padding: '14px 32px', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
@@ -226,7 +226,7 @@ function useAngkaHero() {
   return angka;
 }
 
-function Hero() {
+function Hero({ malam = false }: { malam?: boolean }) {
   const { preorder } = useProdukIndikator();
   const { event } = usePromoEvent();
   const { produk: dijual } = useProdukDijual();
@@ -247,9 +247,8 @@ function Hero() {
   ] : null;
 
   return (
-    <section data-hero={gambar ? 'event' : 'gelap'} style={{ position: 'relative', overflow: 'hidden', background: 'radial-gradient(ellipse at top, #13233f 0%, #020617 70%)', color: '#fff' }}>
-      {gambar && <LatarEvent gambar={gambar} gelap={0.55} kepadatan={isMobile ? 0.8 : 1.1} pudarKe={LP.bg} />}
-      <div style={{ position: 'relative', zIndex: 1, padding: gambar ? (isMobile ? '44px 20px 210px' : '72px 40px 230px') : (isMobile ? '44px 20px 48px' : '72px 40px 80px'), textShadow: gambar ? '0 2px 14px rgba(0,0,0,0.55)' : undefined }}>
+    <section data-hero={malam ? 'malam' : 'gelap'} style={{ position: 'relative', overflow: 'hidden', background: malam ? 'transparent' : 'radial-gradient(ellipse at top, #13233f 0%, #020617 70%)', color: '#fff' }}>
+      <div style={{ position: 'relative', zIndex: 1, padding: isMobile ? '44px 20px 48px' : '72px 40px 80px', textShadow: gambar ? '0 2px 14px rgba(0,0,0,0.55)' : undefined }}>
         <div style={{ maxWidth: isMobile ? 720 : 1080, margin: '0 auto', textAlign: 'center' as const }}>
           <div className='mr-anim-badge' style={{ fontFamily: LP.mono, display: 'inline-flex', gap: 8, alignItems: 'center', padding: '6px 14px', borderRadius: 20, border: '1px solid rgba(255,255,255,0.18)', background: 'rgba(255,255,255,0.06)', backdropFilter: 'blur(6px)', color: '#cbd5e1', fontSize: 11, letterSpacing: 0.6, marginBottom: 24 }}>
             <span className="mr-blink" style={{ color: '#4ade80' }}>●</span>
@@ -305,13 +304,13 @@ function Hero() {
   );
 }
 
-function HeroPreview({ videoId, tumpuk = false }: { videoId: string | null; tumpuk?: boolean }) {
+function HeroPreview({ videoId }: { videoId: string | null }) {
   const [isMobile, setIsMobile] = React.useState(() => window.matchMedia('(max-width: 767px)').matches);
   React.useEffect(() => { const mq = window.matchMedia('(max-width: 767px)'); const h = (e: MediaQueryListEvent) => setIsMobile(e.matches); mq.addEventListener('change',h); return ()=>mq.removeEventListener('change',h); }, []);
 
   return (
-    <section className='mr-anim-desc' style={{ position: 'relative', zIndex: 2, background: tumpuk ? 'transparent' : LP.bg, paddingBottom: isMobile ? 40 : 64, marginTop: tumpuk ? (isMobile ? -130 : -180) : 0, overflow: 'hidden' }}>
-      {!tumpuk && <div style={{ position: 'absolute', inset: '0 0 40% 0', background: LP.bg }} />}
+    <section className='mr-anim-desc' style={{ position: 'relative', background: LP.bg, paddingBottom: isMobile ? 40 : 64, overflow: 'hidden' }}>
+      <div style={{ position: 'absolute', inset: '0 0 40% 0', background: LP.bg }} />
       <div style={{ position: 'relative', maxWidth: 1120, margin: '0 auto', padding: isMobile ? '0 16px' : '0 40px' }}>
         <div style={{ borderRadius: LP.radius, border: `1px solid ${LP.border}`, background: LP.surface, boxShadow: '0 30px 80px rgba(15,23,42,0.14)', overflow: 'hidden' }}>
           <div style={{ display: 'flex', gap: 6, padding: '14px 18px', borderBottom: `1px solid ${LP.border}` }}>
@@ -771,13 +770,24 @@ export default function LandingPage() {
   const { event: evHero } = usePromoEvent();
   const { preorder: poHero } = useProdukIndikator();
   const heroEvent = !poHero && eventBerjalan(evHero) && !!temaEvent(evHero!.nama).gambar;
+  const [mobileMalam, setMobileMalam] = React.useState(() => window.matchMedia('(max-width: 767px)').matches);
+  React.useEffect(() => { const mq = window.matchMedia('(max-width: 767px)'); const h = (e: MediaQueryListEvent) => setMobileMalam(e.matches); mq.addEventListener('change',h); return ()=>mq.removeEventListener('change',h); }, []);
+  const temaMalam = heroEvent ? temaEvent(evHero!.nama) : null;
+  const gambarMalam = (mobileMalam ? temaMalam?.gambarMobile : temaMalam?.gambar) ?? null;
 
   const heroVideoId = preview?.yt_url
     ? (preview.yt_url.match(/(?:youtu\.be\/|[?&]v=)([^&?/\s]+)/)?.[1] ?? null)
     : null;
 
   return (
-    <div className="mr-light-v2" style={{ fontFamily: LP.sans, color: LP.text, background: LP.bg, minHeight: '100vh', WebkitFontSmoothing: 'antialiased', overflowX: 'hidden' }}>
+    <div className={heroEvent ? 'mr-light-v2 mr-landing-malam' : 'mr-light-v2'} data-landing={heroEvent ? 'malam' : 'biasa'} style={{ fontFamily: LP.sans, color: LP.text, background: heroEvent ? '#020617' : LP.bg, minHeight: '100vh', WebkitFontSmoothing: 'antialiased', overflowX: 'hidden', position: 'relative' }}>
+      {/* Tema malam event: gambar + aurora + bintang + salju diam di belakang seluruh halaman. */}
+      {heroEvent && gambarMalam && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 0, pointerEvents: 'none' }}>
+          <LatarEvent gambar={gambarMalam} gelap={0.6} kepadatan={mobileMalam ? 0.8 : 1.1} />
+        </div>
+      )}
+      <div style={{ position: 'relative', zIndex: 1 }}>
       <style>{`
         .mr-nav-links { display: flex; }
         .mr-curriculum-grid { grid-template-columns: 1fr 1fr; }
@@ -822,10 +832,10 @@ export default function LandingPage() {
       <NavBar />
 
       {/* 3 — Hero */}
-      <Hero />
+      <Hero malam={heroEvent} />
 
       {/* 4.2 — Hero preview (video/chart) */}
-      <HeroPreview videoId={heroVideoId} tumpuk={heroEvent} />
+      <HeroPreview videoId={heroVideoId} />
 
       <BuktiHasil />
 
@@ -843,6 +853,7 @@ export default function LandingPage() {
 
       {/* 13 — Footer */}
       <Footer />
+      </div>
     </div>
   );
 }
