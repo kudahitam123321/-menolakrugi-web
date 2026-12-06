@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import LatarCahaya from '../components/LatarCahaya';
 import { WA_NUMBER } from '../constants';
 
 const C = {
@@ -110,7 +111,8 @@ export default function BayarAkunPage() {
   );
 
   return (
-    <div style={{ minHeight: '100vh', background: C.bg, color: C.text, fontFamily: '"Geist",system-ui,sans-serif', WebkitFontSmoothing: 'antialiased' }}>
+    <div className="mr-cahaya" style={{ minHeight: '100vh', background: 'transparent', color: C.text, fontFamily: '"Geist",system-ui,sans-serif', WebkitFontSmoothing: 'antialiased' }}>
+      <LatarCahaya />
       <div style={{ borderBottom: `1px solid ${C.border}`, padding: '14px 24px' }}>
         <span style={{ fontFamily: '"Geist Mono",monospace', color: C.dimmer, fontSize: 11, letterSpacing: 0.8 }}>// AKUN MEMBER</span>
       </div>

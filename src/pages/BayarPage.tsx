@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import LatarCahaya from '../components/LatarCahaya';
 import { useProdukIndikator, usePromoEvent } from '../hooks';
 import { diskonEfektif, fmtTanggalRilis, paketDariProduk, type ProdukJual } from '../lib/indikatorV5';
 
@@ -221,7 +222,8 @@ export default function BayarPage() {
   const selectedPm = paymentMethods.find(pm => pm.id === metodePm);
 
   return (
-    <div style={{ minHeight: '100vh', background: C.bg, color: C.text, fontFamily: '"Geist",system-ui,sans-serif', WebkitFontSmoothing: 'antialiased' }}>
+    <div className="mr-cahaya" style={{ minHeight: '100vh', background: 'transparent', color: C.text, fontFamily: '"Geist",system-ui,sans-serif', WebkitFontSmoothing: 'antialiased' }}>
+      <LatarCahaya />
 
       {/* Topbar */}
       <div style={{ borderBottom: `1px solid ${C.border}`, padding: '14px 24px', display: 'flex', alignItems: 'center', gap: 16 }}>

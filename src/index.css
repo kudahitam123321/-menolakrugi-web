@@ -298,3 +298,36 @@ html, body, #root {
     transform: none !important;
   }
 }
+
+/* Halaman login & pembayaran: selalu gelap (abaikan tema terang) di atas LatarCahaya.
+   Panel dibuat semi-transparan + blur supaya garis cahaya di belakang tetap terlihat. */
+.mr-cahaya {
+  isolation: isolate;
+  --mr-bg: transparent;
+  --mr-sidebar: rgba(10,10,10,0.55);
+  --mr-panel: rgba(18,18,18,0.72);
+  --mr-dark: rgba(5,5,5,0.72);
+  --mr-darker: rgba(3,3,3,0.8);
+  --mr-border: rgba(255,255,255,0.09);
+  --mr-border2: rgba(255,255,255,0.16);
+  --mr-dim: #8b8b8b;
+  --mr-dimmer: #6e6e6e;
+  --mr-muted: #a3a3a3;
+  --mr-text: #e7e5e4;
+  --mr-up: #22c55e;
+  --mr-down: #ef4444;
+  --mr-gold: #16a34a;
+  --mr-gold2: #15803d;
+  --mr-tint-gold: #1a1500;
+  --mr-tint-green: #0a1a0a;
+  --mr-tint-red: #1a0808;
+  color-scheme: dark;
+}
+.mr-cahaya-kaca {
+  background: rgba(14,14,14,0.62) !important;
+  border: 1px solid rgba(255,255,255,0.09);
+  border-radius: 18px;
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: 0 30px 80px rgba(0,0,0,0.55);
+}

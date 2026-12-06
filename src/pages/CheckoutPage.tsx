@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react';
 import { Check } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import LatarCahaya from '../components/LatarCahaya';
 import { usePricingEvent } from '../hooks';
 import { hargaUpgrade, kodeUpgrade, tierIdDari } from '../lib/upgradeKelas';
 
@@ -59,7 +60,8 @@ export default function CheckoutPage() {
 
   const loading = loadingHarga || loadingMember;
   return (
-    <div className="mr-light-v2" style={{ fontFamily: LP.sans, color: LP.text, background: LP.bg, minHeight: '100vh', WebkitFontSmoothing: 'antialiased' }}>
+    <div className="mr-light-v2 mr-landing-malam" style={{ fontFamily: LP.sans, color: LP.text, background: 'transparent', minHeight: '100vh', WebkitFontSmoothing: 'antialiased', isolation: 'isolate' }}>
+      <LatarCahaya />
       <div style={{ borderBottom: `1px solid ${LP.border}`, padding: '14px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, background: LP.surface }}>
         <a href="/" style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none', color: LP.text, fontWeight: 800, letterSpacing: 0.3, fontSize: 14 }}>
           <img src="/logo.png" alt="MR" style={{ width: 28, height: 28, objectFit: 'contain' }} />

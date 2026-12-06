@@ -7,6 +7,7 @@ import { MR } from '../lib/theme';
 import { MRLogo, Ticker } from '../components/mr';
 import { usePricingEvent } from '../hooks';
 import { supabase } from '../lib/supabase';
+import LatarCahaya from '../components/LatarCahaya';
 import { bacaKodeUpgrade, hargaUpgrade } from '../lib/upgradeKelas';
 
 interface OrderRow {
@@ -156,7 +157,8 @@ export default function PaymentPage() {
   );
 
   return (
-    <div style={{ fontFamily: MR.sans, color: MR.text, background: MR.bg, minHeight: '100vh', display: 'flex', flexDirection: 'column', overflowX: 'hidden' }}>
+    <div className="mr-cahaya" style={{ fontFamily: MR.sans, color: MR.text, background: 'transparent', minHeight: '100vh', display: 'flex', flexDirection: 'column', overflowX: 'hidden' }}>
+      <LatarCahaya />
       <Ticker />
 
       {/* Header */}
