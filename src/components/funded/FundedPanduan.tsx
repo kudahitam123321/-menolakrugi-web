@@ -84,7 +84,7 @@ export default function FundedPanduan() {
   return (
     <div>
       {/* Hook */}
-      <div style={{ ...kartu, padding: '22px 22px', marginBottom: 24, background: 'linear-gradient(135deg,#f0fdf4,var(--lp-surface))' }}>
+      <div style={{ ...kartu, padding: '22px 22px', marginBottom: 24, background: 'linear-gradient(135deg,var(--lp-primary-tint),var(--lp-surface))' }}>
         <div style={{ fontSize: 40, fontWeight: 800, color: LP.danger, lineHeight: 1 }}>8 dari 10</div>
         <div style={{ fontSize: 20, fontWeight: 700, color: LP.text, marginTop: 6 }}>trader gagal challenge funded.</div>
         <div style={{ fontSize: 20, fontWeight: 700, color: LP.primary }}>Bukan karena analisanya salah.</div>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../../lib/supabase';
+import { tradeAkunUtama } from '../../lib/akunTrading';
 import { BookOpen, NotebookPen } from 'lucide-react';
 
 const LP = {
@@ -70,7 +71,7 @@ export default function LeaderboardPage({ memberId, onViewJurnal }: { memberId: 
 
       // Jurnal
       const [{ data: jEntries }, { data: jSettings }] = await Promise.all([
-        supabase.from('trading_journals').select('member_id,pnl,hasil'),
+        tradeAkunUtama(supabase, k => supabase.from('trading_journals').select('member_id,pnl,hasil' + k)),
         supabase.from('journal_settings').select('member_id,equity_awal'),
       ]);
       if (jEntries && members) {

@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BarChart2, ChevronDown, ChevronUp } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { tradeAkunUtama } from '../lib/akunTrading';
 import CompetitionCountdown from '../components/competition/CompetitionCountdown';
 import LeaderboardTable, { LeaderboardEntry } from '../components/competition/LeaderboardTable';
 import MyStatsModal from '../components/competition/MyStatsModal';
@@ -88,9 +89,9 @@ export default function CompetitionPage({ embedded = false, onGoToJurnal }: { em
       const startDate = new Date(c.starts_at).toISOString().split('T')[0];
       const endDate   = new Date(c.ends_at).toISOString().split('T')[0];
       const [{ data: journals }, { data: members }, { data: settings }] = await Promise.all([
-        supabase.from('trading_journals').select('member_id,hasil,pnl')
+        tradeAkunUtama(supabase, k => supabase.from('trading_journals').select('member_id,hasil,pnl' + k)
           .gte('tanggal', startDate)
-          .lte('tanggal', endDate),
+          .lte('tanggal', endDate)),
         supabase.from('members').select('id,nama'),
         supabase.from('journal_settings').select('member_id,equity_awal'),
       ]);

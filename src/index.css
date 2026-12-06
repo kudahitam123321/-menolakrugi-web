@@ -117,6 +117,31 @@
   --lp-nav-scrolled:  rgba(2,6,23,0.82);
 }
 
+/* Dashboard member mode "kaca" (uji coba, ?kaca=1): latar malam diam di belakang, bingkai kaca,
+   kartu isi hampir solid supaya angka & teks tetap tajam. */
+.mr-light-v2.mr-dash-kaca {
+  --lp-bg:            transparent;
+  --lp-surface:       rgba(15,23,42,0.58);
+  --lp-text:          #F8FAFC;
+  --lp-muted:         #CBD5E1;
+  /* Tab lama (pakai --mr-*): paksa palet gelap & tulisan terang di mode kaca, apa pun tema yang dipilih */
+  --mr-bg: transparent; --mr-sidebar: rgba(2,6,23,0.6); --mr-panel: rgba(15,23,42,0.55);
+  --mr-dark: rgba(2,6,23,0.6); --mr-darker: rgba(2,6,23,0.7);
+  --mr-border: rgba(255,255,255,0.1); --mr-border2: rgba(255,255,255,0.18);
+  --mr-dim: #A3B1C6; --mr-dimmer: #94A3B8; --mr-muted: #CBD5E1; --mr-text: #F8FAFC;
+  --lp-border:        rgba(255,255,255,0.1);
+  --lp-primary:       #16a34a;
+  --lp-primary-hover: #4ade80;
+  --lp-primary-tint:  rgba(74,222,128,0.14);
+}
+/* Mode kaca: panel tembus pandang + blur supaya latar langit terlihat tapi tulisan tetap terbaca */
+.mr-dash-kaca main [style*="--mr-panel"],
+.mr-dash-kaca main [style*="--lp-surface"],
+.mr-dash-kaca main [style*="--mr-dark"] {
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+}
+
 /* ── Broker banner animation ── */
 @keyframes mr-broker-pulse {
   0%, 100% { box-shadow: 0 0 0 0 rgba(234,179,8,0.0); border-color: var(--mr-tint-gold-b); }

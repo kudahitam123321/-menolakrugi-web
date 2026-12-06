@@ -1,6 +1,7 @@
 // pages/admin/AdminCompetitionPage.tsx — Panel Admin Kompetisi
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
+import { tradeAkunUtama } from '../../lib/akunTrading';
 import LeaderboardTable, { LeaderboardEntry } from '../../components/competition/LeaderboardTable';
 import CompetitionCountdown from '../../components/competition/CompetitionCountdown';
 
@@ -118,7 +119,7 @@ export default function AdminCompetitionPage({ adminName = 'admin' }: { adminNam
       const startDate = new Date(startsAt).toISOString().split('T')[0];
       const endDate   = new Date(endsAt).toISOString().split('T')[0];
       const [{ data: journals }, { data: members }, { data: settings }] = await Promise.all([
-        supabase.from('trading_journals').select('member_id,hasil,pnl').gte('tanggal', startDate).lte('tanggal', endDate),
+        tradeAkunUtama(supabase, k => supabase.from('trading_journals').select('member_id,hasil,pnl' + k).gte('tanggal', startDate).lte('tanggal', endDate)),
         supabase.from('members').select('id,nama'),
         supabase.from('journal_settings').select('member_id,equity_awal'),
       ]);

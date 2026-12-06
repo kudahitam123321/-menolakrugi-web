@@ -1,7 +1,12 @@
-﻿import React, { useState, useEffect, useCallback, useRef } from 'react';
+﻿import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { supabase } from '../../lib/supabase';
 import * as XLSX from 'xlsx';
+import { Upload, Download, Trash2 } from 'lucide-react';
 import { bacaSeen, isKoreksiBaru, hitungKoreksiBaru, type JournalReview } from '../../lib/koreksiJurnal';
+import { seriEquity, maxDrawdown, expectancy, kelompokkan, hariDari, arahDari, NAMA_HARI } from '../../lib/jurnalStats';
+import KelolaAkun from '../../components/jurnal/KelolaAkun';
+import { akunUtama, tradeAkun, equityAwalAkun, SEMUA_AKUN, type AkunTrading } from '../../lib/akunTrading';
+import { Panel, KartuKpi, GaugeWinRate, GrafikEquity, GrafikDrawdown, BatangProfit, BarisKelompok, Kosong } from '../../components/jurnal/GrafikJurnal';
 
 // ── Constants ────────────────────────────────────────────────────────────────
 const C = {
@@ -64,6 +69,7 @@ interface JurnalEntry {
   chart3_url: string;
   keterangan: string;
   created_at: string;
+  account_id?: string | null;
 }
 
 interface JurnalSettings {
@@ -152,23 +158,6 @@ function PairSelector({ value, onChange, style }: { value: string; onChange: (v:
 }
 
 // ── Helper ───────────────────────────────────────────────────────────────────
-function fmt(n: number | null | undefined, prefix = '', dec = 2) {
-  if (n == null || isNaN(n)) return '—';
-  const s = Math.abs(n).toFixed(dec);
-  return (n < 0 ? '-' : '+') + prefix + s;
-}
-
-// ── Stat Card ─────────────────────────────────────────────────────────────────
-function StatCard({ label, value, color, sub }: { label: string; value: string; color?: string; sub?: string }) {
-  return (
-    <div style={{ background: C.panel, border: `1px solid ${C.border}`, borderRadius: 10, padding: '14px 18px', minWidth: 120 }}>
-      <div style={{ fontFamily: C.mono, color: C.dim, fontSize: 10, letterSpacing: 1, marginBottom: 6 }}>{label}</div>
-      <div style={{ fontFamily: C.mono, fontSize: 22, fontWeight: 700, color: color || C.text, letterSpacing: -0.5 }}>{value}</div>
-      {sub && <div style={{ fontFamily: C.mono, color: C.muted, fontSize: 10, marginTop: 4 }}>{sub}</div>}
-    </div>
-  );
-}
-
 // ── Input Field ───────────────────────────────────────────────────────────────
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -187,120 +176,13 @@ const inputStyle: React.CSSProperties = {
 const selectStyle: React.CSSProperties = { ...inputStyle, cursor: 'pointer' };
 
 // ── Main Component ────────────────────────────────────────────────────────────
-// ── Equity Curve Chart ───────────────────────────────────────────────────────
-function EquityChart({ dataPoints, equityAwal }: { dataPoints: { label: string; equity: number; pnl: number }[]; equityAwal: number }) {
-  const W = 800; const H = 200; const PAD = { top: 16, right: 16, bottom: 32, left: 64 };
-  const innerW = W - PAD.left - PAD.right;
-  const innerH = H - PAD.top - PAD.bottom;
-
-  if (dataPoints.length < 2) return (
-    <div style={{ textAlign: 'center', padding: '32px 0', color: '#555', fontFamily: '"Geist Mono",monospace', fontSize: 11 }}>
-      Butuh minimal 2 trade untuk menampilkan grafik
-    </div>
-  );
-
-  const values  = dataPoints.map(d => d.equity);
-  const minVal  = Math.min(equityAwal, ...values);
-  const maxVal  = Math.max(equityAwal, ...values);
-  const range   = maxVal - minVal || 1;
-  const padded  = range * 0.1;
-  const yMin    = minVal - padded;
-  const yMax    = maxVal + padded;
-  const yRange  = yMax - yMin;
-
-  const toX = (i: number) => PAD.left + (i / (dataPoints.length - 1)) * innerW;
-  const toY = (v: number) => PAD.top + innerH - ((v - yMin) / yRange) * innerH;
-
-  // Build polyline points
-  const pts = dataPoints.map((d, i) => `${toX(i).toFixed(1)},${toY(d.equity).toFixed(1)}`).join(' ');
-  const fillPts = `${PAD.left},${(PAD.top + innerH).toFixed(1)} ${pts} ${(PAD.left + innerW).toFixed(1)},${(PAD.top + innerH).toFixed(1)}`;
-
-  // Baseline (equity awal) Y
-  const baselineY = toY(equityAwal);
-  const endEquity = dataPoints[dataPoints.length - 1].equity;
-  const isProfit  = endEquity >= equityAwal;
-  const lineColor = isProfit ? '#22c55e' : '#ef4444';
-
-  // Y axis ticks
-  const tickCount = 4;
-  const yTicks = Array.from({ length: tickCount + 1 }, (_, i) => yMin + (yRange / tickCount) * i);
-
-  // X axis labels — show max 6 evenly spaced
-  const labelIdxs = dataPoints.length <= 6
-    ? dataPoints.map((_, i) => i)
-    : [0, ...Array.from({ length: 4 }, (_, i) => Math.round((i + 1) * (dataPoints.length - 1) / 5)), dataPoints.length - 1];
-
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} style={{ display: 'block' }}>
-      <defs>
-        <linearGradient id="eqGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={lineColor} stopOpacity="0.25"/>
-          <stop offset="100%" stopColor={lineColor} stopOpacity="0.02"/>
-        </linearGradient>
-        <clipPath id="eqClip">
-          <rect x={PAD.left} y={PAD.top} width={innerW} height={innerH}/>
-        </clipPath>
-      </defs>
-
-      {/* Grid lines */}
-      {yTicks.map((tick, i) => {
-        const y = toY(tick);
-        return (
-          <g key={i}>
-            <line x1={PAD.left} y1={y} x2={PAD.left + innerW} y2={y} stroke="#1e1e1e" strokeWidth="1"/>
-            <text x={PAD.left - 6} y={y + 4} textAnchor="end" fill="#555" fontSize="9" fontFamily='"Geist Mono",monospace'>
-              ${Math.round(tick).toLocaleString()}
-            </text>
-          </g>
-        );
-      })}
-
-      {/* Baseline (equity awal) */}
-      <line x1={PAD.left} y1={baselineY} x2={PAD.left + innerW} y2={baselineY}
-        stroke="#2a2a2a" strokeWidth="1.5" strokeDasharray="4,4"/>
-      <text x={PAD.left - 6} y={baselineY - 4} textAnchor="end" fill="#444" fontSize="8" fontFamily='"Geist Mono",monospace'>
-        AWAL
-      </text>
-
-      {/* Area fill */}
-      <polygon points={fillPts} fill="url(#eqGrad)" clipPath="url(#eqClip)"/>
-
-      {/* Line */}
-      <polyline points={pts} fill="none" stroke={lineColor} strokeWidth="2" strokeLinejoin="round" clipPath="url(#eqClip)"/>
-
-      {/* Data points */}
-      {dataPoints.map((d, i) => {
-        const x = toX(i); const y = toY(d.equity);
-        const isLast = i === dataPoints.length - 1;
-        return (
-          <g key={i}>
-            <circle cx={x} cy={y} r={isLast ? 5 : 3}
-              fill={d.pnl >= 0 ? '#22c55e' : '#ef4444'}
-              stroke="#090909" strokeWidth="1.5"/>
-            {isLast && (
-              <text x={x + 8} y={y + 4} fill={lineColor} fontSize="10" fontFamily='"Geist Mono",monospace' fontWeight="700">
-                ${Math.round(d.equity).toLocaleString()}
-              </text>
-            )}
-          </g>
-        );
-      })}
-
-      {/* X labels */}
-      {labelIdxs.map(i => (
-        <text key={i} x={toX(i)} y={H - 4} textAnchor="middle" fill="#555" fontSize="8" fontFamily='"Geist Mono",monospace'>
-          {dataPoints[i].label}
-        </text>
-      ))}
-
-      {/* Border */}
-      <rect x={PAD.left} y={PAD.top} width={innerW} height={innerH} fill="none" stroke="#1e1e1e" strokeWidth="1"/>
-    </svg>
-  );
-}
-
 export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: string; reloadKey?: number }) {
-  const [entries, setEntries]       = useState<JurnalEntry[]>([]);
+  const [semuaEntries, setEntries]  = useState<JurnalEntry[]>([]);
+  // Jurnal multi akun. modeAkun=false → tabel trading_accounts belum ada (migrasi belum jalan): perilaku lama.
+  const [akunList, setAkunList]     = useState<AkunTrading[]>([]);
+  const [modeAkun, setModeAkun]     = useState(false);
+  const [akunPilih, setAkunPilih]   = useState<string>('');
+  const [formAkun, setFormAkun]     = useState<string>('');
   const [review, setReview]         = useState<JournalReview | null>(null);
   // Waktu terakhir member membuka jurnal, dibaca SEBELUM dashboard menandai "sudah dilihat".
   const [seenAwal]                  = useState(() => bacaSeen(memberId));
@@ -309,7 +191,7 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
   const [loading, setLoading]       = useState(true);
   const [saving, setSaving]         = useState(false);
   const [msg, setMsg]               = useState('');
-  const [tab, setTab]               = useState<'input'|'tabel'|'statistik'|'pengaturan'>('tabel');
+  const [tab, setTab]               = useState<'ringkasan'|'waktu'|'arah'|'tabel'|'input'|'pengaturan'>('ringkasan');
   const [form, setForm]             = useState(EMPTY_FORM);
   const [editId, setEditId]         = useState<string | null>(null);
   const [deleteId, setDeleteId]     = useState<string | null>(null);
@@ -324,11 +206,27 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
   const fetchAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [{ data: jData }, { data: sData }, { data: rData }] = await Promise.all([
+      const [{ data: jData }, { data: sData }, { data: rData }, akunRes] = await Promise.all([
         supabase.from('trading_journals').select('*').eq('member_id', memberId).order('tanggal', { ascending: false }),
         supabase.from('journal_settings').select('*').eq('member_id', memberId).maybeSingle(),
         supabase.from('journal_reviews').select('*').eq('member_id', memberId).maybeSingle(),
+        supabase.from('trading_accounts').select('*').eq('member_id', memberId).order('created_at', { ascending: true }),
       ]);
+      let akun: AkunTrading[] = akunRes.error ? [] : (akunRes.data || []);
+      if (!akunRes.error && akun.length === 0) {
+        // Member belum punya akun → buat "Akun 1" (utama) dari equity journal_settings, pindahkan trade lamanya.
+        const { data: baru } = await supabase.from('trading_accounts')
+          .insert({ member_id: memberId, nama: 'Akun 1', jenis: 'pribadi', equity_awal: sData?.equity_awal || 10000, utama: true })
+          .select('*');
+        if (baru?.length) {
+          akun = baru;
+          await supabase.from('trading_journals').update({ account_id: baru[0].id }).eq('member_id', memberId).is('account_id', null);
+        }
+      }
+      setModeAkun(!akunRes.error);
+      setAkunList(akun);
+      const utamaNow = akunUtama(akun);
+      setAkunPilih(p => (p && (p === SEMUA_AKUN || akun.some(a => a.id === p))) ? p : (utamaNow?.id || SEMUA_AKUN));
       if (jData) setEntries(jData.map((e: any) => ({ ...e, hasil: normalizeHasil(e.hasil || '') })));
       if (sData) setSettings(sData);
       setReview(rData || null);
@@ -338,15 +236,28 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
 
   useEffect(() => { fetchAll(); }, [fetchAll]);
 
+  // ── Akun terpilih ───────────────────────────────────────────────────────────
+  const utamaId   = akunUtama(akunList)?.id || null;
+  const pilihan   = modeAkun ? (akunPilih || SEMUA_AKUN) : SEMUA_AKUN;
+  const entries   = useMemo(() => (modeAkun ? tradeAkun(semuaEntries, pilihan, utamaId) : semuaEntries), [modeAkun, semuaEntries, pilihan, utamaId]);
+  const eqAwal    = modeAkun ? equityAwalAkun(akunList, pilihan, settings.equity_awal) : settings.equity_awal;
+  const akunTarget = pilihan === SEMUA_AKUN ? utamaId : pilihan;      // tujuan trade baru / import
+  const namaAkun  = (id: string | null | undefined) => akunList.find(a => a.id === (id || utamaId))?.nama || '—';
+  const jumlahTradeAkun = useMemo(() => {
+    const m: Record<string, number> = {};
+    semuaEntries.forEach(e => { const k = e.account_id || utamaId; if (k) m[k] = (m[k] || 0) + 1; });
+    return m;
+  }, [semuaEntries, utamaId]);
+
   // ── Compute equity per row ──────────────────────────────────────────────────
   const entriesWithEquity = useCallback((): (JurnalEntry & { computedEquity: number })[] => {
     const sorted = [...entries].sort((a, b) => new Date(a.tanggal).getTime() - new Date(b.tanggal).getTime() || new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
-    let eq = settings.equity_awal;
+    let eq = eqAwal;
     return sorted.map(e => {
       eq += (e.pnl ?? 0);
       return { ...e, computedEquity: eq };
     }).reverse();
-  }, [entries, settings.equity_awal]);
+  }, [entries, eqAwal]);
 
   // ── Stats ───────────────────────────────────────────────────────────────────
   const stats = useCallback(() => {
@@ -359,7 +270,7 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
     const grossProfit = tp.reduce((s, e) => s + (e.pnl ?? 0), 0);
     const grossLoss   = Math.abs(sl.reduce((s, e) => s + (e.pnl ?? 0), 0));
     const profitFactor = grossLoss > 0 ? grossProfit / grossLoss : grossProfit > 0 ? Infinity : 0;
-    const equityAkhir  = settings.equity_awal + totalPnl;
+    const equityAkhir  = eqAwal + totalPnl;
 
     // Best trade / worst trade
     const pnls        = entries.map(e => e.pnl ?? 0);
@@ -394,19 +305,7 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
     return { totalPnl, winRate, avgRR, profitFactor, equityAkhir,
       total: entries.length, tp: tp.length, sl: sl.length,
       bestTrade, worstTrade, bestDayPnl, consistencyScore, winStreak, loseStreak };
-  }, [entries, settings.equity_awal]);
-
-  // ── Pair performance ────────────────────────────────────────────────────────
-  const pairStats = useCallback(() => {
-    const map: Record<string, { trades: number; tp: number; pnl: number; rrSum: number; rrCount: number }> = {};
-    entries.forEach(e => {
-      if (!map[e.pair]) map[e.pair] = { trades: 0, tp: 0, pnl: 0, rrSum: 0, rrCount: 0 };
-      map[e.pair].trades++;
-      if (e.hasil === 'Take Profit') { map[e.pair].tp++; map[e.pair].rrSum += (e.rr ?? 0); map[e.pair].rrCount++; }
-      map[e.pair].pnl += (e.pnl ?? 0);
-    });
-    return Object.entries(map).sort((a, b) => b[1].trades - a[1].trades);
-  }, [entries]);
+  }, [entries, eqAwal]);
 
   // ── Monthly stats ────────────────────────────────────────────────────────────
   const monthlyStats = useCallback(() => {
@@ -438,6 +337,7 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
         alasan: form.alasan, chart1_url: form.chart1_url,
         chart2_url: form.chart2_url, chart3_url: form.chart3_url,
         keterangan: form.keterangan,
+        ...(modeAkun && (formAkun || akunTarget) ? { account_id: formAkun || akunTarget } : {}),
       };
       if (editId) {
         const { error } = await supabase.from('trading_journals').update(payload).eq('id', editId);
@@ -468,7 +368,12 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
   const handleDeleteAll = async () => {
     setDeletingAll(true);
     try {
-      await supabase.from('trading_journals').delete().eq('member_id', memberId);
+      if (modeAkun && pilihan !== SEMUA_AKUN) {
+        await supabase.from('trading_journals').delete().eq('member_id', memberId).eq('account_id', pilihan);
+        if (pilihan === utamaId) await supabase.from('trading_journals').delete().eq('member_id', memberId).is('account_id', null);
+      } else {
+        await supabase.from('trading_journals').delete().eq('member_id', memberId);
+      }
       setShowDeleteAll(false);
       await fetchAll();
     } catch (_) {}
@@ -485,7 +390,7 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
       chart1_url: e.chart1_url, chart2_url: e.chart2_url,
       chart3_url: e.chart3_url, keterangan: e.keterangan,
     });
-    setEditId(e.id); setTab('input');
+    setFormAkun(e.account_id || utamaId || ''); setEditId(e.id); setTab('input');
   };
 
   // ── Save settings ────────────────────────────────────────────────────────────
@@ -510,7 +415,7 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
     const pengRows = [
       ['⚙️  PENGATURAN AKUN — Sesuaikan sebelum mengisi data','','',''],
       ['MODUL','PARAMETER','NILAI','KETERANGAN'],
-      ['JOURNAL','Equity Awal Journal ($)', settings.equity_awal,'Saldo awal akun journal'],
+      ['JOURNAL','Equity Awal Journal ($)', eqAwal,'Saldo awal akun journal'],
       ['JOURNAL','Daily Target ($)', settings.daily_target,'Target profit harian'],
       ['JOURNAL','Max Daily Loss ($)', settings.max_daily_loss,'Batas kerugian harian'],
       ['JOURNAL','Monthly Target ($)', settings.monthly_target,'Target profit bulanan'],
@@ -542,7 +447,7 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
       ['Win Rate (%)', s.winRate.toFixed(1)],
       ['Avg RR (TP only)', s.avgRR.toFixed(2)],
       ['Profit Factor', isFinite(s.profitFactor) ? s.profitFactor.toFixed(2) : '∞'],
-      ['Equity Awal ($)', settings.equity_awal],
+      ['Equity Awal ($)', eqAwal],
       ['Equity Akhir ($)', s.equityAkhir.toFixed(2)],
     ];
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(statRows), 'STATISTIK');
@@ -626,6 +531,7 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
             chart2_url:  String(r['CHART 2']     || '').trim(),
             chart3_url:  String(r['CHART 3']     || '').trim(),
             keterangan:  String(r['KETERANGAN']  || '').trim(),
+            ...(modeAkun && akunTarget ? { account_id: akunTarget } : {}),
           };
         });
 
@@ -653,17 +559,19 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
   const jmlKoreksiBaru = hitungKoreksiBaru(entries as any, null, seenAwal);
   const evaluasiBaru = !!review?.catatan?.trim() && isKoreksiBaru(review.updated_at, seenAwal);
 
+  const tampilKolomAkun = modeAkun && pilihan === SEMUA_AKUN && akunList.length > 1;
   const s = stats();
   const monthlyData = monthlyStats();
-  const pairData    = pairStats();
-
-  const tabStyle = (t: string): React.CSSProperties => ({
-    fontFamily: C.mono, fontSize: 11, letterSpacing: 1, padding: '8px 16px',
-    borderRadius: 5, cursor: 'pointer', border: 'none',
-    background: tab === t ? G.gold : 'transparent',
-    color: tab === t ? '#fff' : C.muted,
-    transition: 'all .2s',
-  });
+  // Tampilan gaya "Data Backtest"
+  const seri    = seriEquity(entries, eqAwal);
+  const dd      = maxDrawdown(entries, eqAwal);
+  const expect  = expectancy(entries);
+  const impas   = s.avgRR > 0 ? 100 / (1 + s.avgRR) : null;
+  const arahData = kelompokkan(entries, arahDari, ['BUY', 'SELL']);
+  const jmlBuy  = entries.filter(e => arahDari(e) === 'BUY').length;
+  const jmlSell = entries.filter(e => arahDari(e) === 'SELL').length;
+  const gainPct = eqAwal ? (s.totalPnl / eqAwal) * 100 : 0;
+  const uang = (n: number) => (n >= 0 ? '+' : '-') + '$' + Math.abs(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 
   if (loading) return (
     <div style={{ color: C.muted, fontFamily: C.mono, fontSize: 12, padding: 40, textAlign: 'center' }}>
@@ -674,23 +582,20 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
   return (
     <div style={{ fontFamily: C.sans, color: C.text, padding: '0 0 40px' }}>
       {/* ── Header ── */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 20 }}>
+      <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 18 }}>
         <div>
-          <div style={{ fontFamily: C.mono, color: G.gold, fontSize: 11, letterSpacing: 2, marginBottom: 4 }}>// TRADING JOURNAL</div>
-          <div style={{ fontSize: 20, fontWeight: 700 }}>Jurnal Trading SMC</div>
+          <div style={{ fontFamily: C.mono, color: G.gold, fontSize: 11, letterSpacing: 2, marginBottom: 6 }}>// TRADING JOURNAL</div>
+          <div style={{ fontSize: 24, fontWeight: 700, letterSpacing: -0.3, lineHeight: 1.1 }}>Jurnal Trading SMC</div>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button onClick={() => setShowImport(v => !v)}
-            style={{ fontFamily: C.mono, fontSize: 11, background: '#0c1a2e', border: `1px solid #3b82f6`, color: '#60a5fa', padding: '8px 18px', borderRadius: 6, cursor: 'pointer', letterSpacing: 1 }}>
-            📤 IMPORT EXCEL
+          <button className="jr-btn" onClick={() => setShowImport(v => !v)} style={{ color: '#93c5fd', borderColor: 'rgba(96,165,250,0.4)', background: 'rgba(59,130,246,0.12)' }}>
+            <Upload size={14} /> Import Excel
           </button>
-          <button onClick={handleDownload}
-            style={{ fontFamily: C.mono, fontSize: 11, background: '#052e16', border: `1px solid ${G.gold}`, color: G.gold, padding: '8px 18px', borderRadius: 6, cursor: 'pointer', letterSpacing: 1 }}>
-            📥 DOWNLOAD EXCEL
+          <button className="jr-btn" onClick={handleDownload} style={{ color: '#4ade80', borderColor: 'rgba(74,222,128,0.4)', background: 'rgba(22,163,74,0.14)' }}>
+            <Download size={14} /> Download Excel
           </button>
-          <button onClick={() => setShowDeleteAll(true)}
-            style={{ fontFamily: C.mono, fontSize: 11, background: '#1c0a0a', border: '1px solid #7f1d1d', color: '#ef4444', padding: '8px 18px', borderRadius: 6, cursor: 'pointer', letterSpacing: 1 }}>
-            🗑️ HAPUS SEMUA
+          <button className="jr-btn" onClick={() => setShowDeleteAll(true)} style={{ color: '#fca5a5', borderColor: 'rgba(248,113,113,0.35)', background: 'rgba(239,68,68,0.1)' }}>
+            <Trash2 size={14} /> Hapus Semua
           </button>
         </div>
       </div>
@@ -764,38 +669,64 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
         </div>
       )}
 
-      {/* ── Stat bar row 1 ── */}
-      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 10 }}>
-        <StatCard label="TOTAL TRADE" value={String(s.total)} />
-        <StatCard label="TOTAL PNL" value={fmt(s.totalPnl, '$')} color={s.totalPnl >= 0 ? C.up : C.down} />
-        <StatCard label="WIN RATE" value={s.total ? s.winRate.toFixed(1) + '%' : '—'} color={s.winRate >= 50 ? C.up : C.down} />
-        <StatCard label="AVG RR (TP)" value={s.avgRR ? s.avgRR.toFixed(2) : '—'} color={C.warn} />
-        <StatCard label="EQUITY AKHIR" value={'$' + s.equityAkhir.toFixed(0)} color={s.equityAkhir >= settings.equity_awal ? C.up : C.down} sub={'Awal: $' + settings.equity_awal.toLocaleString()} />
-        <StatCard label="PROFIT FACTOR" value={isFinite(s.profitFactor) ? s.profitFactor.toFixed(2) : s.profitFactor > 0 ? '∞' : '—'} color={s.profitFactor >= 1 ? C.up : C.down} />
-      </div>
-      {/* ── Stat bar row 2 ── */}
-      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 20 }}>
-        <StatCard label="PROFIT TERBESAR" value={s.bestTrade > 0 ? fmt(s.bestTrade, '$') : '—'} color={C.up} sub="Trade terbaik" />
-        <StatCard label="LOSS TERBESAR" value={s.worstTrade < 0 ? fmt(s.worstTrade, '$') : '—'} color={C.down} sub="Trade terburuk" />
-        <StatCard label="WIN STREAK" value={s.total ? String(s.winStreak) : '—'} color={C.up} sub="Consecutive TP" />
-        <StatCard label="LOSE STREAK" value={s.total ? String(s.loseStreak) : '—'} color={C.down} sub="Consecutive SL" />
-        <StatCard
-          label="CONSISTENCY SCORE"
-          value={s.totalPnl > 0 ? s.consistencyScore.toFixed(1) + '%' : '—'}
-          color={s.consistencyScore > 0 && s.consistencyScore < 30 ? C.up : s.consistencyScore >= 30 && s.consistencyScore < 50 ? C.warn : C.down}
-          sub={s.consistencyScore < 30 ? '✅ Konsisten' : s.consistencyScore < 50 ? '⚠️ Cukup' : '❌ Tidak konsisten'}
-        />
+      <style>{`
+        .jr-kpi { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+        .jr-2a, .jr-2b { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px; }
+        .jr-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+        .jr-rekor { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+        .jr-hasil { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+        .jr-akun { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+        .jr-akun-pil { display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 13px; border-radius: 999px; border: 1px solid var(--mr-border2); background: rgba(255,255,255,0.04); color: var(--mr-text); font-family: "Geist",system-ui,sans-serif; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: all .15s; }
+        .jr-akun-pil:hover { border-color: rgba(74,222,128,0.5); }
+        .jr-akun-pil.on { background: rgba(22,163,74,0.2); border-color: #4ade80; color: #4ade80; }
+        .jr-akun-pil.tambah { border-style: dashed; color: var(--mr-muted); }
+        .jr-btn { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px; border-radius: 9px; border: 1px solid; font-family: "Geist",system-ui,sans-serif; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: filter .15s; }
+        .jr-btn:hover { filter: brightness(1.2); }
+        .jr-tab { flex: 1 0 auto; font-family: "Geist",system-ui,sans-serif; font-size: 12.5px; font-weight: 600; padding: 8px 16px; border-radius: 9px; cursor: pointer; border: 1px solid transparent; background: transparent; color: var(--mr-muted); white-space: nowrap; transition: all .15s; }
+        .jr-tab:hover { color: var(--mr-text); background: rgba(255,255,255,0.05); }
+        .jr-tab.on { background: var(--mr-gold); color: #fff; box-shadow: 0 4px 14px rgba(22,163,74,0.35); }
+        @media (max-width: 1100px) { .jr-hasil { grid-template-columns: repeat(4, minmax(0, 1fr)); } .jr-kpi { grid-template-columns: repeat(3, minmax(0, 1fr)); } .jr-rekor { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+        @media (max-width: 860px) { .jr-2a, .jr-2b, .jr-2 { grid-template-columns: minmax(0, 1fr); } }
+        @media (max-width: 560px) { .jr-kpi, .jr-rekor, .jr-hasil { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+      `}</style>
+
+      {/* ── Pilih akun trading ── */}
+      {modeAkun && akunList.length > 0 && (
+        <div className="jr-akun">
+          <span style={{ fontFamily: C.sans, fontSize: 12, fontWeight: 600, color: C.muted, marginRight: 2 }}>Akun:</span>
+          {akunList.length > 1 && (
+            <button className={`jr-akun-pil${pilihan === SEMUA_AKUN ? ' on' : ''}`} onClick={() => setAkunPilih(SEMUA_AKUN)}>Semua akun</button>
+          )}
+          {akunList.map(a => (
+            <button key={a.id} className={`jr-akun-pil${pilihan === a.id ? ' on' : ''}`} onClick={() => setAkunPilih(a.id)} title={a.utama ? 'Akun utama — dihitung di Peringkat & Kompetisi' : undefined}>
+              {a.utama && <span style={{ color: '#fbbf24' }}>★</span>}{a.nama}
+            </button>
+          ))}
+          <button className="jr-akun-pil tambah" onClick={() => setTab('pengaturan')}>+ Kelola akun</button>
+        </div>
+      )}
+
+      {/* ── KPI utama (gaya Data Backtest) ── */}
+      <div className="jr-kpi">
+        <KartuKpi nilai={String(s.total)} label="Total Trade" sub={`BUY ${jmlBuy} · SELL ${jmlSell}`} warna="#60a5fa" />
+        <KartuKpi nilai={s.total ? uang(s.totalPnl) : '—'} label="Net Profit" sub={s.total ? `${gainPct >= 0 ? '+' : ''}${gainPct.toFixed(2)}% dari equity awal` : 'Belum ada trade'} warna={s.totalPnl >= 0 ? '#4ade80' : '#f87171'} />
+        <KartuKpi nilai={s.tp + s.sl ? s.winRate.toFixed(1) + '%' : '—'} label="Win Rate" sub={`${s.tp} win / ${s.sl} loss`} warna={impas == null || s.winRate >= impas ? '#4ade80' : '#f87171'} />
+        <KartuKpi nilai={isFinite(s.profitFactor) ? (s.profitFactor ? s.profitFactor.toFixed(2) : '—') : '∞'} label="Profit Factor" sub={`Avg RR (TP) ${s.avgRR ? s.avgRR.toFixed(2) : '—'}`} warna={s.profitFactor >= 1 ? '#4ade80' : '#f87171'} />
+        <KartuKpi nilai={dd.persen ? dd.persen.toFixed(2) + '%' : '0%'} label="Max Drawdown" sub={dd.nominal ? '$' + dd.nominal.toLocaleString('en-US', { maximumFractionDigits: 2 }) : 'Belum ada penurunan'} warna="#fbbf24" />
+        <KartuKpi nilai={s.total ? uang(expect) : '—'} label="Expectancy" sub="rata-rata per trade" warna={expect >= 0 ? '#4ade80' : '#f87171'} />
       </div>
 
-      {/* ── Tab bar ── */}
-      <div style={{ display: 'flex', gap: 4, marginBottom: 20, background: C.panel, border: `1px solid ${C.border}`, borderRadius: 8, padding: 4, width: 'fit-content' }}>
-        {(['input','tabel','statistik','pengaturan'] as const).map(t => (
-          <button key={t} style={tabStyle(t)} onClick={() => { setTab(t); if (t === 'input' && !editId) setForm(EMPTY_FORM); }}>
-            {t === 'input' ? (editId ? '✏️ EDIT' : '➕ INPUT') : t.toUpperCase()}
+      {/* ── Menu ── */}
+      <div style={{ display: 'flex', gap: 4, marginBottom: 16, background: C.panel, border: `1px solid ${C.border}`, borderRadius: 12, padding: 5, overflowX: 'auto' }}>
+        {([
+          ['ringkasan', 'Ringkasan'], ['waktu', 'Analisa Waktu'], ['arah', 'Pair & Setup'],
+          ['tabel', 'Daftar Trade'], ['input', editId ? '✏️ Edit Trade' : '+ Input Trade'], ['pengaturan', 'Pengaturan'],
+        ] as const).map(([t, label]) => (
+          <button key={t} className={`jr-tab${tab === t ? ' on' : ''}`} onClick={() => { setTab(t); if (t === 'input' && !editId) { setForm(EMPTY_FORM); setFormAkun(akunTarget || ''); } }}>
+            {label}
           </button>
         ))}
       </div>
-
       {/* ══════════════════════════════════════════════════════════════════ */}
       {/* TAB: INPUT */}
       {/* ══════════════════════════════════════════════════════════════════ */}
@@ -806,6 +737,13 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: 14 }}>
 
+            {modeAkun && akunList.length > 0 && (
+              <Field label="AKUN">
+                <select value={formAkun || akunTarget || ''} onChange={e => setFormAkun(e.target.value)} style={selectStyle}>
+                  {akunList.map(a => <option key={a.id} value={a.id}>{a.utama ? '★ ' : ''}{a.nama}</option>)}
+                </select>
+              </Field>
+            )}
             <Field label="TANGGAL">
               <input type="date" value={form.tanggal} onChange={e => setForm(f => ({ ...f, tanggal: e.target.value }))} style={inputStyle} />
             </Field>
@@ -947,7 +885,7 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
               <table style={{ width: '100%', borderCollapse: 'collapse', fontFamily: C.mono, fontSize: 11 }}>
                 <thead>
                   <tr style={{ borderBottom: `1px solid ${C.border2}` }}>
-                    {['NO','TGL','PAIR','TF','SETUP','DIR','SESI','HASIL','RR','PNL ($)','EQUITY ($)','EMOSI','KOREKSI',''].map(h => (
+                    {['NO','TGL', ...(tampilKolomAkun ? ['AKUN'] : []),'PAIR','TF','SETUP','DIR','SESI','HASIL','RR','PNL ($)','EQUITY ($)','EMOSI','KOREKSI',''].map(h => (
                       <th key={h} style={{ padding: '8px 10px', textAlign: 'left', color: C.dim, fontWeight: 600, whiteSpace: 'nowrap' }}>{h}</th>
                     ))}
                   </tr>
@@ -959,6 +897,7 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
                       onMouseLeave={ev => (ev.currentTarget.style.background = 'transparent')}>
                       <td style={{ padding: '8px 10px', color: C.muted }}>{filtered.length - i}</td>
                       <td style={{ padding: '8px 10px', whiteSpace: 'nowrap' }}>{e.tanggal}</td>
+                      {tampilKolomAkun && <td style={{ padding: '8px 10px', whiteSpace: 'nowrap', color: C.text }}>{namaAkun(e.account_id)}</td>}
                       <td style={{ padding: '8px 10px', color: G.gold, fontWeight: 700 }}>{e.pair}</td>
                       <td style={{ padding: '8px 10px', color: C.muted }}>{e.timeframe}</td>
                       <td style={{ padding: '8px 10px' }}>{e.setup}</td>
@@ -1008,127 +947,97 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
       {/* ══════════════════════════════════════════════════════════════════ */}
       {/* TAB: STATISTIK */}
       {/* ══════════════════════════════════════════════════════════════════ */}
-      {tab === 'statistik' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-
-          {/* ── Equity Curve ── */}
-          {(() => {
-            const sorted = [...entries].sort((a, b) => new Date(a.tanggal).getTime() - new Date(b.tanggal).getTime() || new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
-            let eq = settings.equity_awal;
-            const dataPoints = sorted.map(e => {
-              eq += (e.pnl ?? 0);
-              // Format label: DD/MM
-              const d = new Date(e.tanggal);
-              const label = `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}`;
-              return { label, equity: eq, pnl: e.pnl ?? 0 };
-            });
-            const lastEq = dataPoints.length ? dataPoints[dataPoints.length - 1].equity : settings.equity_awal;
-            const gain = lastEq - settings.equity_awal;
-            return (
-              <div style={{ background: C.panel, border: `1px solid ${C.border}`, borderRadius: 12, padding: 20 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-                  <div style={{ fontFamily: C.mono, color: G.gold, fontSize: 11, letterSpacing: 1 }}>// EQUITY CURVE</div>
-                  <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
-                    <div style={{ fontFamily: C.mono, fontSize: 11 }}>
-                      <span style={{ color: C.dim }}>Awal: </span>
-                      <span style={{ color: C.text }}>${settings.equity_awal.toLocaleString()}</span>
-                    </div>
-                    <div style={{ fontFamily: C.mono, fontSize: 11 }}>
-                      <span style={{ color: C.dim }}>Akhir: </span>
-                      <span style={{ color: lastEq >= settings.equity_awal ? C.up : C.down, fontWeight: 700 }}>
-                        ${lastEq.toLocaleString()}
-                      </span>
-                    </div>
-                    <div style={{ fontFamily: C.mono, fontSize: 11, fontWeight: 700, color: gain >= 0 ? C.up : C.down }}>
-                      {gain >= 0 ? '+' : ''}{gain.toFixed(2)} ({gain >= 0 ? '+' : ''}{settings.equity_awal ? (gain / settings.equity_awal * 100).toFixed(1) : 0}%)
-                    </div>
-                  </div>
-                </div>
-                <EquityChart dataPoints={dataPoints} equityAwal={settings.equity_awal} />
-              </div>
-            );
-          })()}
-
-          {/* Breakdown hasil */}
-          <div style={{ background: C.panel, border: `1px solid ${C.border}`, borderRadius: 12, padding: 20 }}>
-            <div style={{ fontFamily: C.mono, color: G.gold, fontSize: 11, letterSpacing: 1, marginBottom: 16 }}>// BREAKDOWN HASIL</div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: 10 }}>
+      {/* ══ TAB: RINGKASAN ══ */}
+      {tab === 'ringkasan' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div className="jr-2a">
+            <Panel judul="Win Rate vs Impas" sub={impas != null ? 'Garis putih = win rate minimal supaya impas sesuai rata-rata RR (TP).' : 'Isi RR di trade TP untuk melihat batas impas.'}>
+              <GaugeWinRate winRate={s.tp + s.sl ? s.winRate : 0} impas={impas} menang={s.tp} kalah={s.sl} />
+            </Panel>
+            <Panel judul="Pertumbuhan Equity" sub={`Equity setelah tiap trade, mulai dari $${eqAwal.toLocaleString('en-US')}.`}
+              kanan={seri.length > 0 ? (
+                <span style={{ fontFamily: C.mono, fontSize: 11.5, padding: '4px 12px', borderRadius: 999, background: s.totalPnl >= 0 ? 'rgba(74,222,128,0.14)' : 'rgba(248,113,113,0.14)', color: s.totalPnl >= 0 ? '#4ade80' : '#f87171', fontWeight: 700 }}>
+                  Akhir ${s.equityAkhir.toLocaleString('en-US', { maximumFractionDigits: 2 })} · {gainPct >= 0 ? '+' : ''}{gainPct.toFixed(2)}%
+                </span>
+              ) : undefined}>
+              <GrafikEquity seri={seri} equityAwal={eqAwal} />
+            </Panel>
+          </div>
+          <div className="jr-2b">
+            <Panel judul="Net Profit BUY vs SELL" sub="Semua trade yang tercatat.">
+              <BatangProfit data={arahData} />
+            </Panel>
+            <Panel judul="Drawdown" sub="Jarak equity dari puncak tertingginya (per trade).">
+              <GrafikDrawdown seri={seri} />
+            </Panel>
+          </div>
+          <Panel judul="Streak & Rekor" sub="Trade terbaik, terburuk, dan beruntun.">
+            <div className="jr-rekor">
+              <KartuKpi nilai={s.bestTrade > 0 ? uang(s.bestTrade) : '—'} label="Profit Terbesar" sub="trade terbaik" warna="#4ade80" />
+              <KartuKpi nilai={s.worstTrade < 0 ? uang(s.worstTrade) : '—'} label="Loss Terbesar" sub="trade terburuk" warna="#f87171" />
+              <KartuKpi nilai={s.total ? String(s.winStreak) : '—'} label="Win Streak" sub="menang beruntun" warna="#4ade80" />
+              <KartuKpi nilai={s.total ? String(s.loseStreak) : '—'} label="Lose Streak" sub="kalah beruntun" warna="#f87171" />
+              <KartuKpi nilai={s.totalPnl > 0 ? s.consistencyScore.toFixed(1) + '%' : '—'} label="Konsistensi"
+                sub={s.totalPnl <= 0 ? 'butuh total profit' : s.consistencyScore < 30 ? '✅ konsisten' : s.consistencyScore < 50 ? '⚠️ cukup' : '❌ bertumpu di 1 hari'}
+                warna={s.totalPnl <= 0 ? '#94A3B8' : s.consistencyScore < 30 ? '#4ade80' : s.consistencyScore < 50 ? '#fbbf24' : '#f87171'} />
+            </div>
+          </Panel>
+          <Panel judul="Breakdown Hasil" sub="Jumlah dan net profit per hasil trade.">
+            <div className="jr-hasil">
               {HASILS.map(h => {
-                const count = entries.filter(e => e.hasil === h).length;
-                const pct = entries.length ? ((count / entries.length) * 100).toFixed(1) : '0';
-                const pnl = entries.filter(e => e.hasil === h).reduce((s, e) => s + (e.pnl ?? 0), 0);
+                const list = entries.filter(e => e.hasil === h);
+                const pnl = list.reduce((a, e) => a + (e.pnl ?? 0), 0);
                 return (
-                  <div key={h} style={{ background: '#0a0a0a', border: `1px solid ${C.border}`, borderRadius: 8, padding: '10px 14px' }}>
-                    <div style={{ color: HASIL_COLOR[h], fontSize: 10, fontFamily: C.mono, marginBottom: 4 }}>{h}</div>
-                    <div style={{ fontSize: 22, fontWeight: 700, fontFamily: C.mono }}>{count}</div>
-                    <div style={{ color: C.muted, fontSize: 10, fontFamily: C.mono }}>{pct}% · {pnl >= 0 ? '+' : ''}${pnl.toFixed(0)}</div>
+                  <div key={h} style={{ background: 'rgba(255,255,255,0.03)', border: `1px solid ${C.border}`, borderLeft: `3px solid ${HASIL_COLOR[h]}`, borderRadius: 8, padding: '10px 12px' }}>
+                    <div style={{ color: HASIL_COLOR[h], fontSize: 11, fontFamily: C.sans, fontWeight: 600, marginBottom: 4 }}>{h}</div>
+                    <div style={{ fontSize: 20, fontWeight: 700, fontFamily: C.mono }}>{list.length}</div>
+                    <div style={{ color: C.muted, fontSize: 10.5, fontFamily: C.mono }}>{entries.length ? ((list.length / entries.length) * 100).toFixed(0) : 0}% · {pnl >= 0 ? '+' : '-'}${Math.abs(pnl).toFixed(0)}</div>
                   </div>
                 );
               })}
             </div>
-          </div>
+          </Panel>
+        </div>
+      )}
 
-          {/* Pair performance */}
-          <div style={{ background: C.panel, border: `1px solid ${C.border}`, borderRadius: 12, padding: 20 }}>
-            <div style={{ fontFamily: C.mono, color: G.gold, fontSize: 11, letterSpacing: 1, marginBottom: 16 }}>// PAIR PERFORMANCE</div>
-            {pairData.length === 0 ? <div style={{ color: C.muted, fontFamily: C.mono, fontSize: 11 }}>Belum ada data.</div> : (
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontFamily: C.mono, fontSize: 11 }}>
-                <thead>
-                  <tr style={{ borderBottom: `1px solid ${C.border2}` }}>
-                    {['PAIR','TRADES','WIN RATE','TOTAL PNL ($)','AVG RR'].map(h => (
-                      <th key={h} style={{ padding: '6px 12px', textAlign: 'left', color: C.dim }}>{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {pairData.map(([pair, d]) => {
-                    const wr = d.trades ? ((d.tp / d.trades) * 100).toFixed(1) : '0';
-                    const avgRR = d.rrCount ? (d.rrSum / d.rrCount).toFixed(2) : '—';
-                    return (
-                      <tr key={pair} style={{ borderBottom: `1px solid ${C.border}` }}>
-                        <td style={{ padding: '7px 12px', color: G.gold, fontWeight: 700 }}>{pair}</td>
-                        <td style={{ padding: '7px 12px' }}>{d.trades}</td>
-                        <td style={{ padding: '7px 12px', color: parseFloat(wr) >= 50 ? C.up : C.down }}>{wr}%</td>
-                        <td style={{ padding: '7px 12px', color: d.pnl >= 0 ? C.up : C.down, fontWeight: 600 }}>{d.pnl >= 0 ? '+' : ''}${d.pnl.toFixed(2)}</td>
-                        <td style={{ padding: '7px 12px', color: C.warn }}>{avgRR}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            )}
+      {/* ══ TAB: ANALISA WAKTU ══ */}
+      {tab === 'waktu' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div className="jr-2">
+            <Panel judul="Per Sesi" sub="Net profit dan win rate tiap sesi.">
+              <BarisKelompok data={kelompokkan(entries, e => e.sesi, SESIS)} />
+            </Panel>
+            <Panel judul="Per Hari" sub="Hari mana yang paling menguntungkan.">
+              <BarisKelompok data={kelompokkan(entries, e => hariDari(e.tanggal), [...NAMA_HARI.slice(1), NAMA_HARI[0]])} />
+            </Panel>
           </div>
-
-          {/* Monthly performance */}
-          <div style={{ background: C.panel, border: `1px solid ${C.border}`, borderRadius: 12, padding: 20 }}>
-            <div style={{ fontFamily: C.mono, color: G.gold, fontSize: 11, letterSpacing: 1, marginBottom: 16 }}>// MONTHLY PERFORMANCE</div>
-            {monthlyData.length === 0 ? <div style={{ color: C.muted, fontFamily: C.mono, fontSize: 11 }}>Belum ada data.</div> : (
+          <Panel judul="Per Bulan" sub="Ringkasan performa tiap bulan.">
+            {monthlyData.length === 0 ? <Kosong teks="Belum ada data." /> : (
               <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontFamily: C.mono, fontSize: 11 }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontFamily: C.mono, fontSize: 12 }}>
                   <thead>
                     <tr style={{ borderBottom: `1px solid ${C.border2}` }}>
-                      {['BULAN','TRADE','TP','SL','WIN RATE','TOTAL PNL ($)','AVG RR','BEST ($)','WORST ($)'].map(h => (
-                        <th key={h} style={{ padding: '6px 12px', textAlign: 'left', color: C.dim, whiteSpace: 'nowrap' }}>{h}</th>
+                      {['Bulan','Trade','TP','SL','Win Rate','Net Profit','Avg RR','Terbaik','Terburuk'].map(h => (
+                        <th key={h} style={{ padding: '8px 12px', textAlign: 'left', color: C.muted, fontFamily: C.sans, fontWeight: 600, whiteSpace: 'nowrap' }}>{h}</th>
                       ))}
                     </tr>
                   </thead>
                   <tbody>
                     {monthlyData.map(([month, d]) => {
-                      const wr = d.trade ? ((d.tp / d.trade) * 100).toFixed(1) : '0';
-                      const avgRR = d.rrCount ? (d.rrSum / d.rrCount).toFixed(2) : '—';
+                      const wr = d.tp + d.sl ? (d.tp / (d.tp + d.sl)) * 100 : 0;
                       const [yr, mo] = month.split('-');
                       const label = new Date(parseInt(yr), parseInt(mo) - 1).toLocaleString('id-ID', { month: 'long', year: 'numeric' });
                       return (
                         <tr key={month} style={{ borderBottom: `1px solid ${C.border}` }}>
-                          <td style={{ padding: '7px 12px', whiteSpace: 'nowrap' }}>{label}</td>
-                          <td style={{ padding: '7px 12px' }}>{d.trade}</td>
-                          <td style={{ padding: '7px 12px', color: C.up }}>{d.tp}</td>
-                          <td style={{ padding: '7px 12px', color: C.down }}>{d.sl}</td>
-                          <td style={{ padding: '7px 12px', color: parseFloat(wr) >= 50 ? C.up : C.down }}>{wr}%</td>
-                          <td style={{ padding: '7px 12px', color: d.pnl >= 0 ? C.up : C.down, fontWeight: 600 }}>{d.pnl >= 0 ? '+' : ''}${d.pnl.toFixed(2)}</td>
-                          <td style={{ padding: '7px 12px', color: C.warn }}>{avgRR}</td>
-                          <td style={{ padding: '7px 12px', color: C.up }}>{d.best !== -Infinity ? '+$' + d.best.toFixed(2) : '—'}</td>
-                          <td style={{ padding: '7px 12px', color: C.down }}>{d.worst !== Infinity ? '$' + d.worst.toFixed(2) : '—'}</td>
+                          <td style={{ padding: '8px 12px', whiteSpace: 'nowrap', fontFamily: C.sans, fontWeight: 600 }}>{label}</td>
+                          <td style={{ padding: '8px 12px' }}>{d.trade}</td>
+                          <td style={{ padding: '8px 12px', color: '#4ade80' }}>{d.tp}</td>
+                          <td style={{ padding: '8px 12px', color: '#f87171' }}>{d.sl}</td>
+                          <td style={{ padding: '8px 12px', color: wr >= 50 ? '#4ade80' : '#f87171' }}>{wr.toFixed(1)}%</td>
+                          <td style={{ padding: '8px 12px', color: d.pnl >= 0 ? '#4ade80' : '#f87171', fontWeight: 700 }}>{uang(d.pnl)}</td>
+                          <td style={{ padding: '8px 12px', color: '#fbbf24' }}>{d.rrCount ? (d.rrSum / d.rrCount).toFixed(2) : '—'}</td>
+                          <td style={{ padding: '8px 12px', color: '#4ade80' }}>{d.best !== -Infinity && d.best > 0 ? uang(d.best) : '—'}</td>
+                          <td style={{ padding: '8px 12px', color: '#f87171' }}>{d.worst !== Infinity && d.worst < 0 ? uang(d.worst) : '—'}</td>
                         </tr>
                       );
                     })}
@@ -1136,47 +1045,42 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
                 </table>
               </div>
             )}
-          </div>
+          </Panel>
+        </div>
+      )}
 
-          {/* Sesi + Emosi */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-            {[
-              { title: 'SESI PERFORMANCE', items: SESIS },
-              { title: 'EMOSI', items: EMOSIS },
-            ].map(({ title, items }) => (
-              <div key={title} style={{ background: C.panel, border: `1px solid ${C.border}`, borderRadius: 12, padding: 20 }}>
-                <div style={{ fontFamily: C.mono, color: G.gold, fontSize: 11, letterSpacing: 1, marginBottom: 14 }}>// {title}</div>
-                {items.map(item => {
-                  const key = title.includes('SESI') ? 'sesi' : 'emosi';
-                  const count = entries.filter(e => e[key as keyof JurnalEntry] === item).length;
-                  const pct = entries.length ? (count / entries.length) * 100 : 0;
-                  return (
-                    <div key={item} style={{ marginBottom: 10 }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: C.mono, fontSize: 11, marginBottom: 4 }}>
-                        <span style={{ color: C.muted }}>{item}</span>
-                        <span style={{ color: C.text }}>{count} trade</span>
-                      </div>
-                      <div style={{ height: 4, background: C.border, borderRadius: 2 }}>
-                        <div style={{ height: '100%', width: pct + '%', background: G.gold, borderRadius: 2, transition: 'width .5s' }} />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            ))}
-          </div>
+      {/* ══ TAB: PAIR & SETUP ══ */}
+      {tab === 'arah' && (
+        <div className="jr-2">
+          <Panel judul="Per Pair" sub="Pair mana yang paling cocok untukmu.">
+            <BarisKelompok data={kelompokkan(entries, e => e.pair)} />
+          </Panel>
+          <Panel judul="Per Setup" sub="Follow trend vs counter trend.">
+            <BarisKelompok data={kelompokkan(entries, e => e.setup)} />
+          </Panel>
+          <Panel judul="Per FIBO Entry" sub="Entry di level FIBO mana yang paling berhasil.">
+            <BarisKelompok data={kelompokkan(entries, e => e.fibo)} />
+          </Panel>
+          <Panel judul="Emosi Saat Entry" sub="Cek apakah emosi memengaruhi hasil.">
+            <BarisKelompok data={kelompokkan(entries, e => e.emosi, EMOSIS)} />
+          </Panel>
         </div>
       )}
 
       {/* ══════════════════════════════════════════════════════════════════ */}
       {/* TAB: PENGATURAN */}
       {/* ══════════════════════════════════════════════════════════════════ */}
+      {tab === 'pengaturan' && modeAkun && (
+        <div style={{ marginBottom: 16 }}>
+          <KelolaAkun memberId={memberId} akun={akunList} jumlahTrade={jumlahTradeAkun} onBerubah={fetchAll} />
+        </div>
+      )}
       {tab === 'pengaturan' && (
         <div style={{ background: C.panel, border: `1px solid ${C.border}`, borderRadius: 12, padding: 24, maxWidth: 480 }}>
-          <div style={{ fontFamily: C.mono, color: G.gold, fontSize: 11, letterSpacing: 1, marginBottom: 20 }}>// PENGATURAN AKUN</div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div style={{ fontFamily: C.mono, color: G.gold, fontSize: 11, letterSpacing: 1, marginBottom: 20 }}>{modeAkun ? '// TARGET TRADING' : '// PENGATURAN AKUN'}</div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             {[
-              { key: 'equity_awal',    label: 'EQUITY AWAL JOURNAL ($)', desc: 'Saldo awal — dasar perhitungan equity' },
+              ...(modeAkun ? [] : [{ key: 'equity_awal',    label: 'EQUITY AWAL JOURNAL ($)', desc: 'Saldo awal — dasar perhitungan equity' }]),
               { key: 'daily_target',   label: 'DAILY TARGET ($)',         desc: 'Target profit harian' },
               { key: 'max_daily_loss', label: 'MAX DAILY LOSS ($)',       desc: 'Batas kerugian harian' },
               { key: 'monthly_target', label: 'MONTHLY TARGET ($)',       desc: 'Target profit bulanan' },
@@ -1206,7 +1110,7 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
           <div style={{ background: '#111', border: '1px solid #7f1d1d', borderRadius: 12, padding: 32, maxWidth: 400, width: '90%' }}>
             <div style={{ fontFamily: C.mono, color: C.down, fontSize: 14, fontWeight: 700, marginBottom: 10 }}>⚠️ HAPUS SEMUA DATA JURNAL?</div>
             <div style={{ fontFamily: C.sans, color: C.muted, fontSize: 13, marginBottom: 8, lineHeight: 1.6 }}>
-              Semua <span style={{ color: C.text, fontWeight: 700 }}>{entries.length} data trade</span> akan dihapus secara permanen dan tidak bisa dikembalikan.
+              Semua <span style={{ color: C.text, fontWeight: 700 }}>{entries.length} data trade</span>{modeAkun && pilihan !== SEMUA_AKUN ? <> di akun <span style={{ color: C.text, fontWeight: 700 }}>{namaAkun(pilihan)}</span></> : null} akan dihapus secara permanen dan tidak bisa dikembalikan.
             </div>
             <div style={{ fontFamily: C.mono, color: '#7f1d1d', fontSize: 11, background: '#1c0a0a', border: '1px solid #450a0a', borderRadius: 6, padding: '8px 12px', marginBottom: 22 }}>
               ❌ Tindakan ini tidak dapat dibatalkan!

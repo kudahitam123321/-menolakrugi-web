@@ -12,6 +12,7 @@ import LatarCahaya from '../components/LatarCahaya';
 import { useDiscordStat, bulatkanMember } from '../hooks/useDiscordStat';
 import type { Testimonial } from '../types/mr.types';
 import { supabase } from '../lib/supabase';
+import { tradeAkunUtama } from '../lib/akunTrading';
 
 // ─── Landing v2 design tokens ──────────────────────────────────────────────────
 
@@ -643,7 +644,7 @@ export function BuktiHasil() {
           { data: settings },
         ] = await Promise.all([
           supabase.from('members').select('id,nama,tier'),
-          supabase.from('trading_journals').select('member_id,hasil,pnl'),
+          tradeAkunUtama(supabase, k => supabase.from('trading_journals').select('member_id,hasil,pnl' + k)),
           supabase.from('journal_settings').select('member_id,equity_awal'),
         ]);
 

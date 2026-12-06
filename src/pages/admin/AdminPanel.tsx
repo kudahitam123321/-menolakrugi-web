@@ -1,5 +1,6 @@
 ﻿import React, { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
+import { tradeAkunUtama } from '../../lib/akunTrading';
 import AdminPage from '../AdminPage';
 import AdminTradingPlan from './AdminTradingPlan';
 import AdminCompetitionPage from './AdminCompetitionPage';
@@ -868,7 +869,7 @@ export default function AdminPanel() {
       supabase.from('members').select('funded_status').not('funded_status','is',null),
       supabase.from('members').select('id,nama,tier,funded_status,discord_username').not('funded_status','is',null).order('funded_status'),
       supabase.from('activity_log').select('*').order('created_at',{ascending:false}).limit(6),
-      supabase.from('trading_journals').select('member_id,pnl,hasil'),
+      tradeAkunUtama(supabase, k => supabase.from('trading_journals').select('member_id,pnl,hasil' + k)),
       supabase.from('journal_settings').select('member_id,equity_awal'),
       supabase.from('members').select('id,nama,tier'),
     ]);

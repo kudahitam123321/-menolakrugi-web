@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { tradeAkunUtama } from '../lib/akunTrading';
 
 export interface MyCompetitionStats {
   totalTrades: number;
@@ -39,13 +40,13 @@ export function useMyCompetitionStats({ memberId, startsAt, endsAt }: Params) {
 
         // Fetch jurnal kompetisi + equity_awal sekaligus
         const [{ data: journals, error: jErr }, { data: settings }] = await Promise.all([
-          supabase
+          tradeAkunUtama(supabase, k => supabase
             .from('trading_journals')
-            .select('tanggal,pair,hasil,pnl')
+            .select('tanggal,pair,hasil,pnl' + k)
             .eq('member_id', memberId)
             .gte('tanggal', startDate)
             .lte('tanggal', endDate)
-            .order('tanggal', { ascending: true }),
+            .order('tanggal', { ascending: true })),
           supabase
             .from('journal_settings')
             .select('equity_awal')

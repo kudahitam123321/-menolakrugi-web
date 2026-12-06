@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Plus, Trash2, Users, Video, ArrowLeft, Eye, EyeOff, Upload, RefreshCw, ChevronUp, ChevronDown, CheckCircle, XCircle, KeyRound, Shield } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { supabase } from '../lib/supabase';
+import { tradeAkunUtama, akunUtama, tradeAkun, equityAwalAkun, SEMUA_AKUN, type AkunTrading } from '../lib/akunTrading';
 import BacktestUploadSection from '../components/admin/BacktestUploadSection';
 import EventPromoSection from '../components/admin/EventPromoSection';
 import { bacaKodeUpgrade } from '../lib/upgradeKelas';
@@ -626,6 +627,8 @@ function JurnalAdminTab({ members }: { members: any[] }) {
   const [selectedMember, setSelectedMember] = useState<string|null>(null);
   const [memberEntries, setMemberEntries]   = useState<any[]>([]);
   const [settings, setSettings]             = useState<any>({});
+  const [akunA, setAkunA]                   = useState<AkunTrading[]>([]);   // akun trading member (jurnal multi akun)
+  const [akunPilihA, setAkunPilihA]         = useState<string>(SEMUA_AKUN);
   const [editNoteId, setEditNoteId]         = useState<string|null>(null);
   const [noteText, setNoteText]             = useState('');
   const [noteSaving, setNoteSaving]         = useState(false);
@@ -657,7 +660,7 @@ function JurnalAdminTab({ members }: { members: any[] }) {
     try {
       // ── Jurnal stats ──────────────────────────────────────────────────────
       const [{ data: allEntries }, { data: allSettings }] = await Promise.all([
-        supabase.from('trading_journals').select('member_id,hasil,pnl,rr,tanggal'),
+        tradeAkunUtama(supabase, k => supabase.from('trading_journals').select('member_id,hasil,pnl,rr,tanggal' + k)),
         supabase.from('journal_settings').select('member_id,equity_awal'),
       ]);
       const settingsMap: Record<string,number> = {};
@@ -703,6 +706,11 @@ function JurnalAdminTab({ members }: { members: any[] }) {
     setMemberEntries(entries||[]);
     setSettings(sett||{ equity_awal:10000 });
     setReview(rev||null);
+    // Sebelum migrasi tabel belum ada → error → tampil seperti dulu (semua trade).
+    const { data: akun, error: akunErr } = await supabase.from('trading_accounts').select('*').eq('member_id', memberId).order('created_at', { ascending: true });
+    const daftar = akunErr ? [] : (akun || []) as AkunTrading[];
+    setAkunA(daftar);
+    setAkunPilihA(akunUtama(daftar)?.id || SEMUA_AKUN);
   }
 
   async function saveReview() {
@@ -766,6 +774,7 @@ function JurnalAdminTab({ members }: { members: any[] }) {
         const tgl = r['TANGGAL'] instanceof Date ? r['TANGGAL'].toISOString().split('T')[0] : String(r['TANGGAL']).trim();
         return {
           member_id: memberId,
+          ...(akunA.length && selectedMember === memberId ? { account_id: akunPilihA === SEMUA_AKUN ? utamaIdA : akunPilihA } : {}),
           tanggal: tgl,
           pair:       String(r['PAIR']        || 'XAUUSD').trim(),
           timeframe:  String(r['TIMEFRAME']   || 'H1').trim(),
@@ -818,7 +827,22 @@ function JurnalAdminTab({ members }: { members: any[] }) {
     setDeletingAll(false);
   }
 
-  const selectedData = selectedMember ? jurnalStats.find(s=>s.id===selectedMember) : null;
+  // Jurnal multi akun: statistik detail mengikuti akun yang dipilih admin (default akun utama).
+  const utamaIdA = akunUtama(akunA)?.id || null;
+  const entriesTampil = akunA.length ? tradeAkun(memberEntries, akunPilihA, utamaIdA) : memberEntries;
+  const eqAwalA = akunA.length ? equityAwalAkun(akunA, akunPilihA, settings.equity_awal||10000) : (settings.equity_awal||10000);
+  const selectedData = (() => {
+    if (!selectedMember) return null;
+    const dasar = jurnalStats.find(s=>s.id===selectedMember);
+    if (!akunA.length) return dasar || null;
+    const m = dasar || members.find((x:any)=>x.id===selectedMember);
+    if (!m) return null;
+    let tp=0, sl=0, pnl=0, rrSum=0, rrCount=0;
+    entriesTampil.forEach((e:any)=>{ if(e.hasil==='Take Profit'){tp++;rrSum+=(e.rr||0);rrCount++;} if(e.hasil==='Stop Loss') sl++; pnl+=(e.pnl||0); });
+    return { ...m, id: selectedMember, total: entriesTampil.length, tp, sl,
+      winRate: (tp+sl)>0?(tp/(tp+sl))*100:0, avgRR: rrCount?rrSum/rrCount:0,
+      equityGain: pnl, equityGainPct: eqAwalA?(pnl/eqAwalA)*100:0 };
+  })();
   const tierColor = (tier:string) => {
     if(tier?.includes('Indikator')) return '#3b82f6';
     if(tier?.includes('Platinum'))  return '#a855f7';
@@ -1083,6 +1107,24 @@ function JurnalAdminTab({ members }: { members: any[] }) {
             )}
           </div>
 
+          {/* Pilih akun (jurnal multi akun) */}
+          {akunA.length > 1 && (
+            <div style={{display:'flex',gap:6,flexWrap:'wrap' as const,alignItems:'center',marginBottom:14}}>
+              <span style={{fontFamily:C.mono,fontSize:10,color:C.dim,marginRight:4}}>AKUN:</span>
+              {[{id:SEMUA_AKUN,nama:'Semua akun',utama:false},...akunA].map(a=>{
+                const on = akunPilihA===a.id;
+                return (
+                  <button key={a.id} onClick={()=>setAkunPilihA(a.id)}
+                    style={{fontFamily:C.mono,fontSize:10.5,fontWeight:700,padding:'5px 11px',borderRadius:999,cursor:'pointer',
+                      background:on?'rgba(22,163,74,0.18)':'transparent',border:`1px solid ${on?G:C.border2}`,color:on?G:C.muted}}>
+                    {a.utama?'★ ':''}{a.nama} ({(a.id===SEMUA_AKUN?memberEntries:tradeAkun(memberEntries,a.id,utamaIdA)).length})
+                  </button>
+                );
+              })}
+              <span style={{fontFamily:C.mono,fontSize:9.5,color:C.dim,marginLeft:4}}>★ = akun utama, yang dihitung di peringkat</span>
+            </div>
+          )}
+
           {/* Stat cards */}
           <div style={{display:'flex',gap:10,flexWrap:'wrap',marginBottom:20}}>
             {[
@@ -1101,9 +1143,9 @@ function JurnalAdminTab({ members }: { members: any[] }) {
           </div>
 
           {/* Equity Curve */}
-          {memberEntries.length>=2&&(()=>{
-            const sorted=[...memberEntries].sort((a:any,b:any)=>new Date(a.tanggal).getTime()-new Date(b.tanggal).getTime());
-            const eqAwal=settings.equity_awal||10000;
+          {entriesTampil.length>=2&&(()=>{
+            const sorted=[...entriesTampil].sort((a:any,b:any)=>new Date(a.tanggal).getTime()-new Date(b.tanggal).getTime());
+            const eqAwal=eqAwalA;
             let eq=eqAwal;
             const pts=sorted.map((e:any,i:number)=>{eq+=(e.pnl??0);return{i,eq,pnl:e.pnl??0,label:e.tanggal?.slice(5)||''};});
             const W=600,H=120,PL=52,PT=10,PB=24,PR=10;
@@ -1177,8 +1219,8 @@ function JurnalAdminTab({ members }: { members: any[] }) {
             )}
           </div>
 
-          <div style={{fontFamily:C.mono,color:G,fontSize:10,letterSpacing:1,marginBottom:10}}>// RIWAYAT TRADE ({memberEntries.length})</div>
-          {memberEntries.length===0?(
+          <div style={{fontFamily:C.mono,color:G,fontSize:10,letterSpacing:1,marginBottom:10}}>// RIWAYAT TRADE ({entriesTampil.length})</div>
+          {entriesTampil.length===0?(
             <div style={{color:C.muted,fontFamily:C.mono,fontSize:11}}>Belum ada data.</div>
           ):(
             <div style={{overflowX:'auto'}}>
@@ -1191,7 +1233,7 @@ function JurnalAdminTab({ members }: { members: any[] }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {memberEntries.map((e:any)=>(
+                  {entriesTampil.map((e:any)=>(
                     <tr key={e.id} style={{borderBottom:`1px solid ${C.border}`}}
                       onMouseEnter={ev=>(ev.currentTarget.style.background='#161616')}
                       onMouseLeave={ev=>(ev.currentTarget.style.background='transparent')}>

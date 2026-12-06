@@ -1,5 +1,6 @@
 ﻿import React, { useState, useEffect, useRef, memo } from 'react';
 import { supabase } from '../../lib/supabase';
+import { tradeAkunUtama } from '../../lib/akunTrading';
 import LanjutkanBelajar from '../../components/LanjutkanBelajar';
 import { antrianBelajar } from '../../lib/lanjutkanBelajar';
 import JurnalPage from './JurnalPage';
@@ -27,6 +28,21 @@ import {
 } from 'lucide-react';
 
 const G = { gold: 'var(--mr-gold)', gold2: 'var(--mr-gold2)' };
+// Contoh tampilan "kaca" (uji coba): aktif lewat ?kaca=1, dimatikan lewat ?kaca=0 (disimpan di localStorage).
+const KACA_BINGKAI: React.CSSProperties = { background: 'rgba(2,6,23,0.55)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)' };
+// Sidebar kaca: panel melayang dengan kilau tipis di tepi atas, latar tembus samar.
+const KACA_SIDEBAR: React.CSSProperties = {
+  background: 'linear-gradient(180deg, rgba(255,255,255,0.09), rgba(255,255,255,0.025) 40%, rgba(255,255,255,0.04))',
+  backdropFilter: 'blur(18px) saturate(150%)', WebkitBackdropFilter: 'blur(18px) saturate(150%)',
+  border: '1px solid rgba(255,255,255,0.12)', borderRadius: 16, margin: '10px 0 10px 10px',
+  boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.14), 0 10px 40px rgba(0,0,0,0.35)',
+};
+function bacaModeKaca(): boolean {
+  const q = new URLSearchParams(window.location.search).get('kaca');
+  if (q === '1') localStorage.setItem('mr_dash_kaca', '1');
+  if (q === '0') localStorage.removeItem('mr_dash_kaca');
+  return localStorage.getItem('mr_dash_kaca') === '1';
+}
 const C = {
   bg: 'var(--mr-bg)', sidebar: 'var(--mr-sidebar)', panel: 'var(--mr-panel)', border: 'var(--mr-border)',
   border2: 'var(--mr-border2)', dim: 'var(--mr-dim)', muted: 'var(--mr-muted)', text: 'var(--mr-text)',
@@ -530,7 +546,7 @@ export default function DashboardPage() {
     setViewJurnalEntries([]);
     try {
       const [{ data: entries }, { data: sett }] = await Promise.all([
-        supabase.from('trading_journals').select('*').eq('member_id', memberData.id).order('tanggal', { ascending: false }),
+        tradeAkunUtama(supabase, k => supabase.from('trading_journals').select('*' + k).eq('member_id', memberData.id).order('tanggal', { ascending: false })),
         supabase.from('journal_settings').select('equity_awal').eq('member_id', memberData.id).maybeSingle(),
       ]);
       setViewJurnalEntries(entries || []);
@@ -552,6 +568,7 @@ export default function DashboardPage() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     return localStorage.getItem('mr_sidebar_collapsed') === '1';
   });
+  const [kaca] = useState(bacaModeKaca);
   const [mobileMenuOpen, setMobileMenuOpen]     = useState(false);
   React.useEffect(() => {
     if (sidebarCollapsed || !mobileMenuOpen) setSidebarQuery('');
@@ -851,7 +868,7 @@ export default function DashboardPage() {
     // Jurnal Leaderboard
     try {
       const [{ data: jEntries }, { data: jSettings }] = await Promise.all([
-        supabase.from('trading_journals').select('member_id,pnl,hasil'),
+        tradeAkunUtama(supabase, k => supabase.from('trading_journals').select('member_id,pnl,hasil' + k)),
         supabase.from('journal_settings').select('member_id,equity_awal'),
       ]);
       const { data: membJ } = await supabase.from('members').select('id,nama,tier');
@@ -874,7 +891,7 @@ export default function DashboardPage() {
     // My personal jurnal stats
     try {
       const [{ data: myJurnals }, { data: mySettings }] = await Promise.all([
-        supabase.from('trading_journals').select('pair,hasil,pnl').eq('member_id', m.id),
+        tradeAkunUtama(supabase, k => supabase.from('trading_journals').select('pair,hasil,pnl' + k).eq('member_id', m.id)),
         supabase.from('journal_settings').select('equity_awal').eq('member_id', m.id).maybeSingle(),
       ]);
       if (myJurnals && myJurnals.length > 0) {
@@ -1149,7 +1166,13 @@ export default function DashboardPage() {
   };
 
   return (
-    <div className="mr-light-v2" style={{ fontFamily: LP.sans, background: LP.bg, minHeight: '100vh', color: LP.text, display: 'flex', flexDirection: 'column', overflowX: 'hidden' }}>
+    <div className={`mr-light-v2${kaca ? ' mr-dash-kaca' : ''}`} style={{ fontFamily: LP.sans, background: kaca ? '#020617' : LP.bg, minHeight: '100vh', color: LP.text, display: 'flex', flexDirection: 'column', overflowX: 'hidden', position: 'relative', isolation: 'isolate' }}>
+      {kaca && (
+        <div aria-hidden="true" style={{ position: 'fixed', inset: 0, zIndex: -1, pointerEvents: 'none', background: '#020617' }}>
+          <img src="/latar/langit-malam.jpg" alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', filter: 'brightness(.42) saturate(1.05)' }} />
+          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(2,6,23,0.35), rgba(2,6,23,0.15) 45%, rgba(2,6,23,0.45))' }} />
+        </div>
+      )}
       <style>{`
         .mr-sidebar { width: 200px; flex-shrink: 0; }
         .mr-main { flex: 1; overflow-y: auto; min-width: 0; }
@@ -1241,7 +1264,7 @@ export default function DashboardPage() {
       `}</style>
 
       {/* ── Topbar ── */}
-      <div className='mr-topbar' style={{ borderBottom: `1px solid ${LP.border}`, padding: '0 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 56, background: LP.surface, flexShrink: 0, position: 'sticky' as const, top: 0, zIndex: 40 }}>
+      <div className='mr-topbar' style={{ borderBottom: `1px solid ${LP.border}`, padding: '0 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 56, ...(kaca ? KACA_BINGKAI : { background: LP.surface }), flexShrink: 0, position: 'sticky' as const, top: 0, zIndex: 40 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           {/* Hamburger / collapse toggle */}
           <button onClick={() => isMobile ? setMobileMenuOpen(o => !o) : toggleSidebar()}
@@ -1380,7 +1403,7 @@ export default function DashboardPage() {
                       else if (item.id === 'logout') { logout(); }
                       else { setActive(item.id); if (item.id === 'funded') setFundedSub('panduan'); setMobileMenuOpen(false); }
                     }}
-                    style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', padding: '12px 20px', border: 'none', background: isA ? LP.primaryTint : 'transparent', borderLeft: isA ? `3px solid ${LP.primary}` : '3px solid transparent', color: isA ? LP.primary : LP.muted, cursor: 'pointer', fontSize: 14, textAlign: 'left' as const, opacity: (item as any).locked && !isA ? 0.55 : 1 }}>
+                    style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', padding: '12px 20px', border: 'none', background: isA ? (kaca ? 'linear-gradient(90deg, rgba(74,222,128,0.2), rgba(74,222,128,0.06))' : LP.primaryTint) : 'transparent', borderLeft: isA ? `3px solid ${kaca ? '#4ade80' : LP.primary}` : '3px solid transparent', color: isA ? (kaca ? '#4ade80' : LP.primary) : LP.muted, ...(kaca ? { borderRadius: '0 10px 10px 0' } : {}), cursor: 'pointer', fontSize: 14, textAlign: 'left' as const, opacity: (item as any).locked && !isA ? 0.55 : 1 }}>
                     <ItemIcon size={18} />
                     <span style={{ flex: 1 }}>{item.label}</span>
                     {(item as any).locked && <Lock size={12} />}
@@ -1404,7 +1427,7 @@ export default function DashboardPage() {
       <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
 
         {/* ── Desktop Sidebar ── */}
-        <aside className='mr-sidebar' style={{ width: sidebarCollapsed ? 58 : 200, background: LP.surface, borderRight: `1px solid ${LP.border}`, flexShrink: 0, display: 'flex', flexDirection: 'column', overflowY: 'auto', transition: 'width 0.2s ease', overflow: 'hidden' }}>
+        <aside className='mr-sidebar' style={{ width: sidebarCollapsed ? 58 : 200, ...(kaca ? KACA_SIDEBAR : { background: LP.surface, borderRight: `1px solid ${LP.border}` }), flexShrink: 0, display: 'flex', flexDirection: 'column', overflowY: 'auto', transition: 'width 0.2s ease', overflow: 'hidden' }}>
           <div style={{ flex: 1, paddingTop: 10 }}>
             {!sidebarCollapsed && (
               <div style={{ padding: '0 12px 12px' }}>
@@ -1440,7 +1463,7 @@ export default function DashboardPage() {
                     else { setActive(item.id); if (item.id === 'funded') setFundedSub('panduan'); }
                   }}
                   title={sidebarCollapsed ? item.label : undefined}
-                  style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: sidebarCollapsed ? '11px 0' : '10px 18px', justifyContent: sidebarCollapsed ? 'center' : 'flex-start', border: 'none', background: isA ? LP.primaryTint : 'transparent', borderLeft: isA ? `3px solid ${LP.primary}` : '3px solid transparent', color: isA ? LP.primary : LP.muted, cursor: 'pointer', fontSize: 13, textAlign: 'left' as const, transition: 'padding 0.2s', opacity: (item as any).locked && !isA ? 0.55 : 1 }}>
+                  style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: sidebarCollapsed ? '11px 0' : '10px 18px', justifyContent: sidebarCollapsed ? 'center' : 'flex-start', border: 'none', background: isA ? (kaca ? 'linear-gradient(90deg, rgba(74,222,128,0.2), rgba(74,222,128,0.06))' : LP.primaryTint) : 'transparent', borderLeft: isA ? `3px solid ${kaca ? '#4ade80' : LP.primary}` : '3px solid transparent', color: isA ? (kaca ? '#4ade80' : LP.primary) : LP.muted, ...(kaca ? { borderRadius: '0 10px 10px 0' } : {}), cursor: 'pointer', fontSize: 13, textAlign: 'left' as const, transition: 'padding 0.2s', opacity: (item as any).locked && !isA ? 0.55 : 1 }}>
                   <ItemIcon size={17} style={{ flexShrink: 0 }} />
                   {!sidebarCollapsed && <span style={{ flex: 1, whiteSpace: 'nowrap' as const }}>{item.label}</span>}
                   {!sidebarCollapsed && (item as any).locked && <Lock size={11} style={{ flexShrink: 0 }} />}
@@ -1484,7 +1507,7 @@ export default function DashboardPage() {
         </aside>
 
         {/* ── Main Content ── */}
-        <main className='mr-main' style={{ flex: 1, overflowY: 'auto', minWidth: 0, background: ['dashboard','kelas','materi','news','produk','tools','funded','peringkat'].includes(active) ? LP.bg : C.bg, color: ['dashboard','kelas','materi','news','produk','tools','funded','peringkat'].includes(active) ? LP.text : C.text }}>
+        <main className='mr-main' style={{ flex: 1, overflowY: 'auto', minWidth: 0, background: ['dashboard','kelas','materi','news','produk','tools','funded','peringkat'].includes(active) ? (kaca ? 'transparent' : LP.bg) : (kaca ? 'transparent' : C.bg), color: ['dashboard','kelas','materi','news','produk','tools','funded','peringkat'].includes(active) ? LP.text : C.text }}>
 
           {/* ══ DASHBOARD ══ */}
           {active === 'dashboard' && (
@@ -1681,9 +1704,9 @@ export default function DashboardPage() {
                   {!member.discord_username && (
                     <button onClick={() => setActive('pengaturan')}
                       style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', background: '#5865F20d', border: '1px solid #5865F233', borderRadius: 8, cursor: 'pointer', textAlign: 'left' as const, width: '100%' }}>
-                      <MessageCircle size={16} color="#5865F2" />
+                      <MessageCircle size={16} color={kaca ? '#A5B4FC' : '#5865F2'} />
                       <span style={{ fontSize: 12, color: LP.text, flex: 1 }}>Hubungkan akun Discord untuk akses server & notifikasi live</span>
-                      <span style={{ fontFamily: LP.mono, fontSize: 9, color: '#5865F2', border: '1px solid #5865F244', padding: '3px 8px', borderRadius: 4, flexShrink: 0 }}>HUBUNGKAN ▸</span>
+                      <span style={{ fontFamily: LP.mono, fontSize: 9, color: kaca ? '#A5B4FC' : '#5865F2', border: kaca ? '1px solid #A5B4FC66' : '1px solid #5865F244', padding: '3px 8px', borderRadius: 4, flexShrink: 0 }}>HUBUNGKAN ▸</span>
                     </button>
                   )}
                   {!member.funded_status && (
@@ -2534,7 +2557,9 @@ export default function DashboardPage() {
 
         {/* ══ JURNAL TRADING ══ */}
         {active === 'jurnal' && member && !isIndikatorMember && (
-          <JurnalPage memberId={member.id} reloadKey={jurnalReload} />
+          <div className='mr-content-pad' style={{ padding: isMobile ? 16 : 24 }}>
+            <JurnalPage memberId={member.id} reloadKey={jurnalReload} />
+          </div>
         )}
 
         {active === 'trading-plan' && !isIndikatorMember && (
