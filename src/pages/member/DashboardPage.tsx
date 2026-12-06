@@ -37,6 +37,18 @@ const KACA_SIDEBAR: React.CSSProperties = {
   border: '1px solid rgba(255,255,255,0.12)', borderRadius: 16, margin: '10px 0 10px 10px',
   boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.14), 0 10px 40px rgba(0,0,0,0.35)',
 };
+// Badge tier di header: warna sesuai tier (Trial abu, Bronze perunggu, Silver perak, Gold emas, Platinum ungu, Indikator hijau).
+function gayaTier(tier: string | null | undefined): { label: string; ikon: string; warna: string; latar: string; garis: string } {
+  const t = (tier || '').toLowerCase();
+  const g = (label: string, ikon: string, rgb: string, warna: string) => ({ label, ikon, warna, latar: `rgba(${rgb},0.16)`, garis: `rgba(${rgb},0.55)` });
+  if (t.includes('platinum')) return g('PLATINUM', '💎', '167,139,250', '#c4b5fd');
+  if (t.includes('gold'))     return g('GOLD', '👑', '250,204,21', '#fde047');
+  if (t.includes('silver'))   return g('SILVER', '🥈', '203,213,225', '#e2e8f0');
+  if (t.includes('bronze'))   return g('BRONZE', '🥉', '217,119,6', '#fdba74');
+  if (t.includes('indikator')) return g((tier || '').replace(/^indikator\s*/i, 'INDIKATOR ').toUpperCase().slice(0, 22), '📈', '34,197,94', '#4ade80');
+  if (t.includes('trial'))    return g('TRIAL', '⏳', '148,163,184', '#cbd5e1');
+  return g((tier || 'MEMBER').replace(/^SMC\s*/i, '').toUpperCase(), '•', '148,163,184', '#cbd5e1');
+}
 function bacaModeKaca(): boolean {
   const q = new URLSearchParams(window.location.search).get('kaca');
   if (q === '1') localStorage.removeItem('mr_dash_kaca');
@@ -1278,7 +1290,16 @@ export default function DashboardPage() {
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? 8 : 14 }}>
-          {!isMobile && <div style={{ fontFamily: LP.mono, fontSize: 10, color: LP.muted }}>{member.tier.replace('SMC ', '').toUpperCase()}</div>}
+          {(() => {
+            const t = gayaTier(member.tier);
+            return (
+              <div title={`Tier: ${member.tier}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontFamily: LP.mono, fontSize: isMobile ? 9.5 : 10.5, fontWeight: 800, letterSpacing: 0.8,
+                color: t.warna, background: t.latar, border: `1px solid ${t.garis}`, padding: isMobile ? '3px 8px' : '4px 10px', borderRadius: 999,
+                boxShadow: `0 0 12px ${t.latar}`, whiteSpace: 'nowrap' as const }}>
+                <span style={{ fontSize: isMobile ? 10 : 11, lineHeight: 1 }}>{t.ikon}</span>{t.label}
+              </div>
+            );
+          })()}
           {member.is_advance && <span style={{ fontFamily: LP.mono, fontSize: 8, background: LP.primaryTint, border: `1px solid ${LP.primary}33`, color: LP.primary, padding: '2px 6px', borderRadius: 4 }}>ADVANCE</span>}
           {/* ── Bell notification ── */}
           {(() => {
