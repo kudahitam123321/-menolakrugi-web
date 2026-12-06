@@ -464,6 +464,18 @@ function SertifikatMember() {
         </div>
       </div>
 
+      <div style={{ position: 'relative', padding: '0 20px', marginTop: isMobile ? 28 : 40 }}>
+        <div style={{ maxWidth: 1100, margin: '0 auto', textAlign: 'left', background: 'rgba(245,158,11,.10)', border: '1px solid rgba(252,211,77,.35)', borderRadius: 14, padding: isMobile ? '16px 18px' : '20px 26px' }}>
+          <div style={{ color: '#fcd34d', fontWeight: 700, fontSize: isMobile ? 15 : 17, marginBottom: 8 }}>⚠️ Baca ini sebelum membandingkan dirimu dengan mereka</div>
+          <p style={{ margin: '0 0 10px', color: '#E2E8F0', fontSize: isMobile ? 14 : 15, lineHeight: 1.65 }}>
+            Proses setiap orang berbeda. Ada member yang lolos dalam beberapa minggu, ada yang butuh berbulan-bulan, gagal beberapa kali, dan baru lolos setelah benar-benar membenahi cara tradingnya. Sertifikat di atas adalah hasil akhirnya, bukan gambaran seberapa cepat kamu akan sampai ke sana.
+          </p>
+          <p style={{ margin: 0, color: '#E2E8F0', fontSize: isMobile ? 14 : 15, lineHeight: 1.65 }}>
+            Trading itu tidak mudah. Butuh dedikasi, waktu untuk belajar dan backtest, disiplin mengikuti SOP walau sedang bosan atau emosi, dan kesiapan menerima loss. Tidak ada indikator, kelas, atau mentor yang bisa menjamin kamu lolos. Yang bisa kami berikan adalah ilmu, sistem, dan lingkungan untuk berproses. Sisanya ditentukan oleh konsistensi kamu sendiri.
+          </p>
+        </div>
+      </div>
+
       {buka && (
         <div role="dialog" aria-modal="true" onClick={() => setBuka(null)}
           style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(2,6,23,.88)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, cursor: 'zoom-out' }}>

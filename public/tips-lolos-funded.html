@@ -99,6 +99,26 @@ html{background:#05060a}
 .slap .tampar{font-size:17px;font-weight:700;color:#fca5a5;border-left:3px solid var(--down);padding:2px 0 2px 12px;margin:12px 0}
 .slap .lakukan{background:rgba(34,197,94,.12);border:1px solid rgba(74,222,128,.35);border-radius:10px;padding:10px 14px;font-size:15px;color:var(--text)}
 .slap .lakukan b{color:var(--up)}
+/* sertifikat member */
+.sert{margin-top:44px;display:none}
+.sert.ada{display:block}
+.sert h3{font-size:clamp(22px,3.4vw,30px);font-weight:800;color:#4ade80;margin-bottom:4px}
+.sert p{color:var(--text);margin-bottom:22px}
+.sert-mask{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.sert-pita{display:flex;gap:16px;width:max-content;padding:10px 0;animation:sert-jalan 90s linear infinite}
+.sert-pita:hover{animation-play-state:paused}
+@keyframes sert-jalan{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.sert-kartu{flex-shrink:0;height:230px;padding:0;border:1px solid rgba(255,255,255,.12);border-radius:12px;overflow:hidden;background:#0b1410;cursor:zoom-in;box-shadow:0 10px 28px rgba(0,0,0,.5);transition:transform .25s,box-shadow .25s}
+.sert-kartu:hover{transform:translateY(-6px) scale(1.03);box-shadow:0 18px 40px rgba(0,0,0,.6),0 0 0 1px rgba(74,222,128,.5)}
+.sert-kartu img{height:100%;width:auto;display:block}
+.sert-zoom{position:fixed;inset:0;z-index:1000;background:rgba(2,6,23,.9);display:flex;align-items:center;justify-content:center;padding:20px;cursor:zoom-out}
+.sert-zoom img{max-width:100%;max-height:90vh;border-radius:12px}
+@media (max-width:600px){.sert-kartu{height:170px}.sert-pita{gap:12px}}
+@media (prefers-reduced-motion:reduce){.sert-pita{animation:none}.sert-mask{overflow-x:auto}}
+.sert-catatan{max-width:1100px;margin:30px auto 0;text-align:left;background:rgba(245,158,11,.10);border:1px solid rgba(252,211,77,.35);border-radius:14px;padding:18px 22px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.sert-catatan strong{color:#fcd34d;display:block;margin-bottom:6px;font-size:16px}
+.sert-catatan p{color:var(--text);font-size:15px;margin:0 0 8px}
+.sert-catatan p:last-child{margin:0}
 </style>
 </head>
 <body>
@@ -259,6 +279,26 @@ v.poster=i.src;v.src='/latar/'+n+'.mp4';var p=function(){if(!document.hidden)v.p
     <a class="btn" href="/panduan-propfirm">Lihat Rules Prop Firm</a>
     <a class="btn ghost" href="/pricing-kelas">Gabung Kelas Mentoring</a>
   </div>
+  <div class="sert" data-sertifikat>
+    <div class="wrap"><h3>Bukti nyata, bukan janji.</h3><p>Sertifikat lolos challenge &amp; payout dari member Menolak Rugi.</p></div>
+    <div class="sert-mask"><div class="sert-pita" id="sertPita"></div></div>
+    <div style="padding:0 20px"><div class="sert-catatan">
+      <strong>⚠️ Baca ini sebelum membandingkan dirimu dengan mereka</strong>
+      <p>Proses setiap orang berbeda. Ada member yang lolos dalam beberapa minggu, ada yang butuh berbulan-bulan, gagal beberapa kali, dan baru lolos setelah benar-benar membenahi cara tradingnya. Sertifikat di atas adalah hasil akhirnya, bukan gambaran seberapa cepat kamu akan sampai ke sana.</p>
+      <p>Trading itu tidak mudah. Butuh dedikasi, waktu untuk belajar dan backtest, disiplin mengikuti SOP walau sedang bosan atau emosi, dan kesiapan menerima loss. Tidak ada indikator, kelas, atau mentor yang bisa menjamin kamu lolos. Yang bisa kami berikan adalah ilmu, sistem, dan lingkungan untuk berproses. Sisanya ditentukan oleh konsistensi kamu sendiri.</p>
+    </div></div>
+  </div>
+<script>(function(){var U='https://pogjfldmmzcphjwgzofb.supabase.co',K='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBvZ2pmbGRtbXpjcGhqd2d6b2ZiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzcxNjA2ODEsImV4cCI6MjA5MjczNjY4MX0.8opBU7Iln7V7gpAgbEG-k2EQCIA7O4z7NFbFzXRwctY',box=document.querySelector('[data-sertifikat]'),pita=document.getElementById('sertPita');
+fetch(U+'/rest/v1/landing_gallery?active=eq.true&select=url,caption&order=urutan',{headers:{apikey:K,Authorization:'Bearer '+K}}).then(function(r){return r.json()}).then(function(d){
+if(!Array.isArray(d)||!d.length)return;
+d.concat(d).forEach(function(g,i){var b=document.createElement('button');b.type='button';b.className='sert-kartu';
+if(i>=d.length){b.setAttribute('aria-hidden','true');b.tabIndex=-1}else b.setAttribute('aria-label','Lihat sertifikat '+(i+1));
+var im=document.createElement('img');im.src=g.url;im.alt=g.caption||'Sertifikat member';im.loading='lazy';b.appendChild(im);
+b.onclick=function(){var z=document.createElement('div');z.className='sert-zoom';z.setAttribute('role','dialog');var zi=document.createElement('img');zi.src=g.url;zi.alt=im.alt;z.appendChild(zi);
+var tutup=function(){z.remove();removeEventListener('keydown',esc)},esc=function(e){if(e.key==='Escape')tutup()};z.onclick=tutup;addEventListener('keydown',esc);document.body.appendChild(z)};
+pita.appendChild(b)});
+pita.style.animationDuration=Math.max(30,d.length*6)+'s';box.classList.add('ada')}).catch(function(){})})();</script>
+
 </div>
 
 <div class="wrap src">
