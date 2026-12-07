@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ExternalLink, AlertTriangle } from 'lucide-react';
 import { PROPFIRM_RULES, RULES_DICEK, GAYA_LABEL, type GayaTrading } from '../../lib/propfirmRules';
 import { LP, kartu } from './lp';
+import RatingBadge from './RatingBadge';
 
 const KOLOM: { k: 'target' | 'dailyDD' | 'maxDD' | 'batasWaktu' | 'news' | 'weekend' | 'consistency' | 'payout'; l: string; w: number }[] = [
   { k: 'target', l: 'Target', w: 110 },
@@ -36,8 +37,8 @@ export default function FundedRules() {
 
   return (
     <div>
-      <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 10, padding: '10px 14px', marginBottom: 14, fontSize: 13, color: '#92400e' }}>
-        <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: 2 }} />
+      <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', background: 'rgba(245,158,11,0.12)', border: '1px solid rgba(245,158,11,0.45)', borderRadius: 10, padding: '10px 14px', marginBottom: 14, fontSize: 13, color: LP.text }}>
+        <AlertTriangle size={16} color="#f59e0b" style={{ flexShrink: 0, marginTop: 2 }} />
         <span>Rules dicek {RULES_DICEK} dan bisa berubah sewaktu-waktu. Satu baris = satu program acuan per firm. Selalu cek halaman resmi sebelum membeli challenge.</span>
       </div>
 
@@ -65,9 +66,10 @@ export default function FundedRules() {
                     <div>
                       <div style={{ fontWeight: 700 }}>{f.nama}</div>
                       <div style={{ fontSize: 11.5, color: LP.muted }}>{f.programAcuan} · {f.jumlahProgram} program</div>
+                      <div style={{ marginTop: 4 }}><RatingBadge id={f.id} /></div>
                     </div>
                   </div>
-                  {f.catatan && <div style={{ fontSize: 11.5, color: '#b45309', marginTop: 6, maxWidth: 200 }}>⚠ {f.catatan}</div>}
+                  {f.catatan && <div style={{ fontSize: 11.5, color: '#d97706', marginTop: 6, maxWidth: 200 }}>⚠ {f.catatan}</div>}
                 </td>
                 {KOLOM.map((c) => <td key={c.k} style={td}>{f[c.k]}</td>)}
                 <td style={td}>

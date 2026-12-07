@@ -1,8 +1,9 @@
 // Sub-tab "Rekomendasi" menu Funded — prop firm pilihan mentor dari tabel brokers (jenis = 'propfirm').
 import { useState } from 'react';
 import { Copy, Check, ExternalLink } from 'lucide-react';
-import { cariRuleFirm } from '../../lib/propfirmRules';
+import { cariRuleFirm, PERINGKAT, REPUTASI, WARNA_TINGKAT } from '../../lib/propfirmRules';
 import { LP, kartu } from './lp';
+import RatingBadge from './RatingBadge';
 
 export interface FirmRekomendasi {
   id: string;
@@ -27,16 +28,7 @@ function TombolSalin({ teks }: { teks: string }) {
   );
 }
 
-export default function FundedRekomendasi({ firms }: { firms: FirmRekomendasi[] }) {
-  if (firms.length === 0) {
-    return (
-      <div style={{ ...kartu, padding: '36px 20px', textAlign: 'center' }}>
-        <div style={{ fontSize: 15, fontWeight: 600, color: LP.text, marginBottom: 6 }}>Rekomendasi sedang disiapkan mentor</div>
-        <div style={{ fontSize: 13, color: LP.muted }}>Sambil menunggu, bandingkan rules 9 prop firm di <a href="#funded/rules" style={{ color: LP.primary, fontWeight: 600 }}>tab Rules Prop Firm</a>.</div>
-      </div>
-    );
-  }
-
+function KartuMentor({ firms }: { firms: FirmRekomendasi[] }) {
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(260px,1fr))', gap: 12 }}>
       {firms.map((f) => {
@@ -50,6 +42,7 @@ export default function FundedRekomendasi({ firms }: { firms: FirmRekomendasi[] 
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontWeight: 700, fontSize: 16, color: LP.text }}>{f.nama}</div>
                 {rule && <div style={{ fontSize: 11.5, color: LP.muted }}>Acuan: {rule.programAcuan}</div>}
+                {rule && <div style={{ marginTop: 4 }}><RatingBadge id={rule.id} lengkap /></div>}
               </div>
             </div>
 
@@ -65,7 +58,7 @@ export default function FundedRekomendasi({ firms }: { firms: FirmRekomendasi[] 
                 ))}
               </div>
             )}
-            {rule?.catatan && <div style={{ fontSize: 12, color: '#b45309' }}>⚠ {rule.catatan}</div>}
+            {rule?.catatan && <div style={{ fontSize: 12, color: '#d97706' }}>⚠ {rule.catatan}</div>}
 
             {f.diskon && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontSize: 12.5, color: LP.muted }}>
@@ -89,6 +82,57 @@ export default function FundedRekomendasi({ firms }: { firms: FirmRekomendasi[] 
           </div>
         );
       })}
+    </div>
+  );
+}
+
+const judul = { fontFamily: LP.mono, fontSize: 10.5, letterSpacing: 1, color: LP.primary, textTransform: 'uppercase' as const, marginBottom: 8 };
+
+export default function FundedRekomendasi({ firms }: { firms: FirmRekomendasi[] }) {
+  const idMentor = new Set(firms.map((f) => cariRuleFirm(f.nama)?.id).filter(Boolean));
+  return (
+    <div>
+      <div style={judul}>Pilihan mentor</div>
+      {firms.length > 0
+        ? <KartuMentor firms={firms} />
+        : <div style={{ ...kartu, padding: '20px', fontSize: 13, color: LP.muted }}>Rekomendasi mentor sedang disiapkan. Sambil menunggu, lihat peringkat di bawah.</div>}
+
+      <div style={{ ...judul, marginTop: 28 }}>Peringkat 9 prop firm untuk trader Indonesia</div>
+      <p style={{ fontSize: 13, color: LP.muted, margin: '0 0 12px', lineHeight: 1.6 }}>
+        Rating 1–10 dari Menolak Rugi: skor Trustpilot, rekam jejak payout, pola keluhan pemakai, dan apakah Indonesia boleh memakai layanannya.
+        Patokan utamanya: kalau tidak melanggar rules, apakah payout dibayar tanpa kendala.
+      </p>
+      <div style={{ ...kartu, overflow: 'hidden' }}>
+        {PERINGKAT.map((f, i) => {
+          const r = REPUTASI[f.id];
+          const c = WARNA_TINGKAT[r.tingkat];
+          return (
+            <div key={f.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderBottom: i < PERINGKAT.length - 1 ? `1px solid ${LP.border}` : 'none', flexWrap: 'wrap' }}>
+              <span style={{ fontFamily: LP.mono, fontSize: 12, color: LP.muted, width: 18 }}>{i + 1}</span>
+              <img src={f.logo} alt="" width={30} height={30} style={{ borderRadius: 7, border: `1px solid ${LP.border}`, background: '#fff', objectFit: 'contain', flexShrink: 0 }} />
+              <div style={{ flex: '1 1 160px', minWidth: 0 }}>
+                <div style={{ fontWeight: 700, fontSize: 14, color: LP.text }}>
+                  {f.nama}{r.utama && ' ⭐'}
+                  {idMentor.has(f.id) && <span style={{ marginLeft: 6, fontSize: 10, fontFamily: LP.mono, color: LP.primary, border: `1px solid ${LP.primary}`, borderRadius: 4, padding: '1px 5px' }}>PILIHAN MENTOR</span>}
+                </div>
+                <div style={{ fontSize: 12, color: c, fontWeight: 600 }}>{r.rekomendasi}{r.peringatan && <span style={{ color: '#ef4444' }}> · ⚠ {r.peringatan}</span>}</div>
+              </div>
+              <div style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 10 }}>
+                <div style={{ width: 70, height: 6, borderRadius: 99, background: LP.border, overflow: 'hidden' }}>
+                  <div style={{ width: `${r.rating * 10}%`, height: '100%', background: c }} />
+                </div>
+                <span style={{ fontFamily: LP.mono, fontWeight: 700, fontSize: 14, color: LP.text, minWidth: 44, textAlign: 'right' }}>{String(r.rating).replace('.', ',')}</span>
+                <a href={`/panduan-propfirm#${r.repAnchor}`} target="_blank" rel="noopener" title="Baca ulasan lengkap"
+                  style={{ color: LP.primary, display: 'inline-flex' }}><ExternalLink size={14} /></a>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div style={{ fontSize: 12, color: LP.muted, marginTop: 10 }}>
+        Rating dicek 6 Desember 2026. Ulasan lengkap per firm ada di{' '}
+        <a href="/panduan-propfirm" target="_blank" rel="noopener" style={{ color: LP.primary, fontWeight: 600 }}>Panduan Rules Prop Firm</a>.
+      </div>
     </div>
   );
 }

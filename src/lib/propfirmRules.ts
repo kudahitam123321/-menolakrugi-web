@@ -150,3 +150,28 @@ export function cariRuleFirm(nama: string): PropfirmRule | null {
     return k.length >= 5 && (n.startsWith(k) || k.startsWith(n)); // hindari cocok ke potongan pendek
   }) ?? null;
 }
+
+// ── Rating Menolak Rugi (ringkasan rating di panduan-propfirm, dicek 6 Desember 2026) ──
+export type TingkatRekomendasi = 'top' | 'ok' | 'mid' | 'low' | 'no';
+export interface ReputasiFirm { rating: number; rekomendasi: string; tingkat: TingkatRekomendasi; repAnchor: string; utama?: boolean; peringatan?: string }
+
+export const REPUTASI: Record<string, ReputasiFirm> = {
+  fundingpips: { rating: 9.5, rekomendasi: 'Sangat direkomendasikan', tingkat: 'top', repAnchor: 'fp-rep', utama: true },
+  the5ers: { rating: 9, rekomendasi: 'Sangat direkomendasikan', tingkat: 'top', repAnchor: 't5-rep' },
+  fundednext: { rating: 8, rekomendasi: 'Direkomendasikan', tingkat: 'ok', repAnchor: 'fn-rep' },
+  holaprime: { rating: 7.5, rekomendasi: 'Direkomendasikan', tingkat: 'ok', repAnchor: 'hp-rep' },
+  topone: { rating: 7, rekomendasi: 'Direkomendasikan', tingkat: 'ok', repAnchor: 'to-rep' },
+  onefunded: { rating: 6.5, rekomendasi: 'Boleh dicoba (mulai akun kecil)', tingkat: 'mid', repAnchor: 'of-rep' },
+  propanium: { rating: 6, rekomendasi: 'Boleh dicoba (mulai akun kecil)', tingkat: 'mid', repAnchor: 'p-rep' },
+  sureleverage: { rating: 5, rekomendasi: 'Kurang direkomendasikan', tingkat: 'low', repAnchor: 'sl-rep' },
+  tradeify: { rating: 3, rekomendasi: 'Tidak direkomendasikan', tingkat: 'no', repAnchor: 'tf-rep', peringatan: 'Melarang penduduk Indonesia' },
+};
+
+/** Firm diurutkan dari rating tertinggi. */
+export const PERINGKAT = [...PROPFIRM_RULES].sort((a, b) => REPUTASI[b.id].rating - REPUTASI[a.id].rating);
+
+export const WARNA_TINGKAT: Record<TingkatRekomendasi, string> = {
+  top: '#16a34a', ok: '#22c55e', mid: '#d97706', low: '#ea580c', no: '#ef4444',
+};
+
+export const fmtRating = (n: number) => String(n).replace('.', ',');

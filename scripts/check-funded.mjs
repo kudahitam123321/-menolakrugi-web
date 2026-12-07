@@ -49,4 +49,19 @@ assert.ok(!R.cariRuleFirm('Sure Leverage Funding').cocokUntuk.includes('swing'),
 assert.ok(R.cariRuleFirm('OneFunded').catatan.includes('$100K: 2%'), 'OneFunded: exposure $100K 2%');
 assert.equal(R.cariRuleFirm(''), null, 'nama kosong');
 
+
+// Rating: harus sama dengan tabel "Ringkasan rating prop firm" di panduan
+const baris = [...html.matchAll(/href="#([a-z0-9]+-rep)">([^<]+)<\/a>[\s\S]*?<td><b>([0-9,]+)<\/b>\/10<\/td><td><span class="rep-pill rec-([a-z]+)">([^<]+)</g)];
+assert.equal(baris.length, 9, 'tabel rating 9 baris');
+for (const [, rep, nama, nilai, tingkat, teks] of baris) {
+  const f = R.PROPFIRM_RULES.find((x) => R.REPUTASI[x.id].repAnchor === rep);
+  assert.ok(f, 'firm untuk ' + rep);
+  const r = R.REPUTASI[f.id];
+  assert.equal(r.rating, Number(nilai.replace(',', '.')), 'rating ' + nama);
+  assert.equal(r.tingkat, tingkat, 'tingkat ' + nama);
+  assert.equal(r.rekomendasi, teks.trim(), 'rekomendasi ' + nama);
+}
+assert.deepEqual(R.PERINGKAT.map((f) => f.id).slice(0, 2), ['fundingpips', 'the5ers'], 'urutan peringkat');
+assert.equal(R.fmtRating(9.5), '9,5');
+
 console.log('OK check-funded');

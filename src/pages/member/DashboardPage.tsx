@@ -2257,7 +2257,7 @@ export default function DashboardPage() {
                   </div>
                 </div>
                 {!member.discord_username && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontFamily: LP.mono, fontSize: 11, color: '#f97316', background: '#fff7ed', border: '1px solid #f9731633', padding: '8px 12px', borderRadius: 6 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontFamily: LP.mono, fontSize: 11, color: '#f97316', background: 'rgba(249,115,22,0.12)', border: '1px solid rgba(249,115,22,0.4)', padding: '8px 12px', borderRadius: 6 }}>
                     <AlertTriangle size={13}/> Discord belum<br/>terhubung
                   </div>
                 )}
@@ -2279,7 +2279,7 @@ export default function DashboardPage() {
                       style={{ background: isSelected ? `${s.color}18` : LP.surface,
                         border: `${isSelected ? '2px' : '1px'} solid ${isSelected ? s.color : LP.border}`,
                         borderRadius: 12, padding: '16px', textAlign: 'left' as const, cursor: 'pointer', transition: 'all 0.15s' }}>
-                      <div style={{ fontFamily: LP.mono, fontSize: 13, fontWeight: 700, color: isSelected ? s.color : LP.text, marginBottom: 4 }}>{s.key}</div>
+                      <div style={{ fontFamily: LP.mono, fontSize: 13, fontWeight: 700, color: isSelected ? s.color : LP.text, marginBottom: 4 }}>{s.key.toUpperCase()}</div>
                       <div style={{ fontSize: 13, fontWeight: 600, color: isSelected ? s.color : LP.text, marginBottom: 4 }}>{s.label}</div>
                       <div style={{ fontSize: 11, color: LP.muted, lineHeight: 1.4 }}>{s.desc}</div>
                       {isSelected && <div style={{ fontFamily: LP.mono, fontSize: 9, color: s.color, marginTop: 6 }}>● DIPILIH</div>}
@@ -2290,7 +2290,7 @@ export default function DashboardPage() {
 
               {/* Clear button */}
               <button onClick={() => setSelectedStatus(null)}
-                style={{ fontFamily: LP.mono, fontSize: 11, color: LP.muted, background: 'transparent', border: `1px solid ${LP.border}`, padding: '6px 14px', cursor: 'pointer', borderRadius: 6, marginBottom: 16 }}>
+                style={{ fontFamily: LP.mono, fontSize: 11.5, fontWeight: 600, color: '#ef4444', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.45)', padding: '7px 14px', cursor: 'pointer', borderRadius: 6, marginBottom: 16, display: 'block' }}>
                 × Hapus Status
               </button>
 
@@ -2306,9 +2306,13 @@ export default function DashboardPage() {
               </button>
 
               {!member.discord_username && (
-                <p style={{ display: 'flex', alignItems: 'center', gap: 6, color: LP.muted, fontSize: 12, marginTop: 12, fontFamily: LP.mono }}>
-                  <AlertTriangle size={13}/> Discord belum terhubung — status tersimpan tapi nickname tidak berubah. Hubungkan di menu Pengaturan.
-                </p>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', color: LP.muted, fontSize: 12, marginTop: 12, fontFamily: LP.mono }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><AlertTriangle size={13}/> Discord belum terhubung — status tersimpan tapi nickname tidak berubah.</span>
+                  <button onClick={() => setActive('pengaturan')}
+                    style={{ fontFamily: LP.mono, fontSize: 11.5, fontWeight: 700, color: '#fff', background: '#5865F2', border: 'none', borderRadius: 6, padding: '7px 12px', cursor: 'pointer' }}>
+                    Hubungkan Discord →
+                  </button>
+                </div>
               )}
             </div>} />
           )}
