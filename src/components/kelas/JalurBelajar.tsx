@@ -2,7 +2,8 @@
 // Tiap tahap (Intro → Basic → Tips Basic → Advanced → Tips Advanced) berisi langkah bernomor
 // yang dihubungkan garis progres. Logika simpan progres tetap di DashboardPage (lewat callback).
 
-import { Check, Play, Lock, Star, RotateCcw, Clock, XCircle, ArrowRight, Flag } from 'lucide-react';
+import { useState } from 'react';
+import { Check, Play, Lock, Star, RotateCcw, Clock, XCircle, ArrowRight, Flag, Compass, ChevronDown } from 'lucide-react';
 
 const LP = {
   surface: 'var(--lp-surface)', text: 'var(--lp-text)', muted: 'var(--lp-muted)', border: 'var(--lp-border)',
@@ -36,7 +37,7 @@ function infoVideo(v: VideoKelas) {
 }
 
 export default function JalurBelajar({ videos, progress, ratings, isAdvance, advanceReq, isMobile,
-  onTonton, onSelesai, onReset, onRate, onRequestAdvance }: {
+  onTonton, onSelesai, onReset, onRate, onRequestAdvance, onBukaTab }: {
   videos: VideoKelas[];
   progress: Record<string, string>;
   ratings: Record<string, number>;
@@ -48,6 +49,7 @@ export default function JalurBelajar({ videos, progress, ratings, isAdvance, adv
   onReset: (v: VideoKelas) => void;
   onRate: (videoId: string, star: number) => void;
   onRequestAdvance: () => void;
+  onBukaTab?: (tab: string) => void;
 }) {
   const tahap = TAHAP.map(t => ({
     ...t,
@@ -67,6 +69,8 @@ export default function JalurBelajar({ videos, progress, ratings, isAdvance, adv
 
   return (
     <div>
+      <PanduanUrutan tahap={tahap} progress={progress} isAdvance={isAdvance} advanceReq={advanceReq} isMobile={isMobile}
+        adaProgres={selesai > 0} onRequestAdvance={onRequestAdvance} onBukaTab={onBukaTab} />
       <style>{`
         .jb-step:hover .jb-card { border-color: rgba(74,222,128,0.35); background: rgba(15,23,42,0.7); }
         .jb-btn { display:inline-flex; align-items:center; gap:5px; font-family:${LP.mono}; font-size:10.5px; font-weight:700; padding:5px 11px; border-radius:7px; cursor:pointer; text-decoration:none; line-height:1.2; }
@@ -275,6 +279,108 @@ function Thumb({ v, w, redup, kunci }: { v: VideoKelas; w: number; redup?: boole
           <div style={{ width: 26, height: 26, borderRadius: '50%', background: 'rgba(22,163,74,0.9)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Check size={15} color="#fff" strokeWidth={3} /></div>
         ) : null}
       </div>
+    </div>
+  );
+}
+
+
+// ── Panduan urutan belajar ──────────────────────────────────────────────────
+// Langkah tetap (tonton berurutan → praktik di jurnal → naik kelas → Advanced);
+// status tiap langkah dihitung dari progres member supaya ia tahu sedang di mana.
+const KUNCI_PANDUAN = 'mr_panduan_kelas_tutup';
+
+function PanduanUrutan({ tahap, progress, isAdvance, advanceReq, isMobile, adaProgres, onRequestAdvance, onBukaTab }: {
+  tahap: { id: string; label: string; warna: string; locked: boolean; vids: VideoKelas[] }[];
+  progress: Record<string, string>;
+  isAdvance: boolean;
+  advanceReq: { status?: string } | null;
+  isMobile: boolean;
+  adaProgres: boolean;
+  onRequestAdvance: () => void;
+  onBukaTab?: (tab: string) => void;
+}) {
+  const [buka, setBuka] = useState(() => {
+    const s = localStorage.getItem(KUNCI_PANDUAN);
+    return s === null ? !adaProgres : s === '0';
+  });
+  const ubah = () => { const b = !buka; setBuka(b); localStorage.setItem(KUNCI_PANDUAN, b ? '0' : '1'); };
+
+  const beres = (...ids: string[]) => ids.every(id => {
+    const t = tahap.find(x => x.id === id);
+    if (!t) return true;                       // tahap tanpa video tidak menghalangi
+    if (t.locked) return false;
+    const v = t.vids.filter(x => infoVideo(x).href);
+    return v.every(x => progress[x.id] === 'selesai');
+  });
+  const pending = advanceReq?.status === 'pending';
+
+  const ada = (id: string) => tahap.some(t => t.id === id);
+  // Langkah tonton hanya muncul kalau tahapnya punya video (mis. belum ada video Intro).
+  const semua: { judul: string; isi: string; selesai: boolean; tampil?: boolean; aksi?: { label: string; jalan: () => void } }[] = [
+    { judul: 'Tonton Intro dulu', selesai: beres('intro'), tampil: ada('intro'),
+      isi: 'Pahami cara belajar di Menolak Rugi dan cara pakai dashboard ini sebelum masuk materi.' },
+    { judul: 'Kerjakan Basic berurutan', selesai: beres('basic'), tampil: ada('basic'),
+      isi: 'Ikuti dari Langkah 1, jangan loncat — tiap materi dipakai di materi berikutnya. Setelah menonton, buka chart dan coba mapping sendiri, baru klik TANDAI SELESAI.' },
+    { judul: 'Latihan di Tips Basic', selesai: beres('tips-basic'), tampil: ada('tips-basic'),
+      isi: 'Studi kasus dan latihan mapping. Ulangi video yang belum paham sampai bisa menandai struktur dan POI sendiri.' },
+    { judul: 'Praktik & isi Jurnal Trading', selesai: isAdvance,
+      isi: 'Praktik di akun demo atau risk kecil (0,2–0,5% per trade). Catat setiap trade di Jurnal — jurnal inilah yang dinilai saat naik kelas.',
+      aksi: onBukaTab ? { label: 'BUKA JURNAL', jalan: () => onBukaTab('jurnal') } : undefined },
+    { judul: 'Ajukan naik kelas Advanced', selesai: isAdvance,
+      isi: pending ? 'Pengajuanmu sedang direview admin. Sambil menunggu, tetap isi jurnal.' : 'Kalau Basic sudah dikuasai dan jurnal konsisten, ajukan naik kelas dengan melampirkan jurnalmu.',
+      aksi: !isAdvance && !pending ? { label: 'REQUEST NAIK KELAS', jalan: onRequestAdvance } : undefined },
+    { judul: 'Advanced → Tips Advanced', selesai: isAdvance && beres('advanced', 'tips-advanced'),
+      isi: 'Setup lanjutan dan studi kasusnya, dengan urutan yang sama: tonton → praktik → tandai selesai.' },
+  ];
+  const langkah = semua.filter(l => l.tampil !== false);
+  const sekarang = langkah.findIndex(l => !l.selesai);
+
+  return (
+    <div style={{ background: 'linear-gradient(135deg, rgba(56,189,248,0.10), rgba(15,23,42,0.55))', border: '1px solid rgba(56,189,248,0.35)', borderRadius: 14, marginBottom: 16, overflow: 'hidden' }}>
+      <button onClick={ubah} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '14px 18px', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' as const }}>
+        <Compass size={20} color="#38bdf8" style={{ flexShrink: 0 }} />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontFamily: LP.sans, fontSize: 15, fontWeight: 800, color: LP.text }}>Panduan Urutan Belajar</div>
+          <div style={{ fontFamily: LP.sans, fontSize: 12, color: LP.muted, marginTop: 2 }}>
+            {sekarang < 0 ? 'Semua langkah sudah kamu lewati 🎉' : `Kamu sekarang di langkah ${sekarang + 1} dari ${langkah.length}: ${langkah[sekarang].judul}`}
+          </div>
+        </div>
+        <span style={{ fontFamily: LP.mono, fontSize: 10, color: '#38bdf8', display: 'inline-flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+          {buka ? 'TUTUP' : 'LIHAT'} <ChevronDown size={14} style={{ transform: buka ? 'rotate(180deg)' : undefined, transition: 'transform .2s' }} />
+        </span>
+      </button>
+      {buka && (
+        <div style={{ padding: isMobile ? '0 14px 14px' : '0 18px 16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(3, minmax(0,1fr))', gap: 10 }}>
+            {langkah.map((l, i) => {
+              const ini = i === sekarang;
+              return (
+                <div key={i} style={{ borderRadius: 10, padding: '12px 13px', background: ini ? 'rgba(251,146,60,0.10)' : 'rgba(2,6,23,0.35)',
+                  border: `1px solid ${ini ? 'rgba(251,146,60,0.55)' : l.selesai ? 'rgba(74,222,128,0.35)' : LP.border}` }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+                    <span style={{ width: 22, height: 22, borderRadius: '50%', flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                      fontFamily: LP.mono, fontSize: 11, fontWeight: 800,
+                      background: l.selesai ? HIJAU : ini ? ORANYE : 'rgba(148,163,184,0.18)', color: l.selesai || ini ? '#0f172a' : LP.muted }}>
+                      {l.selesai ? <Check size={13} strokeWidth={3} /> : i + 1}
+                    </span>
+                    <span style={{ fontFamily: LP.sans, fontSize: 13.5, fontWeight: 700, color: LP.text, lineHeight: 1.3 }}>{l.judul}</span>
+                  </div>
+                  <div style={{ fontFamily: LP.sans, fontSize: 12, color: LP.muted, lineHeight: 1.55 }}>{l.isi}</div>
+                  {ini && <div style={{ fontFamily: LP.mono, fontSize: 9.5, fontWeight: 800, color: ORANYE, marginTop: 8 }}>▶ KAMU DI SINI</div>}
+                  {l.aksi && !l.selesai && (
+                    <button onClick={l.aksi.jalan} className="jb-btn" style={{ marginTop: 8, color: '#e0f2fe', background: 'rgba(56,189,248,0.16)', border: '1px solid rgba(56,189,248,0.45)' }}>
+                      {l.aksi.label} <ArrowRight size={11} />
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          <div style={{ fontFamily: LP.sans, fontSize: 12, color: LP.muted, marginTop: 12, lineHeight: 1.6 }}>
+            💡 <b style={{ color: LP.text }}>Aturan emas:</b> satu materi selesai = sudah dipraktikkan di chart, bukan sekadar ditonton. Ada yang belum paham? Tanyakan di Komunitas Discord.
+          </div>
+        </div>
+      )}
     </div>
   );
 }

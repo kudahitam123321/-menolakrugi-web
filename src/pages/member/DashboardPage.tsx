@@ -2042,6 +2042,7 @@ export default function DashboardPage() {
                 }}
                 onRate={rateVideo}
                 onRequestAdvance={() => setShowAdvModal(true)}
+                onBukaTab={tab => setActive(tab)}
               />
             </div>
           )}
