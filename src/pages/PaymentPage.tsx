@@ -127,7 +127,7 @@ export default function PaymentPage() {
         ? `QRIS (${selected.nama_bank})`
         : `Bank: ${selected.nama_bank} | Rek: ${selected.nomor_rekening || ''}`;
       const promoInfo = (upgrade ? ` | UPGRADE dari ${dariKelas?.tag ?? '-'}` : '') + (tier?.promo_diskon ? ` | ${tier.badge}` : '') + (upgrade || tier?.promo_diskon ? ` | Total Rp${fmt(hargaFinal)}` : '');
-      await supabase.from('orders').update({ catatan: metodeInfo + promoInfo }).eq('id', order.id);
+      await supabase.from('orders').update({ catatan: metodeInfo + promoInfo, total_bayar: hargaFinal }).eq('id', order.id);
     }
     const waMsg = encodeURIComponent(
       `Halo admin, saya sudah transfer untuk ${upgrade ? 'upgrade ke ' : ''}${tier?.name ?? order.tier_member} atas nama ${order.nama_member} sebesar Rp${fmt(hargaFinal)}. Order: #${order.id}. Berikut bukti transfernya.`

@@ -4,6 +4,7 @@
 import React, { useState } from 'react';
 
 import { supabase } from '../lib/supabase';
+import { bacaRef } from '../lib/referral';
 import { MR, TIER_ACCENT } from '../lib/theme';
 import { MRLogo, Ticker } from '../components/mr';
 import { usePricingEvent } from '../hooks';
@@ -113,7 +114,7 @@ export default function SignupPage() {
     mq.addEventListener('change', h); return () => mq.removeEventListener('change', h);
   }, []);
 
-  const refCode = params.get('ref') ?? '';
+  const refCode = params.get('ref')?.trim() || bacaRef();
 
   const [tier, setTier]       = useState(params.get('tier') ?? 'gold');
   const [agree, setAgree]     = useState(false);

@@ -10,6 +10,7 @@ import CompetitionPage from '../CompetitionPage';
 import { trackVideoWatch } from '../../hooks/useWatchHistory';
 import JalurBelajar from '../../components/kelas/JalurBelajar';
 import BrokerTab from '../../components/broker/BrokerTab';
+import ReferralTab from '../../components/referral/ReferralTab';
 import { usePromoEvent } from '../../hooks';
 import IndikatorV5Info from '../../components/IndikatorV5Info';
 import EventPromoProduk, { EventPromoHook } from '../../components/EventPromoProduk';
@@ -173,10 +174,10 @@ const SIDEBAR = [
 
 // Sidebar pembeli indikator (bukan member kelas): menu yang bisa dipakai di atas,
 // menu khusus member kelas dikelompokkan di bawah dengan gembok.
-const SIDEBAR_INDIKATOR_TERKUNCI = ['kelas', 'materi', 'jurnal', 'trading-plan', 'komunitas', 'tools', 'peringkat', 'competition', 'sertifikat', '1on1', 'ulasan', 'referral'];
+const SIDEBAR_INDIKATOR_TERKUNCI = ['kelas', 'materi', 'jurnal', 'trading-plan', 'komunitas', 'tools', 'peringkat', 'competition', 'sertifikat', '1on1', 'ulasan'];
 const sidebarById = (id: string) => SIDEBAR.find((s) => s.id === id)!;
 const SIDEBAR_INDIKATOR: typeof SIDEBAR = [
-  sidebarById('dashboard'), sidebarById('produk'), sidebarById('news'), sidebarById('funded'),
+  sidebarById('dashboard'), sidebarById('produk'), sidebarById('news'), sidebarById('funded'), sidebarById('referral'),
   sidebarById('sep2'), sidebarById('pengaturan'), sidebarById('bantuan'), sidebarById('logout'),
   { id: 'sep-kelas', label: 'KHUSUS MEMBER KELAS', separator: true } as typeof SIDEBAR[number],
   ...SIDEBAR_INDIKATOR_TERKUNCI.map((id) => ({ ...sidebarById(id), locked: true })),
@@ -515,8 +516,6 @@ export default function DashboardPage() {
   };
   const [videoRatings, setVideoRatings]         = useState<Record<string,number>>({});
   const [referralCode, setReferralCode]         = useState('');
-  const [referrals, setReferrals]               = useState<any[]>([]);
-  const [referralCopied, setReferralCopied]     = useState(false);
   const [myTestimonial, setMyTestimonial]       = useState<any>(null);
   const [testiNama, setTestiNama]               = useState('');
   const [testiBintang, setTestiBintang]         = useState(5);
@@ -619,6 +618,7 @@ export default function DashboardPage() {
       plan_type:      planType,
       kode_diskon:    appliedCode?.kode || null,
       diskon_applied: diskonPct || null,
+      total_bayar:    harga || null,
     }).select().single();
     setOrderLoading(false);
     if (error) { addMemberToast('Gagal membuat order: ' + error.message, 'error'); return; }
@@ -889,8 +889,6 @@ export default function DashboardPage() {
     // Referral
     const code = (m as any).referral_code || (m.nama?.toLowerCase().replace(/\s+/g,'') + m.id?.slice(-4));
     setReferralCode(code);
-    const { data: refData } = await supabase.from('referrals').select('*').eq('referrer_id', m.id).order('created_at',{ascending:false});
-    if (refData) setReferrals(refData);
     // My testimonial
     try {
       const { data: _testi } = await supabase.from('testimonials').select('id,nama,ulasan,bintang,kelas,status').eq('member_id', m.id).maybeSingle();
@@ -1870,7 +1868,7 @@ export default function DashboardPage() {
           )}
 
           {/* ══ KELAS SAYA ══ */}
-          {isIndikatorMember && ['kelas','materi','jurnal','trading-plan','komunitas','tools','peringkat','competition','sertifikat','ulasan','referral'].includes(active) && (() => {
+          {isIndikatorMember && ['kelas','materi','jurnal','trading-plan','komunitas','tools','peringkat','competition','sertifikat','ulasan'].includes(active) && (() => {
             const label = SIDEBAR.find(s => s.id === active)?.label || 'Fitur ini';
             return (
               <div className='mr-content-pad' style={{ padding: 24 }}>
@@ -3026,60 +3024,8 @@ export default function DashboardPage() {
           })()}
 
           {/* ══ REFERRAL ══ */}
-          {active === 'referral' && !isIndikatorMember && (
-            <div className='mr-content-pad' style={{ padding:24 }}>
-              <div style={{ fontFamily:C.mono, color:C.up, fontSize:10, letterSpacing:1, marginBottom:6 }}>// REFERRAL</div>
-              <h2 style={{ fontSize:22, fontWeight:700, margin:'0 0 6px' }}>Program Referral</h2>
-              <p style={{ color:C.dim, fontSize:13, margin:'0 0 24px' }}>Ajak teman bergabung dan dapatkan reward.</p>
-              <div style={{ background:'linear-gradient(135deg,var(--mr-tint-green2),var(--mr-bg))', border:`1px solid var(--mr-tint-green-b)`, borderRadius:14, padding:24, marginBottom:20 }}>
-                <div style={{ fontFamily:C.mono, color:C.up, fontSize:10, letterSpacing:1, marginBottom:12 }}>// LINK REFERRAL KAMU</div>
-                <div style={{ display:'flex', gap:10, alignItems:'center', marginBottom:12 }}>
-                  <div style={{ flex:1, background:C.bg, border:`1px solid ${C.border}`, borderRadius:8, padding:'12px 14px', fontFamily:C.mono, fontSize:12, color:C.up, overflowX:'auto' as const, whiteSpace:'nowrap' as const }}>
-                    menolakrugi.com/signup?ref={referralCode}
-                  </div>
-                  <button onClick={()=>{ navigator.clipboard.writeText(`https://menolakrugi.com/signup?ref=${referralCode}`); setReferralCopied(true); setTimeout(()=>setReferralCopied(false),2000); }}
-                    style={{ fontFamily:C.mono, fontSize:11, fontWeight:700, color:'#000', background:referralCopied?C.up:G.gold, padding:'12px 18px', border:'none', cursor:'pointer', borderRadius:8, flexShrink:0, transition:'all 0.2s' }}>
-                    {referralCopied?'✓ TERSALIN':'⎘ SALIN'}
-                  </button>
-                </div>
-                <div style={{ display:'flex', gap:8 }}>
-                  <a href={`https://wa.me/?text=${encodeURIComponent('Hei! Belajar trading SMC bareng aku di Menolak Rugi: https://menolakrugi.com/signup?ref='+referralCode)}`} target="_blank" rel="noopener noreferrer"
-                    style={{ fontFamily:C.mono, fontSize:10, color:'#25D366', border:'1px solid #25D36644', padding:'6px 12px', borderRadius:6, textDecoration:'none', background:'#25D36611' }}>Share WhatsApp ▸</a>
-                  <a href={`https://t.me/share/url?url=${encodeURIComponent('https://menolakrugi.com/signup?ref='+referralCode)}&text=${encodeURIComponent('Belajar trading SMC di Menolak Rugi!')}`} target="_blank" rel="noopener noreferrer"
-                    style={{ fontFamily:C.mono, fontSize:10, color:'#229ED9', border:'1px solid #229ED944', padding:'6px 12px', borderRadius:6, textDecoration:'none', background:'#229ED911' }}>Share Telegram ▸</a>
-                </div>
-              </div>
-              <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:12, marginBottom:20 }}>
-                {[
-                  { l:'Total Referral', v:referrals.length, c:C.text },
-                  { l:'Terverifikasi', v:referrals.filter((r:any)=>r.status!=='pending').length, c:C.up },
-                  { l:'Pending', v:referrals.filter((r:any)=>r.status==='pending').length, c:G.gold },
-                ].map((s:any,i:number)=>(
-                  <div key={i} style={{ background:C.panel, border:`1px solid ${C.border}`, borderRadius:12, padding:16, textAlign:'center' as const }}>
-                    <div style={{ fontFamily:C.mono, color:C.dim, fontSize:10, marginBottom:6 }}>{s.l}</div>
-                    <div style={{ fontFamily:C.mono, fontSize:22, fontWeight:700, color:s.c }}>{s.v}</div>
-                  </div>
-                ))}
-              </div>
-              {referrals.length===0 ? (
-                <div style={{ textAlign:'center' as const, color:C.dim, padding:48, fontFamily:C.mono, fontSize:13 }}>Belum ada referral. Mulai share link kamu!</div>
-              ) : (
-                <div style={{ background:C.panel, border:`1px solid ${C.border}`, borderRadius:12, overflow:'hidden' }}>
-                  <div style={{ fontFamily:C.mono, color:C.dim, fontSize:10, letterSpacing:1, padding:'14px 18px', borderBottom:`1px solid ${C.border}` }}>// DAFTAR REFERRAL</div>
-                  {referrals.map((r:any)=>(
-                    <div key={r.id} style={{ display:'flex', alignItems:'center', gap:12, padding:'12px 18px', borderBottom:`1px solid ${C.border}` }}>
-                      <div style={{ flex:1 }}>
-                        <div style={{ fontWeight:600, fontSize:13 }}>{r.referred_name||'Member Baru'}</div>
-                        <div style={{ fontFamily:C.mono, fontSize:10, color:C.dim, marginTop:2 }}>{new Date(r.created_at).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})}</div>
-                      </div>
-                      <div style={{ fontFamily:C.mono, fontSize:11, fontWeight:700, color:r.status==='rewarded'?G.gold:r.status==='verified'?C.up:C.dim, background:r.status==='rewarded'?'var(--mr-tint-gold)':r.status==='verified'?'var(--mr-tint-green2)':C.panel, border:`1px solid ${r.status==='rewarded'?'var(--mr-tint-gold-b)':r.status==='verified'?'var(--mr-tint-green-b)':C.border}`, padding:'3px 10px', borderRadius:6 }}>
-                        {r.status==='rewarded'?'💰 REWARDED':r.status==='verified'?'✓ VERIFIED':'⏳ PENDING'}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+          {active === 'referral' && member && (
+            <ReferralTab memberId={member.id} nama={member.nama} referralCode={referralCode} isMobile={isMobile} />
           )}
 
           {/* ══ BANTUAN ══ */}

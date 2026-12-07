@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { bacaRef } from '../lib/referral';
 import LatarCahaya from '../components/LatarCahaya';
 import { useProdukIndikator, usePromoEvent } from '../hooks';
 import { diskonEfektif, fmtTanggalRilis, paketDariProduk, type ProdukJual } from '../lib/indikatorV5';
@@ -163,6 +164,14 @@ export default function BayarPage() {
       return;
     }
 
+    // Pengundang (referral) dari ?ref=KODE yang tersimpan
+    let referrerId: string | null = null;
+    const refCode = params.get('ref')?.trim() || bacaRef();
+    if (refCode) {
+      const { data: referrer } = await supabase.from('members').select('id').eq('referral_code', refCode).maybeSingle();
+      if (referrer) referrerId = referrer.id;
+    }
+
     // Buat akun member baru (belum aktif — nunggu verifikasi admin)
     const memberPassword = generateMemberPassword();
     const { data: newMember, error: memberErr } = await supabase.from('members').insert({
@@ -172,11 +181,18 @@ export default function BayarPage() {
       role:      'member',
       is_active: false,
       is_advance: false,
+      referral_code: nama.trim().toLowerCase().replace(/\s+/g, '') + Math.random().toString(36).slice(-4),
+      ...(referrerId ? { referred_by: referrerId } : {}),
     }).select('id').single();
     if (memberErr || !newMember) {
       setErrMsg('Gagal membuat akun: ' + (memberErr?.message || 'unknown error'));
       setSubmitting(false);
       return;
+    }
+    if (referrerId) {
+      await supabase.from('referrals').insert({
+        referrer_id: referrerId, referred_name: nama.trim(), referred_member_id: newMember.id, status: 'pending',
+      });
     }
 
     // Simpan order, dikaitkan ke member baru
@@ -191,6 +207,7 @@ export default function BayarPage() {
       plan_type:      plan.key,
       kode_diskon:    appliedKode?.kode || null,
       diskon_applied: effectiveDiskon || null,
+      total_bayar:    effectiveDiskon > 0 ? Math.round(plan.harga_asli * (1 - effectiveDiskon / 100)) : plan.harga_asli,
       status:         'pending',
     }).select('id').single();
     if (error || !newOrder) {

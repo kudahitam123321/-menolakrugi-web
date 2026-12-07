@@ -34,6 +34,11 @@ import PanduanPage from './pages/PanduanPage';
 import PromoBanner from './components/PromoBanner';
 import TombolKembali from './components/TombolKembali';
 
+import { simpanRefDariUrl } from './lib/referral';
+
+// Kode referral (?ref=KODE) di halaman mana pun disimpan 30 hari, dipakai /signup dan /bayar.
+simpanRefDariUrl(window.location.search);
+
 function getPage() {
   const path = window.location.pathname;
   if (path === '/checkout')               return 'checkout';

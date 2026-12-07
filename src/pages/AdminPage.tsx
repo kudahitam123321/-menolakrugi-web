@@ -6,6 +6,8 @@ import { tradeAkunUtama, akunUtama, tradeAkun, equityAwalAkun, SEMUA_AKUN, type 
 import BacktestUploadSection from '../components/admin/BacktestUploadSection';
 import EventPromoSection from '../components/admin/EventPromoSection';
 import { bacaKodeUpgrade } from '../lib/upgradeKelas';
+import ReferralAdmin from '../components/admin/ReferralAdmin';
+import { buatKomisiUntukOrder } from '../lib/referralKomisi';
 
 const ALL_TIERS = ['SMC Trial','SMC Bronze','SMC Silver','SMC Gold Mentorship','SMC Platinum 1-on-1','Indikator Bulanan','Indikator Tahunan','Indikator Lifetime'];
 const RANK_IMGS: Record<string, string> = {
@@ -1378,7 +1380,6 @@ export default function AdminPage({ initialTab, embedded }: { initialTab?: strin
   const [editPmQrisPreview, setEditPmQrisPreview] = useState('');
   const [editPmQrisUrl, setEditPmQrisUrl]     = useState('');
   const [videoRatingStats, setVideoRatingStats] = useState<any[]>([]);
-  const [adminReferrals, setAdminReferrals]     = useState<any[]>([]);
   const [propRules, setPropRules]           = useState<any[]>([]);
   const [newRuleName, setNewRuleName]       = useState('');
   const [newRuleType, setNewRuleType]       = useState('challenge');
@@ -1627,11 +1628,6 @@ export default function AdminPage({ initialTab, embedded }: { initialTab?: strin
         setVideoRatingStats(Object.values(stats).sort((a:any,b:any)=>b.total-a.total));
       }
     } catch(_e) {}
-    // Referrals
-    try {
-      const { data: refD } = await supabase.from('referrals').select('*,referrer:members!referrals_referrer_id_fkey(nama,tier)').order('created_at',{ascending:false});
-      if (refD) setAdminReferrals(refD);
-    } catch(_e) {}
     // Prop firm rules
     try {
       const { data: prData } = await supabase.from('prop_firm_rules').select('id,judul,deskripsi,link,file_url,created_at').order('created_at', { ascending: false });
@@ -1868,6 +1864,11 @@ export default function AdminPage({ initialTab, embedded }: { initialTab?: strin
     else {
       notify('Status pesanan diperbarui!');
       const order = prodOrders.find(o => o.id === orderId);
+      // Referral: pembayaran pertama member yang diundang → komisi 10% ke saldo pengundang.
+      if (newStatus === 'aktif' && order) {
+        const pesanKomisi = await buatKomisiUntukOrder(order);
+        if (pesanKomisi) notify(pesanKomisi, pesanKomisi.startsWith('Komisi referral Rp') ? 'ok' : 'err');
+      }
       // Order upgrade kelas (dari /checkout): aktif → tier member ikut naik ke kelas tujuan.
       if (newStatus === 'aktif' && order?.member_id && bacaKodeUpgrade(order.kode_diskon)) {
         const { data: kelas } = await supabase.from('pricing_tiers').select('name').eq('id', order.tier_member).maybeSingle();
@@ -3815,52 +3816,7 @@ export default function AdminPage({ initialTab, embedded }: { initialTab?: strin
 
         {/* ── TAB REFERRAL ── */}
         {tab === 'referral' && (
-          <div style={{display:'flex',flexDirection:'column',gap:16,maxWidth:760}}>
-            <div style={{fontFamily:'monospace',color:'#22ab94',fontSize:11,letterSpacing:1}}>// PROGRAM REFERRAL</div>
-            <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:10}}>
-              {[
-                {l:'Total', v:adminReferrals.length, c:'#e7e5e4'},
-                {l:'Pending', v:adminReferrals.filter((r:any)=>r.status==='pending').length, c:'#16a34a'},
-                {l:'Terverif', v:adminReferrals.filter((r:any)=>r.status!=='pending').length, c:'#22ab94'},
-              ].map((s:any,i:number)=>(
-                <div key={i} style={{background:'#0d0d0d',border:'1px solid #1f1f1f',borderRadius:8,padding:'14px 16px',textAlign:'center' as const}}>
-                  <div style={{fontFamily:'monospace',color:'#444',fontSize:9,marginBottom:6}}>{s.l}</div>
-                  <div style={{fontFamily:'monospace',fontSize:24,fontWeight:700,color:s.c}}>{s.v}</div>
-                </div>
-              ))}
-            </div>
-            {adminReferrals.length===0 ? (
-              <div style={{background:'#0d0d0d',border:'1px solid #1f1f1f',padding:'32px',textAlign:'center' as const,fontFamily:'monospace',color:'#444',fontSize:12,borderRadius:8}}>Belum ada referral.</div>
-            ) : (
-              <div style={{background:'#0d0d0d',border:'1px solid #1f1f1f',borderRadius:8,overflow:'hidden'}}>
-                <div style={{display:'grid',gridTemplateColumns:'1.2fr 1.2fr 90px 90px 110px',gap:'4px 10px',fontFamily:'monospace',fontSize:9,color:'#555',padding:'10px 18px',borderBottom:'1px solid #111'}}>
-                  {['REFERRER','MEMBER BARU','TANGGAL','STATUS','AKSI'].map(h=><span key={h}>{h}</span>)}
-                </div>
-                {adminReferrals.map((r:any)=>(
-                  <div key={r.id} style={{display:'grid',gridTemplateColumns:'1.2fr 1.2fr 90px 90px 110px',gap:'4px 10px',alignItems:'center',padding:'12px 18px',borderBottom:'1px solid #0d0d0d'}}>
-                    <div>
-                      <div style={{fontSize:13,fontWeight:700}}>{r.referrer?.nama||r.referrer_id?.slice(0,8)||'—'}</div>
-                      <div style={{fontFamily:'monospace',color:'#444',fontSize:9}}>{r.referrer?.tier?.replace('SMC ','')}</div>
-                    </div>
-                    <span style={{fontSize:12,color:'#888'}}>{r.referred_name||'—'}</span>
-                    <span style={{fontFamily:'monospace',color:'#555',fontSize:10}}>{new Date(r.created_at).toLocaleDateString('id-ID',{day:'numeric',month:'short'})}</span>
-                    <span style={{fontFamily:'monospace',fontSize:10,fontWeight:700,color:r.status==='rewarded'?'#16a34a':r.status==='verified'?'#22ab94':'#666'}}>
-                      {r.status==='rewarded'?'💰':r.status==='verified'?'✓':'⏳'} {r.status}
-                    </span>
-                    <div style={{display:'flex',gap:4}}>
-                      {r.status==='pending'&&<button onClick={async()=>{await supabase.from('referrals').update({status:'verified'}).eq('id',r.id);notify('Terverifikasi ✅');loadData();}} style={{fontFamily:'monospace',fontSize:9,fontWeight:700,color:'#22ab94',background:'#0a1a14',border:'1px solid #22ab9444',padding:'4px 8px',cursor:'pointer',borderRadius:4}}>VERIF</button>}
-                      {r.status==='verified'&&<button onClick={async()=>{await supabase.from('referrals').update({status:'rewarded'}).eq('id',r.id);notify('Reward diberikan 💰');loadData();}} style={{fontFamily:'monospace',fontSize:9,fontWeight:700,color:'#16a34a',background:'#0a1a0e',border:'1px solid #1a3a22',padding:'4px 8px',cursor:'pointer',borderRadius:4}}>REWARD</button>}
-                      {r.status==='rewarded'&&<span style={{fontFamily:'monospace',fontSize:9,color:'#333'}}>selesai</span>}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-            <div style={{background:'#0a0c00',border:'1px solid #1a3020',borderRadius:8,padding:'14px 18px'}}>
-              <div style={{fontFamily:'monospace',color:'#16a34a',fontSize:10,marginBottom:6}}>// CARA KERJA</div>
-              <div style={{fontSize:12,color:'#666',lineHeight:1.7}}>1. Member dapat link: <span style={{color:'#22ab94',fontFamily:'monospace'}}>menolakrugi.com/signup?ref=KODE</span><br/>2. Member baru daftar → otomatis tercatat PENDING<br/>3. Admin VERIFIKASI setelah member baru aktif & bayar<br/>4. Admin BERI REWARD ke referrer (manual)</div>
-            </div>
-          </div>
+          <ReferralAdmin notify={notify} adminName={(() => { try { return JSON.parse(localStorage.getItem('mr_session') || 'null')?.nama; } catch { return undefined; } })()} />
         )}
 
         {/* ── TAB PROGRES BELAJAR ── */}

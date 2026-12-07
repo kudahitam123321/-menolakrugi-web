@@ -233,9 +233,11 @@ export const TOPIK: TopikPanduan[] = [
         'Ulasan yang disetujui admin tampil di halaman utama.',
       ] },
       { jenis: 'langkah', judul: 'Referral', isi: [
-        'Buka menu Referral dan salin link referral kamu.',
-        'Bagikan lewat Share WhatsApp atau Share Telegram.',
-        'Teman yang mendaftar lewat link itu tercatat di Daftar Referral.',
+        'Buka menu Referral dan salin link referral kamu, lalu bagikan lewat WhatsApp atau Telegram.',
+        'Teman yang daftar kelas atau beli indikator lewat link itu (dalam 30 hari) tercatat sebagai undanganmu.',
+        'Setelah admin memverifikasi pembayaran pertamanya, 10% dari nominal yang dia bayar otomatis masuk ke Saldo Reward kamu.',
+        'Isi Data Penarikan (bank atau e-wallet), lalu klik Tarik Saldo (minimal Rp100.000) dan kirim pesan WA yang terbuka ke admin.',
+        'Status penarikan tampil di Riwayat Penarikan: PROSES, lalu SELESAI setelah admin transfer.',
       ] },
       { jenis: 'poin', judul: 'Promo & kode diskon', isi: [
         'Saat ada event, halaman menolakrugi.com/black-friday memuat semua penawaran dan hitung mundurnya.',
