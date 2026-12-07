@@ -9,6 +9,7 @@ import MemberTradingPlan from './MemberTradingPlan';
 import CompetitionPage from '../CompetitionPage';
 import { trackVideoWatch } from '../../hooks/useWatchHistory';
 import JalurBelajar from '../../components/kelas/JalurBelajar';
+import BrokerTab from '../../components/broker/BrokerTab';
 import { usePromoEvent } from '../../hooks';
 import IndikatorV5Info from '../../components/IndikatorV5Info';
 import EventPromoProduk, { EventPromoHook } from '../../components/EventPromoProduk';
@@ -25,7 +26,7 @@ import {
   Lock, FlaskConical, CircleDot, DollarSign, Briefcase,
   Paperclip, Check, Clock, FileText, Presentation, FileSpreadsheet, File, Download,
   Package, Receipt, BarChart3, Ticket, MessageSquare,
-  Gift, AlertTriangle,
+  AlertTriangle,
 } from 'lucide-react';
 
 const G = { gold: 'var(--mr-gold)', gold2: 'var(--mr-gold2)' };
@@ -345,61 +346,6 @@ const AdvancedChartWidget = memo(function AdvancedChartWidget() {
   );
 });
 
-// ── Lot Size Calculator ────────────────────────────────────────────────────
-function LotCalculator() {
-  const [balance, setBalance] = useState('10000');
-  const [risk, setRisk]       = useState('1');
-  const [sl, setSl]           = useState('20');
-  const [pair, setPair]       = useState('XAUUSD');
-  const PAIRS: Record<string, number> = { XAUUSD: 100, EURUSD: 10, GBPUSD: 10, USDJPY: 0.09, XAGUSD: 50 };
-  const pipVal   = PAIRS[pair] || 10;
-  const riskAmt  = parseFloat(balance) * (parseFloat(risk) / 100);
-  const lotSize  = riskAmt / (parseFloat(sl) * pipVal);
-  return (
-    <div style={{ background: LP.surface, border: `1px solid ${LP.border}`, borderRadius: 12, padding: 20 }}>
-      <div style={{ fontFamily: LP.mono, color: LP.primary, fontSize: 11, letterSpacing: 1, marginBottom: 16 }}>LOT SIZE CALCULATOR</div>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 14 }}>
-        {[
-          { l: 'BALANCE ($)', v: balance, s: setBalance, ph: '10000' },
-          { l: 'RISK (%)',    v: risk,    s: setRisk,    ph: '1' },
-          { l: 'STOP LOSS (pips)', v: sl, s: setSl, ph: '20' },
-        ].map(f => (
-          <div key={f.l}>
-            <div style={{ fontFamily: LP.mono, color: LP.muted, fontSize: 10, marginBottom: 5 }}>{f.l}</div>
-            <input value={f.v} onChange={e => f.s(e.target.value)} placeholder={f.ph}
-              style={{ width: '100%', background: LP.bg, border: `1px solid ${LP.border}`, color: LP.text, padding: '8px 12px', fontSize: 12, fontFamily: LP.mono, outline: 'none', borderRadius: 5, boxSizing: 'border-box' as const }}
-              onFocus={e => e.target.style.borderColor = LP.primary} onBlur={e => e.target.style.borderColor = LP.border}/>
-          </div>
-        ))}
-        <div>
-          <div style={{ fontFamily: LP.mono, color: LP.muted, fontSize: 10, marginBottom: 5 }}>PAIR</div>
-          <select value={pair} onChange={e => setPair(e.target.value)}
-            style={{ width: '100%', background: LP.bg, border: `1px solid ${LP.border}`, color: LP.text, padding: '8px 12px', fontSize: 12, fontFamily: LP.mono, outline: 'none', borderRadius: 5, cursor: 'pointer' }}>
-            {Object.keys(PAIRS).map(p => <option key={p} value={p}>{p}</option>)}
-          </select>
-        </div>
-      </div>
-      <div style={{ background: LP.bg, border: `1px solid ${LP.border}`, borderRadius: 8, padding: '16px 20px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
-        <div>
-          <div style={{ fontFamily: LP.mono, color: LP.muted, fontSize: 10, marginBottom: 5 }}>LOT SIZE</div>
-          <div style={{ fontSize: 32, fontWeight: 700, color: LP.primary, letterSpacing: -1 }}>{isNaN(lotSize) ? '—' : lotSize.toFixed(2)}</div>
-        </div>
-        <div>
-          <div style={{ fontFamily: LP.mono, color: LP.muted, fontSize: 10, marginBottom: 5 }}>RISK AMOUNT</div>
-          <div style={{ fontSize: 32, fontWeight: 700, color: LP.primary, letterSpacing: -1 }}>${isNaN(riskAmt) ? '—' : riskAmt.toFixed(0)}</div>
-        </div>
-      </div>
-      <div style={{ fontFamily: LP.mono, color: LP.muted, fontSize: 10, marginTop: 10, lineHeight: 1.5 }}>
-        Formula: Lot = (Balance × Risk%) ÷ (SL pips × Pip Value)<br/>
-        Pip value {pair}: ${pipVal}/lot/pip
-      </div>
-
-
-      <div className='mr-bottom-spacer'/>
-
-    </div>
-  );
-}
 
 // ── Halaman utama ──────────────────────────────────────────────────────────
 interface Member { id: string; nama: string; tier: string; is_advance: boolean; discord_username?: string; created_at?: string; funded_status?: string | null; discord_id?: string; tradingview_url?: string; }
@@ -851,10 +797,10 @@ export default function DashboardPage() {
       supabase.from('announcements').select('*').order('created_at', { ascending: false }).limit(5),
       supabase.from('member_progress').select('video_id, status').eq('member_id', m.id),
       supabase.from('brokers').select('*').order('urutan', { ascending: true }),
-      supabase.from('prop_firm_rules').select('*').order('created_at', { ascending: false }),
       supabase.from('live_schedules').select('*').order('urutan', { ascending: true }),
       supabase.from('member_notifications').select('*').eq('member_id', m.id).order('created_at', { ascending: false }).limit(10),
       supabase.from('advance_requests').select('*').eq('member_id', m.id).order('created_at', { ascending: false }).limit(1),
+      supabase.from('prop_firm_rules').select('*').order('created_at', { ascending: false }),
       supabase.from('products').select('*').eq('aktif', true).order('urutan', { ascending: true }),
       supabase.from('orders').select('*, products(nama,harga_asli,harga_diskon)').eq('member_id', m.id).order('created_at', { ascending: false }),
     ]);
@@ -2191,108 +2137,10 @@ export default function DashboardPage() {
             </div>
           )}
 
-          {/* ══ TOOLS ══ */}
+          {/* ══ BROKER ══ */}
           {active === 'tools' && !isIndikatorMember && (
-            <div className='mr-content-pad' style={{ padding: 24, background: LP.bg, minHeight: '100%' }}>
-              {/* Header */}
-              <div style={{ marginBottom: 24 }}>
-                <div style={{ fontFamily: LP.mono, color: LP.primary, fontSize: 10, letterSpacing: 1, marginBottom: 6 }}>BROKER & PROP FIRM</div>
-                <h2 style={{ fontSize: 22, fontWeight: 700, margin: '0 0 4px', color: LP.text }}>Broker & Prop Firm</h2>
-                <p style={{ color: LP.muted, fontSize: 13, margin: 0 }}>Rekomendasi broker terpercaya dan rules prop firm dari mentor.</p>
-              </div>
-
-              <button onClick={() => { setFundedSub('rekomendasi'); setActive('funded'); }}
-                style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', textAlign: 'left' as const, cursor: 'pointer', background: LP.primaryTint, border: `1px solid ${LP.primary}33`, borderRadius: 12, padding: '12px 16px', marginBottom: 20 }}>
-                <Rocket size={18} color={LP.primary} style={{ flexShrink: 0 }} />
-                <span style={{ flex: 1, fontSize: 13.5, color: LP.text }}>Prop firm, rules, dan tips lolos funded sekarang ada di menu <b>Funded</b>.</span>
-                <span style={{ fontFamily: LP.mono, fontSize: 10, color: LP.primary, flexShrink: 0 }}>BUKA ▸</span>
-              </button>
-
-              {/* Lot Size Calculator — full width, compact */}
-              <div style={{ background: LP.primaryTint, border: `1px solid ${LP.primary}33`, borderRadius: 14, padding: '20px 24px', marginBottom: 20 }}>
-                <div style={{ fontFamily: LP.mono, color: LP.primary, fontSize: 10, letterSpacing: 1, marginBottom: 14 }}>LOT SIZE CALCULATOR</div>
-                <LotCalculator/>
-              </div>
-
-              {/* Broker Rekomendasi — card grid */}
-              {(() => {
-                const brokerList = brokers.filter((b: any) => b.jenis !== 'propfirm');
-                const BrokerCard = ({ b }: { b: any }) => (
-                  <div key={b.id} style={{ background: LP.surface, border: `1px solid ${LP.border}`, borderRadius: 12, padding: '18px', display: 'flex', flexDirection: 'column' as const, gap: 8, transition: 'border-color 0.15s' }}
-                    onMouseEnter={e => (e.currentTarget as HTMLElement).style.borderColor = `${LP.primary}55`}
-                    onMouseLeave={e => (e.currentTarget as HTMLElement).style.borderColor = LP.border}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                      {b.logo_url
-                        ? <img src={b.logo_url} alt={b.nama} style={{ width: 40, height: 40, objectFit: 'contain', borderRadius: 10, border: `1px solid ${LP.primary}33`, background: LP.surface, flexShrink: 0 }} />
-                        : <div style={{ width: 40, height: 40, background: LP.primaryTint, borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: 13, color: LP.primary, flexShrink: 0, border: `1px solid ${LP.primary}33` }}>
-                            {b.nama?.[0]?.toUpperCase()}
-                          </div>
-                      }
-                      <div>
-                        <div style={{ fontWeight: 700, fontSize: 14, color: LP.text }}>{b.nama}</div>
-                        {b.diskon && <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontFamily: LP.mono, color: LP.primary, fontSize: 10 }}><Gift size={11}/> {b.diskon}</div>}
-                      </div>
-                    </div>
-                    {b.deskripsi && <div style={{ color: LP.muted, fontSize: 12, lineHeight: 1.55, flex: 1 }}>{b.deskripsi}</div>}
-                    {b.link && (
-                      <a href={b.link} target="_blank" rel="noopener noreferrer"
-                        style={{ display: 'block', textAlign: 'center' as const, fontFamily: LP.mono, fontSize: 11, fontWeight: 700, color: '#fff', background: LP.primary, padding: '8px', borderRadius: 7, textDecoration: 'none', marginTop: 4 }}>
-                        DAFTAR ▸
-                      </a>
-                    )}
-                  </div>
-                );
-                return (
-                  <>
-                    {/* Broker section */}
-                    <div style={{ marginBottom: 20 }}>
-                      <div style={{ fontFamily: LP.mono, color: LP.muted, fontSize: 10, letterSpacing: 1, marginBottom: 12 }}>BROKER REKOMENDASI</div>
-                      {brokerList.length > 0 ? (
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 12 }}>
-                          {brokerList.map((b: any) => <BrokerCard key={b.id} b={b} />)}
-                        </div>
-                      ) : (
-                        <div style={{ color: LP.muted, fontSize: 13, padding: '20px', background: LP.surface, borderRadius: 12, textAlign: 'center' as const }}>
-                          Belum ada rekomendasi broker.
-                        </div>
-                      )}
-                    </div>
-                  </>
-                );
-              })()}
-
-              {/* Prop Firm Rules */}
-              {propRules.length > 0 && (
-                <div>
-                  <div style={{ fontFamily: LP.mono, color: LP.muted, fontSize: 10, letterSpacing: 1, marginBottom: 12 }}>PROP FIRM RULES</div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 12 }}>
-                    {propRules.map((r: any) => (
-                      <div key={r.id} style={{ background: LP.surface, border: `1px solid #a855f733`, borderRadius: 12, padding: '18px', display: 'flex', flexDirection: 'column' as const, gap: 10 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                          <ClipboardList size={20} color="#a855f7"/>
-                          <div style={{ fontWeight: 700, fontSize: 14, color: LP.text }}>{r.judul}</div>
-                        </div>
-                        {r.deskripsi && <div style={{ color: LP.muted, fontSize: 12, lineHeight: 1.55 }}>{r.deskripsi}</div>}
-                        <div style={{ display: 'flex', gap: 8, marginTop: 'auto' as const, flexWrap: 'wrap' as const }}>
-                          {r.link && (
-                            <a href={r.link} target="_blank" rel="noopener noreferrer"
-                              style={{ fontFamily: LP.mono, fontSize: 10, fontWeight: 700, color: '#a855f7', textDecoration: 'none', border: '1px solid #a855f755', padding: '5px 12px', borderRadius: 6, background: '#a855f711' }}>
-                              BUKA LINK ▸
-                            </a>
-                          )}
-                          {r.file_url && (
-                            <a href={r.file_url} target="_blank" rel="noopener noreferrer"
-                              style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontFamily: LP.mono, fontSize: 10, fontWeight: 700, color: LP.primary, textDecoration: 'none', border: `1px solid ${LP.primary}33`, padding: '5px 12px', borderRadius: 6, background: LP.primaryTint }}>
-                              <Download size={11}/> DOWNLOAD
-                            </a>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
+            <BrokerTab brokers={brokers} propRules={propRules} isMobile={isMobile}
+              onBukaFunded={() => { setFundedSub('rekomendasi'); setActive('funded'); }} />
           )}
 
           {/* ══ PENGATURAN ══ */}
