@@ -173,18 +173,20 @@ The dashboard uses the dark "kaca" (glass) look by default for every member (`.m
 
 ### Admin Panel Tabs
 
-`AdminPanel` (`src/pages/admin/AdminPanel.tsx`) uses the same sidebar pattern. Sections and their tab IDs:
+`AdminPanel` (`src/pages/admin/AdminPanel.tsx`) is the shell; the sidebar is `src/components/admin/AdminSidebar.tsx`: "Cari menu" filter (Enter opens the first match), collapsible to icons (localStorage `mr_admin_sidebar_kecil`), and a slide-in drawer below 1024px opened by the ☰ button in the top bar. Sections and their tab IDs (`SIDEBAR_SECTIONS`):
 
-- **User Management**: `member` · `progress` · `jurnal` · `approvals` · `admin`
-- **Competition**: Accessed at `/admin/competition`; renders `AdminCompetitionPage` embedded inside AdminPanel.
-- **Content & Education**: `video` · `rating` · `trading-plan`
-- **Partnership & Monetization**: `broker` · `referral` · `proprules` · `produk` (indicator products catalog, orders, payment methods CRUD, discount codes)
-- **Communication**: `pengumuman` / `broadcast` (both map to `announce` tab)
-- **System**: `galeri` · `log` · `pengaturan`
+- **HARIAN**: `produk` (Pesanan & Produk: catalog, orders, payment methods, discount codes) · `approvals` · `member` · `referral` · `jurnal`
+- **MEMBER**: `progress` · `competition` (renders `AdminCompetitionPage`; also `/admin/competition`) · `pengumuman`
+- **KONTEN**: `video` · `trading-plan` · `rating` · `broker` · `proprules` · `galeri`
+- **SISTEM**: `admin` · `log` · `pengaturan`
+
+The admin uses the same glass "kaca" look as the member dashboard by default (night-sky background, glass main frame; `?kaca=0` turns it off, remembered in localStorage `mr_admin_kaca`). Old tabs in `AdminPage.tsx` hardcode dark backgrounds (`#111`, `#0d0d0d`, …); `.ap-kaca main [style*="background: rgb(...)"]` rules in AdminPanel turn them translucent, so new admin UI should prefer `var(--mr-panel)` / `var(--ap-kartu)` instead of new hardcoded hex.
+
+**Dashboard "Perlu Tindakan"**: counts of pending orders, referral withdrawals (`referral_penarikan.status = 'proses'`), advance, 1-on-1, partnership claims and reviews, each linking straight to its tab/sub-tab via `buka(tab, sub, cari)` (passes `initialSub` to `ApprovalsTab` / `AdminPage` → orders open on PENDING, and `initialSearch` to the member table). The same counts drive the sidebar badges. Logic (task list, case-insensitive tier merge, real 30-day growth) is in `src/lib/adminTugas.ts`, checked by `node scripts/check-admin-tugas.mjs`. Quick member search (name or Discord username — `members` has no email column) opens from the top bar or Ctrl+K (`src/components/admin/CariMember.tsx`). `AdminPage.loadData` starts all queries at once as individually named promises — keep them named, never positional `Promise.all` destructuring (that once swapped variables).
 
 The `ApprovalsTab` component (inside AdminPanel) handles four sub-tabs: `ulasan` (testimonials), `advance` (advance_requests), `klaim` (partnership_claims), `1on1` (oneonone_requests — admin sets schedule datetime or rejection reason).
 
-**Sidebar → tab ID mapping gotcha**: the `admin` sidebar item maps to tab ID `admins` (not `admin`); `pengaturan` maps to `settings`; `pengumuman` and `broadcast` both map to `announce`. The `jurnal` sidebar item in AdminPanel renders `LeaderboardPage` (member rankings), not a journal view — the label "Peringkat Member" in the sidebar reflects this, but the sidebar ID `jurnal` can be misleading.
+**Sidebar → tab ID mapping gotcha**: the `admin` sidebar item maps to tab ID `admins` (not `admin`); `pengaturan` maps to `settings`; `pengumuman` maps to `announce` (the old "Pesan Broadcast" item was the same tab and was removed; a legacy `#broadcast` hash opens `pengumuman`). The `jurnal` sidebar item ("Peringkat & Jurnal") renders `LeaderboardPage` (member rankings with journal corrections), not a journal list — the sidebar ID `jurnal` can be misleading.
 
 ### Real-Time Notifications
 
