@@ -368,8 +368,8 @@ function VideoMateriTab({ videos, loadData, addVideo, uploadFile, deleteVideo, d
 
 
 // ─── MemberTable component ────────────────────────────────────────────────────
-function MemberTable({ members, loadData }: { members: any[]; loadData: () => void }) {
-  const [search, setSearch]         = useState('');
+function MemberTable({ members, loadData, initialSearch }: { members: any[]; loadData: () => void; initialSearch?: string }) {
+  const [search, setSearch]         = useState(initialSearch || '');
   const [filterLevel, setLevel]     = useState<'all'|'basic'|'advance'>('all');
   const [filterTier, setTier]       = useState('all');
   const [showPass, setShowPass]     = useState<string|null>(null);
@@ -1350,7 +1350,7 @@ function SettingsTab({ oldPass, setOldPass, newPass, setNewPass, confirmPass, se
   );
 }
 
-export default function AdminPage({ initialTab, embedded }: { initialTab?: string; embedded?: boolean } = {}) {
+export default function AdminPage({ initialTab, embedded, initialSub, initialSearch }: { initialTab?: string; embedded?: boolean; initialSub?: string; initialSearch?: string } = {}) {
   const [currentAdmin, setCurrentAdmin] = useState<Admin | null>(null);
   const [tab, setTab] = useState<'member' | 'video' | 'materi' | 'advance' | 'admins' | 'settings' | 'announce' | 'broker' | 'ulasan' | 'claim' | 'jadwal' | 'proprules' | 'rating' | 'referral' | 'progress' | 'jurnal' | 'produk'>((initialTab as any) || 'member');
   const [ulasanList, setUlasanList] = useState<any[]>([]);
@@ -1414,7 +1414,7 @@ export default function AdminPage({ initialTab, embedded }: { initialTab?: strin
   const [editBLogoUrl, setEditBLogoUrl] = useState('');
   // Produk states
   const [products, setProducts]               = useState<any[]>([]);
-  const [prodSubTab, setProdSubTab]           = useState<'katalog'|'kode-diskon'|'pesanan'|'preview'>('katalog');
+  const [prodSubTab, setProdSubTab]           = useState<'katalog'|'kode-diskon'|'pesanan'|'preview'>(initialSub === 'pesanan' ? 'pesanan' : 'katalog');
   // ── Landing Preview Config state ─────────────────────────────────────────
   const [lpYtUrl,   setLpYtUrl]   = useState('');
   const [lp1Nama,   setLp1Nama]   = useState('Bulanan');
@@ -1478,7 +1478,7 @@ export default function AdminPage({ initialTab, embedded }: { initialTab?: strin
   const editPPanduanRef = useRef<HTMLInputElement>(null);
   // Orders states
   const [prodOrders, setProdOrders]           = useState<any[]>([]);
-  const [orderFilter, setOrderFilter]         = useState<OrderFilter>('all');
+  const [orderFilter, setOrderFilter]         = useState<OrderFilter>(initialSub === 'pesanan' ? 'pending' as OrderFilter : 'all');
   const [hapusMassalLoading, setHapusMassalLoading] = useState(false);
   const [orderSearch, setOrderSearch]         = useState('');
   const [orderCatatanMap, setOrderCatatanMap] = useState<Record<string,string>>({});
@@ -1600,20 +1600,35 @@ export default function AdminPage({ initialTab, embedded }: { initialTab?: strin
   }, []);
 
   async function loadData() {
-    const { data: m } = await supabase.from('members').select('*').order('created_at', { ascending: false });
-    const { data: v } = await supabase.from('videos').select('*').order('urutan', { ascending: true });
-    const { data: r } = await supabase.from('advance_requests').select('*').order('created_at', { ascending: false });
-    const { data: a } = await supabase.from('admins').select('*').order('created_at', { ascending: true });
-    const { data: fi } = await supabase.from('files').select('*').order('urutan', { ascending: true });
-    const { data: br } = await supabase.from('brokers').select('*').order('urutan', { ascending: true });
-    const { data: prods } = await supabase.from('products').select('*').order('urutan', { ascending: true });
-    const { data: ords }  = await supabase.from('orders').select('*, products(nama)').order('created_at', { ascending: false });
-    const { data: dcodes } = await supabase.from('discount_codes').select('*').order('created_at', { ascending: false });
+    // Semua query dijalankan bersamaan (dulu satu per satu → tab admin lambat terisi).
+    // Tiap query punya nama sendiri, jadi tidak bisa tertukar urutan seperti Promise.all berbasis posisi.
+    const mulai = <T,>(q: PromiseLike<T>) => Promise.resolve(q);
+    const qMembers = mulai(supabase.from('members').select('*').order('created_at', { ascending: false }));
+    const qVideos  = mulai(supabase.from('videos').select('*').order('urutan', { ascending: true }));
+    const qAdvance = mulai(supabase.from('advance_requests').select('*').order('created_at', { ascending: false }));
+    const qAdmins  = mulai(supabase.from('admins').select('*').order('created_at', { ascending: true }));
+    const qFiles   = mulai(supabase.from('files').select('*').order('urutan', { ascending: true }));
+    const qBrokers = mulai(supabase.from('brokers').select('*').order('urutan', { ascending: true }));
+    const qProduk  = mulai(supabase.from('products').select('*').order('urutan', { ascending: true }));
+    const qOrders  = mulai(supabase.from('orders').select('*, products(nama)').order('created_at', { ascending: false }));
+    const qKode    = mulai(supabase.from('discount_codes').select('*').order('created_at', { ascending: false }));
+    const qJadwal  = mulai(supabase.from('live_schedules').select('*').order('urutan', { ascending: true }));
+    const qUlasan  = mulai(supabase.from('testimonials').select('*').order('created_at', { ascending: false }));
+    const qKlaim   = mulai(supabase.from('partnership_claims').select('*').order('created_at', { ascending: false }));
+    const { data: m } = await qMembers;
+    const { data: v } = await qVideos;
+    const { data: r } = await qAdvance;
+    const { data: a } = await qAdmins;
+    const { data: fi } = await qFiles;
+    const { data: br } = await qBrokers;
+    const { data: prods } = await qProduk;
+    const { data: ords }  = await qOrders;
+    const { data: dcodes } = await qKode;
     try {
       const { data: pm } = await supabase.from('payment_methods').select('*').order('urutan', { ascending: true });
       if (pm) setPaymentMethods(pm);
     } catch(_e) {}
-    const { data: js } = await supabase.from('live_schedules').select('*').order('urutan', { ascending: true });
+    const { data: js } = await qJadwal;
     if (js) setLiveSchedules(js);
     // Video ratings
     try {
@@ -1633,8 +1648,8 @@ export default function AdminPage({ initialTab, embedded }: { initialTab?: strin
       const { data: prData } = await supabase.from('prop_firm_rules').select('id,judul,deskripsi,link,file_url,created_at').order('created_at', { ascending: false });
       if (prData) setPropRules(prData);
     } catch(_e) { /* table may not exist */ }
-    const { data: ul } = await supabase.from('testimonials').select('*').order('created_at', { ascending: false });
-    const { data: cl } = await supabase.from('partnership_claims').select('*').order('created_at', { ascending: false });
+    const { data: ul } = await qUlasan;
+    const { data: cl } = await qKlaim;
     if (m) setMembers(m);
     if (v) setVideos(v);
     if (r) setRequests(r);
@@ -2482,7 +2497,7 @@ export default function AdminPage({ initialTab, embedded }: { initialTab?: strin
                 </div>
 
                 {/* Filter + Full Member Table */}
-                <MemberTable members={members} loadData={loadData} />
+                <MemberTable members={members} loadData={loadData} initialSearch={initialSearch} />
                 </>
               );
             })()}

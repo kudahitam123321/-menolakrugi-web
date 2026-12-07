@@ -1,10 +1,13 @@
-﻿import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { tradeAkunUtama } from '../../lib/akunTrading';
 import AdminPage from '../AdminPage';
 import AdminTradingPlan from './AdminTradingPlan';
 import AdminCompetitionPage from './AdminCompetitionPage';
 import { tabDariHash, simpanTabDiUrl } from '../../lib/tabUrl';
+import { gabungTier, daftarPerHari, baruBulanIni, daftarTugas, totalTugas, type Tugas } from '../../lib/adminTugas';
+import CariMember from '../../components/admin/CariMember';
+import AdminSidebar from '../../components/admin/AdminSidebar';
 
 const G = { gold: 'var(--mr-gold)', gold2: 'var(--mr-gold2)', cyan: '#00d4ff', cyanDim: 'rgba(0,212,255,0.13)' };
 const C = { bg: 'var(--mr-bg)', sidebar: 'var(--mr-sidebar)', panel: 'var(--mr-panel)', border: 'var(--mr-border)', border2: 'var(--mr-border2)', dim: 'var(--mr-dim)', text: 'var(--mr-text)', muted: 'var(--mr-muted)', up: 'var(--mr-up)', down: 'var(--mr-down)', mono: '"Geist Mono",monospace', sans: '"Geist",system-ui,sans-serif' };
@@ -17,35 +20,42 @@ function RankImg({ rank, size = 28 }: { rank: number; size?: number }) {
   return <img src={src} alt={`rank-${rank}`} style={{ width: size, height: size, objectFit: 'contain', flexShrink: 0 }} />;
 }
 
+// Tema kaca (default, sama seperti dashboard member). ?kaca=0 mematikan (disimpan), ?kaca=1 menyalakan lagi.
+function bacaKacaAdmin(): boolean {
+  const q = new URLSearchParams(window.location.search).get('kaca');
+  if (q === '1') localStorage.removeItem('mr_admin_kaca');
+  if (q === '0') localStorage.setItem('mr_admin_kaca', '0');
+  return localStorage.getItem('mr_admin_kaca') !== '0';
+}
+const KARTU = 'var(--ap-kartu)';
+const GARIS = 'var(--ap-garis)';
+
 const SIDEBAR_SECTIONS = [
   { h: null, items: [{ id: 'dashboard', label: 'Dashboard', icon: '⊞' }] },
-  { h: 'USER MANAGEMENT', items: [
-    { id: 'member',    label: 'Member',           icon: '👥' },
-    { id: 'progress',  label: 'Progress Belajar', icon: '📊' },
-    { id: 'jurnal',    label: 'Peringkat Member',  icon: '🏆' },
+  { h: 'HARIAN', items: [
+    { id: 'produk',    label: 'Pesanan & Produk', icon: '🛍️' },
     { id: 'approvals', label: 'Persetujuan',      icon: '✅' },
-    { id: 'admin',     label: 'Admin',            icon: '🛡' },
+    { id: 'member',    label: 'Member',           icon: '👥' },
+    { id: 'referral',  label: 'Referral',         icon: '🔗' },
+    { id: 'jurnal',    label: 'Peringkat & Jurnal', icon: '🏆' },
   ]},
-  { h: 'CONTENT & EDUCATION', items: [
+  { h: 'MEMBER', items: [
+    { id: 'progress',    label: 'Progress Belajar', icon: '📊' },
+    { id: 'competition', label: 'Kompetisi',        icon: '🥇' },
+    { id: 'pengumuman',  label: 'Pengumuman',       icon: '📢' },
+  ]},
+  { h: 'KONTEN', items: [
     { id: 'video',        label: 'Video & Materi', icon: '▶' },
-    { id: 'rating',       label: 'Rating Video',   icon: '⭐' },
     { id: 'trading-plan', label: 'Trading Plan',   icon: '📋' },
-    { id: 'competition',  label: 'Kompetisi',      icon: '🏆' },
+    { id: 'rating',       label: 'Rating Video',   icon: '⭐' },
+    { id: 'broker',       label: 'Broker',         icon: '🏦' },
+    { id: 'proprules',    label: 'Prop Firm Rules', icon: '📐' },
+    { id: 'galeri',       label: 'Galeri Landing', icon: '🖼' },
   ]},
-  { h: 'PARTNERSHIP & MONETIZATION', items: [
-    { id: 'broker',    label: 'Broker',         icon: '🏦' },
-    { id: 'produk',    label: 'Produk',         icon: '🛍️' },
-    { id: 'referral',  label: 'Referral',        icon: '🔗' },
-    { id: 'proprules', label: 'Prop Firm Rules', icon: '📋' },
-  ]},
-  { h: 'COMMUNICATION', items: [
-    { id: 'pengumuman', label: 'Pengumuman',      icon: '📢' },
-    { id: 'broadcast',  label: 'Pesan Broadcast', icon: '📡' },
-  ]},
-  { h: 'SYSTEM', items: [
-    { id: 'galeri',     label: 'Galeri Landing', icon: '🖼' },
-    { id: 'log',        label: 'Log Activity',   icon: '📜' },
-    { id: 'pengaturan', label: 'Pengaturan',     icon: '⚙' },
+  { h: 'SISTEM', items: [
+    { id: 'admin',      label: 'Admin',        icon: '🛡' },
+    { id: 'log',        label: 'Log Activity', icon: '📜' },
+    { id: 'pengaturan', label: 'Pengaturan',   icon: '⚙' },
   ]},
 ];
 
@@ -108,6 +118,12 @@ function DonutSmall({ segments, size = 100 }: { segments: any[]; size?: number }
   );
 }
 
+const PALET_TIER = ['#eab308','#3b82f6','#f97316','#22ab94','#a855f7','#ec4899','#06b6d4','#84cc16','#94a3b8'];
+function warnaTier(label: string, i: number) {
+  const k = Object.keys(TIER_COLORS).find(t => t.toLowerCase() === label.toLowerCase())
+    || Object.keys(TIER_COLORS).find(t => t.toLowerCase().includes(label.toLowerCase()));
+  return k ? TIER_COLORS[k] : PALET_TIER[i % PALET_TIER.length];
+}
 const TIER_COLORS: Record<string,string> = {
   'SMC Trial':'#22ab94','SMC Bronze':'#f97316','SMC Silver':'#94a3b8',
   'SMC Gold Mentorship':'#eab308','SMC Platinum 1-on-1':'#a855f7',
@@ -115,8 +131,9 @@ const TIER_COLORS: Record<string,string> = {
 };
 
 // ── APPROVALS TAB (Ulasan + Advance Request + Klaim Partnership) ──────────────
-function ApprovalsTab({ adminName }: { adminName: string }) {
-  const [subtab, setSubtab] = useState<'ulasan'|'advance'|'klaim'|'1on1'>('ulasan');
+type SubPersetujuan = 'ulasan'|'advance'|'klaim'|'1on1';
+function ApprovalsTab({ adminName, initialSub }: { adminName: string; initialSub?: string }) {
+  const [subtab, setSubtab] = useState<SubPersetujuan>((['ulasan','advance','klaim','1on1'] as string[]).includes(initialSub||'') ? initialSub as SubPersetujuan : 'ulasan');
   const [ulasan,    setUlasan]    = useState<any[]>([]);
   const [advance,   setAdvance]   = useState<any[]>([]);
   const [klaim,     setKlaim]     = useState<any[]>([]);
@@ -712,6 +729,7 @@ export default function AdminPanel() {
   const [active, setActive] = useState(() => {
     const dariHash = tabDariHash(window.location.hash, SIDEBAR_SECTIONS.flatMap((s) => s.items.map((i) => i.id)));
     if (dariHash) return dariHash;
+    if (window.location.hash === '#broadcast') return 'pengumuman';
     const p = window.location.pathname;
     if (p === '/admin/trading-plan') return 'trading-plan';
     if (p === '/admin/competition')  return 'competition';
@@ -738,7 +756,44 @@ export default function AdminPanel() {
   const [notifSent, setNotifSent]   = useState(false);
   const [toasts, setToasts] = useState<{id:string;msg:string;type:string;name:string}[]>([]);
 
-  const GROWTH_DATA = [12,18,14,22,19,28,24,35,30,42,38,50,45,55,48,62,58,72,65,80,74,90,85,100,95,110,105,120,115,130];
+  // Kotak "Perlu Tindakan" + sub-tab tujuan saat admin klik dari Dashboard / pencarian member.
+  const [tugas, setTugas] = useState<Tugas[]>([]);
+  const [tugasSiap, setTugasSiap] = useState(false);
+  const [tujuan, setTujuan] = useState<{ sub?: string; cari?: string; n: number }>({ n: 0 });
+  const [growth, setGrowth] = useState<{ tanggal: string; jumlah: number }[]>([]);
+  const [baruBulan, setBaruBulan] = useState(0);
+  const [cariBuka, setCariBuka] = useState(false);
+  const [kaca] = useState(bacaKacaAdmin);
+  const [sidebarKecil, setSidebarKecilState] = useState(() => localStorage.getItem('mr_admin_sidebar_kecil') === '1');
+  const setSidebarKecil = (v: boolean) => { setSidebarKecilState(v); localStorage.setItem('mr_admin_sidebar_kecil', v ? '1' : '0'); };
+  const [laciBuka, setLaciBuka] = useState(false);
+  const logout = () => { localStorage.removeItem('mr_admin'); localStorage.removeItem('mr_member'); window.location.href = '/login'; };
+  function buka(tab: string, sub?: string, cari?: string) {
+    setTujuan(t => ({ sub, cari, n: t.n + 1 }));
+    setActive(tab);
+    document.querySelector('main')?.scrollTo({ top: 0 });
+  }
+  async function loadTugas() {
+    const hitung = (q: PromiseLike<{ count: number | null }>) => Promise.resolve(q).then((r) => r.count || 0);
+    const [pesanan, advance, klaim, ulasan, oneonone, penarikan] = await Promise.all([
+      hitung(supabase.from('orders').select('id',{count:'exact',head:true}).eq('status','pending')),
+      hitung(supabase.from('advance_requests').select('id',{count:'exact',head:true}).eq('status','pending')),
+      hitung(supabase.from('partnership_claims').select('id',{count:'exact',head:true}).eq('status','pending')),
+      hitung(supabase.from('testimonials').select('id',{count:'exact',head:true}).eq('status','pending')),
+      hitung(supabase.from('oneonone_requests').select('id',{count:'exact',head:true}).eq('status','pending')),
+      hitung(supabase.from('referral_penarikan').select('id',{count:'exact',head:true}).eq('status','proses')),
+    ]);
+    setTugas(daftarTugas({ pesanan, advance, klaim, ulasan, oneonone, penarikan }));
+    setTugasSiap(true);
+  }
+  // Ctrl+K / Cmd+K → cari member
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setCariBuka(true); } };
+    window.addEventListener('keydown', h);
+    return () => window.removeEventListener('keydown', h);
+  }, []);
+  // Balik ke Dashboard → angka tugas diperbarui
+  useEffect(() => { if (active === 'dashboard') loadTugas(); }, [active]);
 
   const adminData = (() => { try { return JSON.parse(localStorage.getItem('mr_admin')||'{}'); } catch { return {}; } })();
 
@@ -776,12 +831,17 @@ export default function AdminPanel() {
         addToast('Pesanan baru masuk', 'pesanan', payload.new?.nama_member || 'Member');
         loadNotifications();
       })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'referral_penarikan' }, () => {
+        addToast('Pengajuan penarikan referral', 'penarikan', 'Member');
+        loadTugas();
+      })
       .subscribe();
 
     return () => { supabase.removeChannel(channel); };
   }, []);
 
   async function loadNotifications() {
+    loadTugas();
     const [
       { data: klaimData },
       { data: advanceData },
@@ -857,7 +917,7 @@ export default function AdminPanel() {
       supabase.from('advance_requests').select('*',{count:'exact',head:true}).eq('status','pending'),
       supabase.from('testimonials').select('*',{count:'exact',head:true}).eq('status','pending'),
       supabase.from('members').select('*',{count:'exact',head:true}).eq('is_advance',true),
-      supabase.from('members').select('tier'),
+      supabase.from('members').select('tier,created_at'),
       supabase.from('videos').select('*',{count:'exact',head:true}),
       supabase.from('files').select('*',{count:'exact',head:true}),
       supabase.from('brokers').select('*',{count:'exact',head:true}),
@@ -876,12 +936,14 @@ export default function AdminPanel() {
     const pending = (pendingKlaim||0) + (pendingAdvance||0) + (pendingUlasan||0);
 
     // Tier distribution
-    const tierCount: Record<string,number> = {};
-    (members||[]).forEach((m:any) => { tierCount[m.tier] = (tierCount[m.tier]||0)+1; });
-    const tierDist = Object.entries(tierCount).map(([label,value]) => ({
+    // Tier yang cuma beda huruf besar-kecil ("Gold"/"gold") digabung.
+    const tierDist = gabungTier(members||[]).map(({ label, value }, i) => ({
       label: label.replace('SMC ','').replace(' Mentorship','').replace(' 1-on-1',''),
-      value, color: TIER_COLORS[label]||'#666'
-    })).sort((a,b)=>b.value-a.value);
+      value, color: warnaTier(label, i),
+    }));
+    const tglDaftar = (members||[]).map((m: { created_at: string | null }) => m.created_at);
+    setGrowth(daftarPerHari(tglDaftar));
+    setBaruBulan(baruBulanIni(tglDaftar));
 
     // Completion stats
     const totalVids = videos || 0;
@@ -954,6 +1016,25 @@ export default function AdminPanel() {
   return (
     <>
     <style>{`
+      /* ── TEMA KACA ADMIN ── */
+      .ap-root { --ap-kartu: linear-gradient(145deg,#0b0b14,#080810); --ap-garis: #1a1a2a; }
+      .ap-root.ap-kaca { --ap-kartu: rgba(255,255,255,0.045); --ap-garis: rgba(255,255,255,0.1); }
+      /* Warna gelap yang ditulis langsung di tab lama (AdminPage dll) → kaca tipis supaya latar terlihat lewat bingkai. */
+      .ap-kaca main [style*="background: rgb(10, 10, 10)"],
+      .ap-kaca main [style*="background: rgb(13, 13, 13)"],
+      .ap-kaca main [style*="background: rgb(5, 5, 5)"],
+      .ap-kaca main [style*="background: rgb(8, 8, 8)"] { background: rgba(255,255,255,0.03) !important; }
+      .ap-kaca main [style*="background: rgb(17, 17, 17)"],
+      .ap-kaca main [style*="background: rgb(15, 15, 15)"] { background: rgba(255,255,255,0.05) !important; }
+      .ap-kaca main [style*="background: rgb(26, 26, 26)"],
+      .ap-kaca main [style*="background: rgb(22, 22, 22)"] { background: rgba(255,255,255,0.08) !important; }
+      .ap-kaca main [style*="border: 1px solid rgb(26, 26, 26)"],
+      .ap-kaca main [style*="border: 1px solid rgb(34, 34, 34)"],
+      .ap-kaca main [style*="border: 1px solid rgb(31, 31, 31)"],
+      .ap-kaca main [style*="border: 1px solid rgb(42, 42, 42)"] { border-color: rgba(255,255,255,0.1) !important; }
+      .ap-kaca main select option { background: #0f172a; }
+      .ap-menu-btn { display: none; }
+
       /* ── FUTURISTIC ADMIN THEME ── */
       @keyframes ap-scan {
         0% { transform: translateY(-100%); }
@@ -992,8 +1073,8 @@ export default function AdminPanel() {
         box-shadow: 0 0 24px rgba(234,179,8,0.06) !important;
       }
       .ap-kpi-card {
-        background: linear-gradient(135deg, #0d0d14, #090910) !important;
-        border: 1px solid #1a1a2a !important;
+        background: var(--ap-kartu) !important;
+        border: 1px solid var(--ap-garis) !important;
         border-radius: 12px;
         position: relative;
         overflow: hidden;
@@ -1013,15 +1094,7 @@ export default function AdminPanel() {
         position: relative;
         transition: all 0.15s !important;
       }
-      .ap-sidebar-item:hover { background: #0f0f18 !important; }
-      .ap-sidebar-item.ap-active::after {
-        content: '';
-        position: absolute;
-        right: 0; top: 20%; bottom: 20%;
-        width: 2px;
-        background: #eab308;
-        border-radius: 2px;
-      }
+      .ap-sidebar-item:hover { background: rgba(255,255,255,0.06) !important; }
       .ap-stat-num { animation: ap-number-tick 0.5s ease both; }
       .ap-funded-btn {
         position: relative;
@@ -1034,7 +1107,8 @@ export default function AdminPanel() {
       }
 
       @media(max-width:1023px){
-        .ap-sidebar{display:none!important}
+        .ap-menu-btn{display:flex!important}
+        .ap-main-kaca{margin:8px!important}
         .ap-topbar{padding:0 16px!important}
         .ap-topbar-title{display:none!important}
         .ap-content{padding:16px!important}
@@ -1049,26 +1123,43 @@ export default function AdminPanel() {
         .ap-klaim-row{grid-template-columns:1fr 1fr!important}
       }
       @media(max-width:767px){
+        .ap-cari-label{display:none}
         .ap-grid5{grid-template-columns:1fr 1fr!important}
         .ap-grid6{grid-template-columns:repeat(2,1fr)!important}
         .ap-klaim-row{grid-template-columns:1fr!important}
       }
     `}</style>
-    <div style={{ fontFamily: C.sans, background: 'var(--mr-bg)', minHeight: '100vh', color: C.text, display: 'flex', flexDirection: 'column' }}>
+    <div className={`ap-root${kaca ? ' mr-light-v2 mr-dash-kaca ap-kaca' : ''}`} style={{ fontFamily: C.sans, background: kaca ? '#020617' : 'var(--mr-bg)', height: '100vh', overflow: 'hidden', color: C.text, display: 'flex', flexDirection: 'column', position: 'relative', isolation: 'isolate' }}>
+      {kaca && (
+        <div aria-hidden="true" style={{ position: 'fixed', inset: 0, zIndex: -1, pointerEvents: 'none', background: '#020617' }}>
+          <img src="/latar/langit-malam.jpg" alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', filter: 'brightness(.42) saturate(1.05)' }} />
+          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(2,6,23,0.35), rgba(2,6,23,0.15) 45%, rgba(2,6,23,0.45))' }} />
+        </div>
+      )}
+      {cariBuka && <CariMember onTutup={() => setCariBuka(false)} onPilih={(m) => { setCariBuka(false); buka('member', undefined, m.nama); }} />}
       {/* Top bar */}
-      <div className='ap-topbar ap-topbar-glow' style={{ borderBottom: `1px solid ${C.border}`, padding: '0 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'var(--mr-sidebar)', height: 56, flexShrink: 0, position:'sticky' as const, top:0, zIndex:40 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+      <div className={`ap-topbar${kaca ? '' : ' ap-topbar-glow'}`} style={{ borderBottom: `1px solid ${kaca ? 'rgba(255,255,255,0.1)' : C.border}`, padding: '0 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', ...(kaca ? { background: 'rgba(2,6,23,0.55)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)' } : { background: 'var(--mr-sidebar)' }), height: 56, flexShrink: 0, position:'sticky' as const, top:0, zIndex:40, gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+          <button className='ap-menu-btn' onClick={() => setLaciBuka(true)} aria-label="Buka menu"
+            style={{ alignItems:'center', justifyContent:'center', width:36, height:36, borderRadius:9, border:'1px solid rgba(255,255,255,0.14)', background:'rgba(255,255,255,0.05)', color:'#e2e8f0', cursor:'pointer', fontSize:17, flexShrink:0, position:'relative' }}>
+            ☰
+            {totalTugas(tugas) > 0 && <span style={{ position:'absolute', top:-3, right:-3, width:10, height:10, borderRadius:'50%', background:C.down }} />}
+          </button>
           <div style={{ width: 36, height: 36 }}><img src='/logo.png' alt='MR' style={{ width: '100%', height: '100%', objectFit: 'contain' }}/></div>
-          <span style={{ fontWeight: 800, fontSize: 14 }}>MENOLAK RUGI</span>
-          <span style={{ fontFamily: C.mono, color: G.gold, fontSize: 11, border: '1px solid var(--mr-tint-gold-b)', padding: '2px 8px', borderRadius: 4 }}>ADMIN PANEL</span>
+          <span className='ap-topbar-title' style={{ fontWeight: 800, fontSize: 14 }}>MENOLAK RUGI</span>
+          <span className='ap-topbar-title' style={{ fontFamily: C.mono, color: G.gold, fontSize: 11, border: '1px solid var(--mr-tint-gold-b)', padding: '2px 8px', borderRadius: 4 }}>ADMIN PANEL</span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-          <button onClick={() => { const h = document.documentElement; const n = h.getAttribute('data-theme') === 'light' ? 'dark' : 'light'; h.setAttribute('data-theme', n); localStorage.setItem('mr_theme', n); }}
+          <button onClick={() => setCariBuka(true)} title="Cari member (Ctrl+K)" className='ap-cari-btn'
+            style={{ display:'flex', alignItems:'center', gap:8, background:'var(--mr-panel)', border:`1px solid ${C.border2}`, borderRadius:8, height:32, padding:'0 12px', cursor:'pointer', color:C.dim, fontSize:12, fontFamily:C.mono }}>
+            🔍 <span className='ap-cari-label'>Cari member…</span> <span className='ap-cari-label' style={{ opacity:0.6, fontSize:10, border:`1px solid ${C.border2}`, borderRadius:4, padding:'1px 5px' }}>Ctrl K</span>
+          </button>
+          {!kaca && <button onClick={() => { const h = document.documentElement; const n = h.getAttribute('data-theme') === 'light' ? 'dark' : 'light'; h.setAttribute('data-theme', n); localStorage.setItem('mr_theme', n); }}
             title="Toggle tema" style={{ background: 'none', border: `1px solid ${C.border2}`, borderRadius: 7, width: 32, height: 32, cursor: 'pointer', color: C.dim, fontSize: 15, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
             <span className="mr-theme-icon-dark">🌙</span>
             <span className="mr-theme-icon-light">☀️</span>
-          </button>
-          <button onClick={() => window.location.href = '/'} style={{ fontFamily: C.mono, fontSize: 11, color: C.dim, background: 'none', border: `1px solid ${C.border2}`, padding: '5px 12px', cursor: 'pointer', borderRadius: 5 }}>↗ Kembali ke Website</button>
+          </button>}
+          <button className='ap-topbar-title' onClick={() => window.location.href = '/'} style={{ fontFamily: C.mono, fontSize: 11, color: C.dim, background: 'none', border: `1px solid ${C.border2}`, padding: '5px 12px', cursor: 'pointer', borderRadius: 5 }}>↗ Kembali ke Website</button>
           <div style={{ position: 'relative' }}>
             <button onClick={() => { setShowNotif(v => !v); if (!showNotif) loadNotifications(); }}
               style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4, position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -1101,7 +1192,7 @@ export default function AdminPanel() {
                       const TYPE_ICON:  Record<string,string> = { klaim:'🤝', advance:'⬆', ulasan:'✍', '1on1':'🎯', pesanan:'🛍️' };
                       const col = TYPE_COLOR[n.type] || C.muted;
                       return (
-                        <div key={n.id} onClick={() => { setActive(n.tab); setShowNotif(false); }}
+                        <div key={n.id} onClick={() => { buka(n.tab, n.subtab || (n.type === 'pesanan' ? 'pesanan' : undefined)); setShowNotif(false); }}
                           style={{ display: 'flex', gap: 12, padding: '12px 16px', borderBottom: `1px solid ${C.border}`, cursor: 'pointer', transition: 'background 0.15s' }}
                           onMouseEnter={e => (e.currentTarget.style.background = 'var(--mr-panel)')}
                           onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}>
@@ -1136,7 +1227,7 @@ export default function AdminPanel() {
             </div>
             <span style={{ fontSize: 13, fontWeight: 600 }}>{adminData.username||'Admin'}</span>
           </div>
-          <button onClick={() => { localStorage.removeItem('mr_admin'); localStorage.removeItem('mr_member'); window.location.href = '/login'; }}
+          <button onClick={logout}
             style={{ fontFamily: C.mono, fontSize: 11, color: C.dim, background: 'none', border: 'none', cursor: 'pointer' }}>Logout</button>
         </div>
       </div>
@@ -1166,46 +1257,18 @@ export default function AdminPanel() {
         </div>
       )}
 
-      <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
+      <div style={{ display: 'flex', flex: 1, overflow: 'hidden', minHeight: 0 }}>
         {/* Sidebar */}
-        <aside className='ap-sidebar' style={{ width: 220, background: 'var(--mr-sidebar)', borderRight: `1px solid ${C.border}`, flexShrink: 0, overflowY: 'auto' }}>
-          {SIDEBAR_SECTIONS.map((section, si) => (
-            <div key={si} style={{ padding: section.h ? '16px 0 0' : '8px 0 0' }}>
-              {section.h && <div style={{ fontFamily: C.mono, color: '#666677', fontSize: 8, letterSpacing: 2, padding: '0 16px 2px', marginBottom: 4, borderBottom: '1px solid #111118', textTransform: 'uppercase' as const }}>// {section.h}</div>}
-              {section.items.map(item => {
-                const isA = active === item.id;
-                return (
-                  <button key={item.id} onClick={() => setActive(item.id)}
-                    className={`ap-sidebar-item${isA ? ' ap-active' : ''}`} style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '9px 16px', border: 'none', borderLeft: isA ? `2px solid ${G.gold}` : '2px solid transparent', background: isA ? 'linear-gradient(90deg,#1a150022,transparent)' : 'transparent', color: isA ? G.gold : '#9999bb', cursor: 'pointer', fontSize: 12, fontFamily: isA ? C.mono : 'inherit', textAlign: 'left' as const, letterSpacing: isA ? 0.3 : 0 }}>
-                    <span>{item.icon}</span>
-                    <span style={{ flex: 1 }}>{item.label}</span>
-                    {item.id === 'approvals' && notifications.filter(n => n.type !== 'pesanan').length > 0 && (
-                      <span style={{ fontFamily: C.mono, fontSize: 9, fontWeight: 800, background: C.down, color: '#fff', borderRadius: 10, minWidth: 18, height: 18, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 4px' }}>
-                        {(() => { const n = notifications.filter(n => n.type !== 'pesanan').length; return n > 9 ? '9+' : n; })()}
-                      </span>
-                    )}
-                    {item.id === 'produk' && notifications.filter(n => n.type === 'pesanan').length > 0 && (
-                      <span style={{ fontFamily: C.mono, fontSize: 9, fontWeight: 800, background: C.down, color: '#fff', borderRadius: 10, minWidth: 18, height: 18, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 4px' }}>
-                        {(() => { const n = notifications.filter(n => n.type === 'pesanan').length; return n > 9 ? '9+' : n; })()}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          ))}
-          <div style={{ padding: '16px' }}>
-            <button onClick={() => { localStorage.removeItem('mr_admin'); localStorage.removeItem('mr_member'); window.location.href = '/login'; }}
-              style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '8px 0', background: 'none', border: 'none', color: '#aaaacc', cursor: 'pointer', fontSize: 13 }}>
-              <span>⏻</span> Logout
-            </button>
-          </div>
-        </aside>
+        <AdminSidebar grup={SIDEBAR_SECTIONS} active={active} badge={(id) => totalTugas(tugas.filter(t => t.tab === id))}
+          onPilih={(id) => buka(id)} onLogout={logout} kaca={kaca}
+          kecil={sidebarKecil} setKecil={setSidebarKecil} laciBuka={laciBuka} setLaciBuka={setLaciBuka} />
 
         {/* Main */}
-        <main style={{ flex: 1, overflowY: 'auto', background: 'radial-gradient(ellipse at 20% 0%, #0a0a1400 0%, transparent 60%), radial-gradient(ellipse at 80% 100%, #0a1a0a08 0%, transparent 50%)' }}>
+        <main className={kaca ? 'ap-main-kaca' : undefined} style={{ flex: 1, minWidth: 0, overflowY: 'auto', ...(kaca
+          ? { margin: 10, borderRadius: 16, background: 'rgba(2,6,23,0.58)', border: '1px solid rgba(255,255,255,0.1)', backdropFilter: 'blur(14px) saturate(140%)', WebkitBackdropFilter: 'blur(14px) saturate(140%)' }
+          : { background: 'radial-gradient(ellipse at 20% 0%, #0a0a1400 0%, transparent 60%), radial-gradient(ellipse at 80% 100%, #0a1a0a08 0%, transparent 50%)' }) }}>
           {active === 'approvals' ? (
-            <ApprovalsTab adminName={adminData.username||'admin'} />
+            <ApprovalsTab key={tujuan.n} adminName={adminData.username||'admin'} initialSub={tujuan.sub} />
           ) : active === 'galeri' ? (
             <GalleryAdminTab adminName={adminData.username||'admin'} />
           ) : active === 'log' ? (
@@ -1215,7 +1278,7 @@ export default function AdminPanel() {
           ) : active === 'competition' ? (
             <AdminCompetitionPage adminName={adminData.username||'admin'} />
           ) : active !== 'dashboard' ? (
-            <AdminPage key={getTabId(active)} embedded={true} initialTab={getTabId(active)} />
+            <AdminPage key={getTabId(active) + tujuan.n} embedded={true} initialTab={getTabId(active)} initialSub={tujuan.sub} initialSearch={tujuan.cari} />
           ) : (
             <div style={{ padding: '28px', display: 'flex', flexDirection: 'column', gap: 16 }}>
 
@@ -1227,23 +1290,54 @@ export default function AdminPanel() {
                   <p style={{ color:'#9999bb', fontSize:12, margin:0, fontFamily:C.mono }}>Selamat datang, <span style={{color:G.gold}}>{adminData.username||'Admin'}</span></p>
                 </div>
                 <div style={{ display:'flex', gap:8, alignItems:'center' }}>
-                  <div style={{ fontFamily:C.mono, fontSize:10, color:'#9999bb', background:'var(--mr-panel)', border:'1px solid #16162a', padding:'8px 14px', borderRadius:8 }}>
+                  <div style={{ fontFamily:C.mono, fontSize:10, color:'#9999bb', background:'var(--mr-panel)', border:`1px solid ${GARIS}`, padding:'8px 14px', borderRadius:8 }}>
                     📅 {new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})}
                   </div>
                   <button onClick={loadDashboard} style={{ fontFamily:C.mono, fontSize:10, color:G.gold, background:'var(--mr-tint-dark)', border:'1px solid #2a2000', padding:'8px 14px', cursor:'pointer', borderRadius:8, transition:'all 0.2s' }}>↻ Refresh</button>
                 </div>
               </div>
 
+              {/* Perlu Tindakan */}
+              <div style={{ background:KARTU, border:`1px solid ${tugas.length ? '#f59e0b55' : GARIS}`, borderRadius:14, padding:'18px 20px' }}>
+                <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom: tugas.length ? 12 : 0, gap:12, flexWrap:'wrap' as const }}>
+                  <div>
+                    <div style={{ fontFamily:C.mono, color:G.gold, fontSize:9, letterSpacing:2 }}>// PERLU TINDAKAN</div>
+                    <div style={{ fontSize:15, fontWeight:700, marginTop:4 }}>
+                      {!tugasSiap ? 'Memuat…' : tugas.length ? `${totalTugas(tugas)} hal menunggu kamu` : 'Semua beres ✓ Tidak ada yang menunggu.'}
+                    </div>
+                  </div>
+                  <button onClick={() => setCariBuka(true)} style={{ fontFamily:C.mono, fontSize:11, color:'#9999bb', background:'var(--mr-panel)', border:`1px solid ${GARIS}`, padding:'8px 14px', borderRadius:8, cursor:'pointer' }}>
+                    🔍 Cari member <span style={{ opacity:0.6 }}>· Ctrl+K</span>
+                  </button>
+                </div>
+                {tugas.length > 0 && (
+                  <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill,minmax(250px,1fr))', gap:10 }}>
+                    {tugas.map(t => (
+                      <button key={t.id} onClick={() => buka(t.tab, t.sub)}
+                        style={{ display:'flex', alignItems:'center', gap:12, textAlign:'left' as const, background:`${t.warna}12`, border:`1px solid ${t.warna}40`, borderRadius:10, padding:'12px 14px', cursor:'pointer', color:C.text }}>
+                        <span style={{ fontSize:20 }}>{t.ikon}</span>
+                        <span style={{ flex:1, minWidth:0 }}>
+                          <span style={{ display:'block', fontWeight:700, fontSize:13 }}>{t.label}</span>
+                          <span style={{ display:'block', fontSize:11, color:'#9999bb', marginTop:2 }}>{t.ket}</span>
+                        </span>
+                        <span style={{ fontFamily:C.mono, fontWeight:800, fontSize:20, color:t.warna }}>{t.jumlah}</span>
+                        <span style={{ color:t.warna }}>›</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               {/* KPI Strip */}
               <div className='ap-grid5' style={{ display:'grid', gridTemplateColumns:'repeat(5,1fr)', gap:10 }}>
                 {([
-                  { l:'TOTAL MEMBER',   v:dash.total,      sub:'+18 bulan ini',    c:'#00d4ff', icon:'⬡', bg:'#00d4ff' },
+                  { l:'TOTAL MEMBER',   v:dash.total,      sub:`+${baruBulan} bulan ini`, onClick:()=>buka('member'),    c:'#00d4ff', icon:'⬡', bg:'#00d4ff' },
                   { l:'ACTIVE MEMBER',  v:dash.active,     sub:`${Math.round(dash.active/Math.max(dash.total,1)*100)}% dari total`, c:C.up,     icon:'◈', bg:C.up },
-                  { l:'PENDING CLAIM',  v:dash.pending,    sub:'Advance+Klaim+Ulasan', c:G.gold, icon:'◎', bg:G.gold, onClick:()=>setActive('approvals') },
+                  { l:'PERLU TINDAKAN', v:totalTugas(tugas), sub:'Lihat daftar di bawah', c:G.gold, icon:'◎', bg:G.gold },
                   { l:'ADVANCE MEMBER', v:dash.advance,    sub:`${Math.round(dash.advance/Math.max(dash.total,1)*100)}% dari total`, c:'#a855f7', icon:'⬆', bg:'#a855f7' },
                   { l:'NON ACTIVE',     v:dash.neverLogin, sub:'Belum pernah login', c:C.down,  icon:'◇', bg:C.down },
                 ] as any[]).map((s,i)=>(
-                  <div key={i} onClick={s.onClick} style={{ background:`linear-gradient(145deg,#0b0b14,#080810)`, border:`1px solid #1a1a2a`, borderRadius:14, padding:'20px 16px', position:'relative', overflow:'hidden', cursor:s.onClick?'pointer':'default', transition:'transform 0.2s,box-shadow 0.2s' }}
+                  <div key={i} onClick={s.onClick} style={{ background:KARTU, border:`1px solid ${GARIS}`, borderRadius:14, padding:'20px 16px', position:'relative', overflow:'hidden', cursor:s.onClick?'pointer':'default', transition:'transform 0.2s,box-shadow 0.2s' }}
                     onMouseEnter={e=>{ (e.currentTarget as HTMLElement).style.transform='translateY(-3px)'; (e.currentTarget as HTMLElement).style.boxShadow=`0 12px 32px ${s.bg}18`; }}
                     onMouseLeave={e=>{ (e.currentTarget as HTMLElement).style.transform='translateY(0)'; (e.currentTarget as HTMLElement).style.boxShadow='none'; }}>
                     {/* glow orb */}
@@ -1291,11 +1385,11 @@ export default function AdminPanel() {
               <div className='ap-grid3col' style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:12 }}>
 
                 {/* Distribusi Membership */}
-                <div style={{ background:'linear-gradient(145deg,#0b0b14,#080810)', border:'1px solid #1a1a2a', borderRadius:14, padding:'20px', position:'relative', overflow:'hidden' }}>
+                <div style={{ background:KARTU, border:`1px solid ${GARIS}`, borderRadius:14, padding:'20px', position:'relative', overflow:'hidden' }}>
                   <div style={{ position:'absolute', top:0, left:0, right:0, height:2, background:'linear-gradient(90deg,transparent,#eab30844,transparent)' }}/>
                   <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16 }}>
                     <div style={{ fontFamily:C.mono, color:G.gold, fontSize:9, letterSpacing:2 }}>// DISTRIBUSI TIER</div>
-                    <button onClick={()=>setActive('member')} style={{ fontFamily:C.mono, fontSize:9, color:'#9999bb', background:'var(--mr-panel)', border:'1px solid #1a1a2a', padding:'3px 9px', cursor:'pointer', borderRadius:4 }}>DETAIL ›</button>
+                    <button onClick={()=>setActive('member')} style={{ fontFamily:C.mono, fontSize:9, color:'#9999bb', background:'var(--mr-panel)', border:`1px solid ${GARIS}`, padding:'3px 9px', cursor:'pointer', borderRadius:4 }}>DETAIL ›</button>
                   </div>
                   <div style={{ display:'flex', gap:14, alignItems:'flex-start' }}>
                     <DonutSmall segments={dash.tierDist} size={90}/>
@@ -1320,11 +1414,11 @@ export default function AdminPanel() {
                 </div>
 
                 {/* Penyelesaian Materi */}
-                <div style={{ background:'linear-gradient(145deg,#0b0b14,#080810)', border:'1px solid #1a1a2a', borderRadius:14, padding:'20px', position:'relative', overflow:'hidden' }}>
+                <div style={{ background:KARTU, border:`1px solid ${GARIS}`, borderRadius:14, padding:'20px', position:'relative', overflow:'hidden' }}>
                   <div style={{ position:'absolute', top:0, left:0, right:0, height:2, background:'linear-gradient(90deg,transparent,#00e5a044,transparent)' }}/>
                   <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16 }}>
                     <div style={{ fontFamily:C.mono, color:C.up, fontSize:9, letterSpacing:2 }}>// PENYELESAIAN MATERI</div>
-                    <button onClick={()=>setActive('progress')} style={{ fontFamily:C.mono, fontSize:9, color:'#9999bb', background:'var(--mr-panel)', border:'1px solid #1a1a2a', padding:'3px 9px', cursor:'pointer', borderRadius:4 }}>DETAIL ›</button>
+                    <button onClick={()=>setActive('progress')} style={{ fontFamily:C.mono, fontSize:9, color:'#9999bb', background:'var(--mr-panel)', border:`1px solid ${GARIS}`, padding:'3px 9px', cursor:'pointer', borderRadius:4 }}>DETAIL ›</button>
                   </div>
                   <div style={{ display:'flex', alignItems:'center', gap:14, marginBottom:16, padding:'12px', background:'var(--mr-bg)', borderRadius:10, border:'1px solid #111120' }}>
                     <div style={{ position:'relative', width:60, height:60, flexShrink:0 }}>
@@ -1363,7 +1457,7 @@ export default function AdminPanel() {
                 </div>
 
                 {/* Ringkasan Sistem */}
-                <div style={{ background:'linear-gradient(145deg,#0b0b14,#080810)', border:'1px solid #1a1a2a', borderRadius:14, padding:'20px', position:'relative', overflow:'hidden' }}>
+                <div style={{ background:KARTU, border:`1px solid ${GARIS}`, borderRadius:14, padding:'20px', position:'relative', overflow:'hidden' }}>
                   <div style={{ position:'absolute', top:0, left:0, right:0, height:2, background:'linear-gradient(90deg,transparent,#a855f744,transparent)' }}/>
                   <div style={{ fontFamily:C.mono, color:'#a855f7', fontSize:9, letterSpacing:2, marginBottom:16 }}>// RINGKASAN SISTEM</div>
                   <div className='ap-grid2col' style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8 }}>
@@ -1386,7 +1480,7 @@ export default function AdminPanel() {
               </div>
 
               {/* Funded Stats */}
-              <div style={{ background:'linear-gradient(145deg,#0b0b14,#080810)', border:'1px solid #1a1a2a', borderRadius:14, padding:'20px', position:'relative', overflow:'hidden' }}>
+              <div style={{ background:KARTU, border:`1px solid ${GARIS}`, borderRadius:14, padding:'20px', position:'relative', overflow:'hidden' }}>
                 <div style={{ position:'absolute', top:0, left:0, right:0, height:2, background:'linear-gradient(90deg,transparent,#eab30866,transparent)' }}/>
                 <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16 }}>
                   <div style={{ fontFamily:C.mono, color:G.gold, fontSize:9, letterSpacing:2 }}>// STATUS TRADING MEMBER</div>
@@ -1464,11 +1558,11 @@ export default function AdminPanel() {
                 const COLS = ['#eab308','#94a3b8','#cd7f32']; // indexed by rankIdx: 0=gold,1=silver,2=bronze
                 const HEIGHTS = [100, 75, 55]; // indexed by rankIdx: rank1 tallest
                 return (
-                <div style={{ background:'linear-gradient(145deg,#0b0b14,#080810)', border:'1px solid #1a1a2a', borderRadius:14, padding:'20px', position:'relative', overflow:'hidden' }}>
+                <div style={{ background:KARTU, border:`1px solid ${GARIS}`, borderRadius:14, padding:'20px', position:'relative', overflow:'hidden' }}>
                   <div style={{ position:'absolute', top:0, left:0, right:0, height:2, background:'linear-gradient(90deg,transparent,#eab30844,transparent)' }}/>
                   <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16 }}>
                     <div style={{ fontFamily:C.mono, color:G.gold, fontSize:9, letterSpacing:2 }}>// LEADERBOARD JURNAL</div>
-                    <button onClick={()=>setActive('jurnal')} style={{ fontFamily:C.mono, fontSize:9, color:'#9999bb', background:'var(--mr-panel)', border:'1px solid #1a1a2a', padding:'3px 9px', cursor:'pointer', borderRadius:4 }}>LIHAT SEMUA ›</button>
+                    <button onClick={()=>setActive('jurnal')} style={{ fontFamily:C.mono, fontSize:9, color:'#9999bb', background:'var(--mr-panel)', border:`1px solid ${GARIS}`, padding:'3px 9px', cursor:'pointer', borderRadius:4 }}>LIHAT SEMUA ›</button>
                   </div>
                   <div style={{ display:'flex', alignItems:'flex-end', justifyContent:'center', gap:0, paddingBottom:0 }}>
                     {ORDER.map(rankIdx => {
@@ -1498,11 +1592,11 @@ export default function AdminPanel() {
 
               {/* Row 3 — Klaim + Aktivitas */}
               <div className='ap-grid15' style={{ display:'grid', gridTemplateColumns:'1.5fr 1fr', gap:12 }}>
-                <div style={{ background:'linear-gradient(145deg,#0b0b14,#080810)', border:'1px solid #1a1a2a', borderRadius:14, padding:'20px', position:'relative', overflow:'hidden' }}>
+                <div style={{ background:KARTU, border:`1px solid ${GARIS}`, borderRadius:14, padding:'20px', position:'relative', overflow:'hidden' }}>
                   <div style={{ position:'absolute', top:0, left:0, right:0, height:2, background:'linear-gradient(90deg,transparent,#3b82f644,transparent)' }}/>
                   <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16 }}>
                     <div style={{ fontFamily:C.mono, color:'#3b82f6', fontSize:9, letterSpacing:2 }}>// KLAIM PARTNERSHIP TERBARU</div>
-                    <button onClick={()=>setActive('klaim')} style={{ fontFamily:C.mono, fontSize:9, color:'#9999bb', background:'var(--mr-panel)', border:'1px solid #1a1a2a', padding:'3px 9px', cursor:'pointer', borderRadius:4 }}>LIHAT SEMUA ›</button>
+                    <button onClick={()=>setActive('klaim')} style={{ fontFamily:C.mono, fontSize:9, color:'#9999bb', background:'var(--mr-panel)', border:`1px solid ${GARIS}`, padding:'3px 9px', cursor:'pointer', borderRadius:4 }}>LIHAT SEMUA ›</button>
                   </div>
                   <div style={{ fontFamily:C.mono, display:'grid', gridTemplateColumns:'20px 1fr 60px 80px 70px', gap:'4px 8px', fontSize:9, color:'#666677', paddingBottom:8, borderBottom:'1px solid #111120', marginBottom:6 }}>
                     {['#','NAMA','BROKER','TANGGAL','STATUS'].map(h=><span key={h}>{h}</span>)}
@@ -1521,7 +1615,7 @@ export default function AdminPanel() {
                   ))}
                 </div>
 
-                <div style={{ background:'linear-gradient(145deg,#0b0b14,#080810)', border:'1px solid #1a1a2a', borderRadius:14, padding:'20px', position:'relative', overflow:'hidden' }}>
+                <div style={{ background:KARTU, border:`1px solid ${GARIS}`, borderRadius:14, padding:'20px', position:'relative', overflow:'hidden' }}>
                   <div style={{ position:'absolute', top:0, left:0, right:0, height:2, background:'linear-gradient(90deg,transparent,#f59e0b44,transparent)' }}/>
                   <div style={{ fontFamily:C.mono, color:'#f59e0b', fontSize:9, letterSpacing:2, marginBottom:16 }}>// AKTIVITAS TERBARU</div>
                   <div style={{ display:'flex', flexDirection:'column' as const, gap:6 }}>
@@ -1541,11 +1635,11 @@ export default function AdminPanel() {
 
               {/* Row 4 — Top Members + Growth Chart */}
               <div className='ap-grid16' style={{ display:'grid', gridTemplateColumns:'1fr 1.6fr', gap:12 }}>
-                <div style={{ background:'linear-gradient(145deg,#0b0b14,#080810)', border:'1px solid #1a1a2a', borderRadius:14, padding:'20px', position:'relative', overflow:'hidden' }}>
+                <div style={{ background:KARTU, border:`1px solid ${GARIS}`, borderRadius:14, padding:'20px', position:'relative', overflow:'hidden' }}>
                   <div style={{ position:'absolute', top:0, left:0, right:0, height:2, background:'linear-gradient(90deg,transparent,#ec489944,transparent)' }}/>
                   <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16 }}>
                     <div style={{ fontFamily:C.mono, color:'#ec4899', fontSize:9, letterSpacing:2 }}>// MEMBER PALING AKTIF</div>
-                    <button onClick={()=>setActive('member')} style={{ fontFamily:C.mono, fontSize:9, color:'#9999bb', background:'var(--mr-panel)', border:'1px solid #1a1a2a', padding:'3px 9px', cursor:'pointer', borderRadius:4 }}>LIHAT ›</button>
+                    <button onClick={()=>setActive('member')} style={{ fontFamily:C.mono, fontSize:9, color:'#9999bb', background:'var(--mr-panel)', border:`1px solid ${GARIS}`, padding:'3px 9px', cursor:'pointer', borderRadius:4 }}>LIHAT ›</button>
                   </div>
                   {topMembers.slice(0,5).map((m:any,i:number)=>{
                     const COLORS=['#eab308','#00e5a0','#a855f7','#3b82f6','#ec4899'];
@@ -1570,16 +1664,27 @@ export default function AdminPanel() {
                   {topMembers.length===0 && <div style={{fontFamily:C.mono,color:'#7777aa',fontSize:11,padding:'12px 0'}}>Tidak ada data.</div>}
                 </div>
 
-                <div style={{ background:'linear-gradient(145deg,#0b0b14,#080810)', border:'1px solid #1a1a2a', borderRadius:14, padding:'20px', position:'relative', overflow:'hidden' }}>
+                <div style={{ background:KARTU, border:`1px solid ${GARIS}`, borderRadius:14, padding:'20px', position:'relative', overflow:'hidden' }}>
                   <div style={{ position:'absolute', top:0, left:0, right:0, height:2, background:'linear-gradient(90deg,transparent,#eab30866,transparent)' }}/>
                   <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16 }}>
                     <div style={{ fontFamily:C.mono, color:G.gold, fontSize:9, letterSpacing:2 }}>// GRAFIK PERTUMBUHAN MEMBER</div>
-                    <div style={{ fontFamily:C.mono, fontSize:9, color:'#9999bb', background:'var(--mr-panel)', border:'1px solid #1a1a2a', padding:'3px 9px', borderRadius:4 }}>30 HARI TERAKHIR</div>
+                    <div style={{ fontFamily:C.mono, fontSize:9, color:'#9999bb', background:'var(--mr-panel)', border:`1px solid ${GARIS}`, padding:'3px 9px', borderRadius:4 }}>30 HARI TERAKHIR</div>
                   </div>
-                  <MiniChart data={GROWTH_DATA} color={G.gold} height={130}/>
-                  <div style={{ display:'flex', justifyContent:'space-between', fontFamily:C.mono, fontSize:9, color:'#666677', marginTop:8 }}>
-                    <span>28 Apr</span><span>6 Mei</span><span>14 Mei</span><span>22 Mei</span><span>26 Mei</span>
-                  </div>
+                  {growth.length > 1 && (() => {
+                    // Kumulatif: total member yang daftar dalam 30 hari, naik per hari.
+                    let jalan = 0; const kum = growth.map(g => (jalan += g.jumlah));
+                    const fmt = (t: string) => new Date(t + 'T00:00:00').toLocaleDateString('id-ID', { day:'numeric', month:'short' });
+                    const titik = [0, 7, 14, 21, growth.length - 1];
+                    return (<>
+                      <div style={{ fontFamily:C.mono, fontSize:11, color:'#9999bb', marginBottom:8 }}>
+                        <span style={{ color:G.gold, fontWeight:800, fontSize:20 }}>+{jalan}</span> member baru dalam 30 hari
+                      </div>
+                      <MiniChart data={kum} color={G.gold} height={110}/>
+                      <div style={{ display:'flex', justifyContent:'space-between', fontFamily:C.mono, fontSize:9, color:'#666677', marginTop:8 }}>
+                        {titik.map(i => <span key={i}>{fmt(growth[i].tanggal)}</span>)}
+                      </div>
+                    </>);
+                  })()}
                 </div>
               </div>
 
