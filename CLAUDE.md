@@ -14,6 +14,10 @@ npm run typecheck    # TypeScript check (tsc --noEmit -p tsconfig.app.json)
 
 There is no test suite. Validate changes by running the dev server. Playwright is installed as a dev dependency but has no written tests.
 
+## Feature Documentation
+
+Non-trivial features are documented in `docs/superpowers/` as paired files before implementation: `specs/<date>-<feature>-design.md` (design spec) and `plans/<date>-<feature>.md` (implementation plan). When picking up work on an existing feature, check for a matching pair here first — it usually explains the "why" behind schema/UI decisions better than the code alone.
+
 ## Deployment
 
 The app is deployed on **Cloudflare Pages**. Pushing to `main` triggers an automatic deploy. There is no manual deploy step.
@@ -42,6 +46,9 @@ No routing library. `App.tsx` inspects `window.location.pathname` in a `getPage(
 /bayar                 → BayarPage (visitor payment page from landing page CTA)
 /bayar/akun            → BayarAkunPage (post-submit account credentials, ?order=<uuid>)
 /backtest-indikator    → public/backtest-indikator.html (static file, NOT a React page — see "Backtest Page")
+/pricing-indikator     → PricingIndikatorPage (indicator product pricing, moved out of LandingPage's old ProductPreview)
+/pricing-kelas         → PricingKelasPage (class/course pricing)
+/panduan               → PanduanPage (public help center; content in src/lib/panduan.ts, topic anchors like #klaim-v5)
 /trading-plan          → DashboardPage (member, opens trading-plan tab)
 /member                → DashboardPage (requires session)
 /member/kurikulum      → CurriculumPage
@@ -85,9 +92,11 @@ Key tables: `members`, `pricing_tiers`, `videos`, `journals`, `watch_history`, `
 
 `products` has columns `panduan_url` and `panduan_name` (nullable) — admin can attach a downloadable guide file per product (`.pdf`, `.docx`, `.pptx`, etc.). Files stored in the `materi` bucket with `panduan_produk_*` prefix. Member's `produk` tab shows a "Download Panduan" button when the column is set. Migration: `supabase-products-panduan-migration.sql`.
 
-`members` has columns `last_seen` (ISO timestamp, updated on login and every 2 min while dashboard is open — used for "Online Sekarang" / "Terakhir Login" in admin) and `funded_status` (prop firm status string: `'DA'` | `'P1'` | `'P2'` | `'Master'` | `'MPAID'`; always written to DB first, Discord bot update is optional/async with 8 s timeout).
+`members` has columns `last_seen` (ISO timestamp, updated on login and every 2 min while dashboard is open — used for "Online Sekarang" / "Terakhir Login" in admin), `funded_status` (prop firm status string: `'DA'` | `'P1'` | `'P2'` | `'Master'` | `'MPAID'`; always written to DB first, Discord bot update is optional/async with 8 s timeout), and `tradingview_url` (per-member TradingView chart link, set in `AdminPage.tsx`, shown in `DashboardPage.tsx`).
 
-`orders` has extra columns `plan_type`, `kode_diskon`, `diskon_applied` (added in `supabase-orders-rls-fix.sql`).
+`orders` has extra columns `plan_type`, `kode_diskon`, `diskon_applied` (added in `supabase-orders-rls-fix.sql`), plus `activated_at` (set by `AdminPage.tsx` when admin flips an order to `'aktif'`; used to compute monthly/yearly product due dates — see `supabase-orders-activated-at-migration.sql`) and `no_hp` (buyer WhatsApp number from the `/bayar` form, see `supabase-orders-no-hp-migration.sql`).
+
+**Indicator tier naming gotcha**: indicator product buyers were originally tagged with `tier: 'SMC Trial'` on their `members` row, which collided with the real class "Trial" tier. `supabase-indikator-tier-migration.sql` documents the one-time manual migration (run 2026-07-07) that moved them to indicator-specific tier values based on their order's `plan_type`.
 
 **Visitor payment / auto account creation**: `BayarPage.tsx` (`/bayar`) submits the form by first inserting a new row into `members` directly (`tier: 'SMC Trial'`, a random 8-char generated `password`, `is_active: false`), then inserting the linked `orders` row (`member_id` set to the new member), then redirecting to `/bayar/akun?order=<orderId>`. `BayarAkunPage.tsx` looks up the order and its member to display the login credentials (name + generated password) and a "confirm via WhatsApp" button. The account stays unusable until an admin flips `is_active` to `true` after verifying payment — `LoginPage.tsx` blocks login while `is_active === false`. `payment_methods` rows have a `jenis` column (`'bank'` | `'qris'`); QRIS methods render a `qris_image_url` image instead of `nomor_rekening`/`nama_rekening`.
 
@@ -148,9 +157,17 @@ Four primary membership tiers: **Trial**, **Bronze**, **Gold**, **Platinum**. A 
 
 `DashboardPage` (`src/pages/member/DashboardPage.tsx`) is a sidebar-driven SPA-within-a-SPA. The sidebar IDs determine which tab renders; the active tab is mirrored in the URL hash (`/member#jurnal`, same for `/admin/panel#<id>`) so a reload stays on it — `src/lib/tabUrl.ts`, checked by `node scripts/check-tab-url.mjs`:
 
-`dashboard` · `kelas` · `materi` · `news` (Chart) · `jurnal` · `trading-plan` · `komunitas` · `tools` (Broker) · `produk` (Produk Indikator) · `funded` · `1on1` (1-on-1 Mentoring) · `peringkat` · `competition` · `sertifikat` · `ulasan` · `referral` · `pengaturan` · `bantuan` · `logout`
+`dashboard` · `kelas` · `materi` · `news` (Chart) · `jurnal` · `trading-plan` · `komunitas` · `tools` (Broker) · `produk` (Produk Indikator) · `funded` (Funded hub) · `1on1` (1-on-1 Mentoring) · `peringkat` · `competition` · `sertifikat` · `ulasan` · `referral` · `pengaturan` · `bantuan` · `logout`
+
+The `funded` tab ("Funded", formerly "Status Trading") is a hub with sub-tabs in the hash — `#funded` (Panduan: dashboard copy of `public/tips-lolos-funded.html` — 8 aturan, risk calculator, 12 Tamparan, Kesimpulan, daily checklist sharing localStorage key `mr_ceklis_<YYYY-MM-DD>` with the public page), `#funded/rules` (9 prop firm comparison from `src/lib/propfirmRules.ts` with a rating badge per firm, logos in `public/propfirm-logo/`, "Baca lengkap" → `/panduan-propfirm#<anchor>`), `#funded/rekomendasi` (mentor picks = `brokers` rows with `jenis = 'propfirm'`, plus the 9-firm rating ranking `PERINGKAT`/`REPUTASI`), `#funded/status` (funded status + Discord; the `'Ap'` DB value is shown as "AP" but must stay `'Ap'` for the bot). Indicator buyers can open it; only Status Saya is locked for them. Components in `src/components/funded/`; logic in `src/lib/funded.ts`; checked by `node scripts/check-funded.mjs` (also checks the rules data against the guide's anchors and `REPUTASI` against the guide's "Ringkasan rating" table). When `public/panduan-propfirm.html` changes, update `src/lib/propfirmRules.ts` too; when `public/tips-lolos-funded.html` changes, update `src/components/funded/FundedPanduan.tsx` by hand (no automated check). Use translucent `rgba()` tints, not light hex backgrounds, in these components — the dashboard defaults to the dark "kaca" theme. Spec: `docs/superpowers/specs/2026-12-02-menu-funded-dashboard-design.md`.
 
 The `1on1` tab lets Gold/Platinum members request a 1-on-1 mentoring session (form: Discord nickname + topic). Trial/Bronze see a locked upgrade prompt. Backed by the `oneonone_requests` table. Admin approves with a scheduled datetime or rejects with a reason in the `ApprovalsTab`.
+
+`kelas` ("Kelas Saya") renders `src/components/kelas/JalurBelajar.tsx`: the curriculum as a vertical roadmap (Intro → Basic → Tips Basic → Advanced → Tips Advanced) with progress from `member_progress`, plus a collapsible "Panduan Urutan Belajar" (`PanduanUrutan`, collapsed state in localStorage `mr_panduan_kelas_tutup`) whose buttons jump to the Jurnal tab / advance request via `onBukaTab`. The Intro step is hidden when no intro videos exist.
+
+`tools` ("Broker") renders `src/components/broker/BrokerTab.tsx` (broker cards with mentor note, 3-step "Cara Buka Akun", shortcut to `#funded/rekomendasi`, prop firm rules). The old lot-size calculator was removed on purpose — don't re-add it.
+
+The dashboard uses the dark "kaca" (glass) look by default for every member (`.mr-dash-kaca` in `src/index.css`; `?kaca=0` turns it off and is remembered in localStorage `mr_dash_kaca`).
 
 `JurnalPage` and `LeaderboardPage` are rendered as tabs inside `DashboardPage`, not as standalone routes.
 
@@ -248,6 +265,14 @@ Data lives in `backtest_config` (single row id=1): `data` jsonb = `{ trades, set
 
 Admin corrects a member's journal in Admin → Peringkat Member → DETAIL (`JurnalAdminTab` in `AdminPage.tsx`): per trade via `trading_journals.admin_note`/`admin_note_at`, and an overall evaluation in `journal_reviews` (one row per member: `catatan`, `oleh`, `updated_at`; `supabase-journal-reviews-migration.sql`, which also adds `journal_reviews` + `trading_journals` to realtime). Members see the "📋 Evaluasi dari Mentor" card, a "trade yang dikoreksi" filter and BARU labels in `JurnalPage`; `DashboardPage` shows a toast on new corrections (realtime) and a count badge on the "Jurnal Trading" menu. "Last seen" lives in `localStorage` `mr_koreksi_seen_<memberId>` (set when the Jurnal tab opens) — logic in `src/lib/koreksiJurnal.ts`, checked by `node scripts/check-koreksi-jurnal.mjs`. Spec: `docs/superpowers/specs/2026-11-26-evaluasi-jurnal-notifikasi-design.md`.
 
+### Multi-Account Trading Journal
+
+Members can keep several trading accounts (`trading_accounts`: `nama`, `jenis` `'pribadi'|'propfirm'|'demo'`, `equity_awal`, `utama` — max one per member) and `trading_journals.account_id` links trades to them (`supabase-trading-accounts-migration.sql`). `JurnalPage` shows an account picker ("Semua akun" + each account, ★ = utama) above the KPIs; accounts are managed in its Pengaturan sub-tab ("Kelola akun"). A member with no account gets "Akun 1" (utama) created on first open. **Peringkat, Kompetisi and Top jurnal only count the main account**: wrap the trade query with `tradeAkunUtama()` from `src/lib/akunTrading.ts` (trades with `account_id` NULL count as main). `journal_settings.equity_awal` is always kept equal to the main account's equity so ranking code can keep reading it. Stats/charts come from `src/lib/jurnalStats.ts` + `src/components/jurnal/GrafikJurnal.tsx`. Checks: `node scripts/check-akun-trading.mjs`, `node scripts/check-jurnal-stats.mjs`. Spec: `docs/superpowers/specs/2026-12-06-jurnal-multi-akun-design.md`.
+
+### Referral Commission & Withdrawals
+
+A referrer earns **10% of the first payment** of each member they invite (class or indicator), as cash balance. `?ref=CODE` on any page is saved for 30 days (`simpanRefDariUrl` in `src/App.tsx`, localStorage `mr_ref`) and used by `/signup` and `/bayar`, which set `members.referred_by` and insert a `referrals` row. Orders store `total_bayar` (the amount actually paid). When admin sets an order to `aktif`, `AdminPage.updateOrderStatus` calls `buatKomisiUntukOrder()` (`src/lib/referralKomisi.ts`), which inserts `referral_komisi` (`member_id` unique → first payment only; prompts for the amount if `total_bayar` is empty). Balance = commissions − withdrawals in `proses`/`selesai` (`ditolak` returns the money). Member UI: `src/components/referral/ReferralTab.tsx` (balance, link, bank/e-wallet data in `members.tarik_*`, "Tarik" → inserts `referral_penarikan` status `proses` and opens a prefilled WhatsApp to admin; minimum Rp100.000). Admin UI: `src/components/admin/ReferralAdmin.tsx` (SUDAH TRANSFER → `selesai`, TOLAK → `ditolak` with reason). Indicator buyers can use the referral tab too. Logic in `src/lib/referral.ts`, checked by `node scripts/check-referral.mjs`. Migration: `supabase-referral-komisi-migration.sql` (also backfilled `referral_code` for all members). Spec: `docs/superpowers/specs/2026-12-07-referral-komisi-penarikan-design.md`.
+
 ### Key Files
 
 | File | Purpose |
@@ -282,9 +307,19 @@ Admin corrects a member's journal in Admin → Peringkat Member → DETAIL (`Jur
 | `public/backtest-indikator.html` | Public backtest dashboard (built from `D:/backtest/BACKTEST FIX.html`) |
 | `supabase-announcements-migration.sql` | Schema for `announcements` table (admin broadcast messages) |
 | `supabase-discord-queue-migration.sql` | Schema for `discord_messages` queue table (bot message delivery fallback) |
+| `supabase-indikator-tier-migration.sql` | One-time (already run) migration moving indicator buyers off the colliding `'SMC Trial'` tier value — documentation only |
+| `supabase-orders-activated-at-migration.sql` | Adds `activated_at` column to `orders` — drives monthly/yearly product due-date calculation |
+| `supabase-orders-no-hp-migration.sql` | Adds `no_hp` column to `orders` — buyer WhatsApp number from the `/bayar` form |
+| `supabase-payment-methods-qris-migration.sql` | Adds `jenis` (`'bank'`\|`'qris'`) column to `payment_methods` |
+| `supabase-tradingview-url-migration.sql` | Adds `tradingview_url` column to `members` |
+| `supabase-trading-accounts-migration.sql` | `trading_accounts` table + `trading_journals.account_id` (multi-account journal) |
+| `supabase-referral-komisi-migration.sql` | `referral_komisi`, `referral_penarikan`, `orders.total_bayar`, `members.tarik_*`, referral_code backfill |
+| `src/lib/propfirmRules.ts` | Prop firm rules + `REPUTASI` ratings for the Funded hub (keep in sync with `public/panduan-propfirm.html`) |
 | `functions/api/mrbot/[[path]].js` | Cloudflare Pages Function proxy — routes `/api/mrbot/*` to the Discord bot (Railway), bypassing CORS/mixed-content |
 | `src/pages/BayarPage.tsx` | Visitor payment page reached from landing page CTA; creates the member row and order |
 | `src/pages/BayarAkunPage.tsx` | Post-submit page (`/bayar/akun`) showing generated login credentials |
+| `src/pages/PricingIndikatorPage.tsx` | Indicator product pricing page (`/pricing-indikator`) |
+| `src/pages/PricingKelasPage.tsx` | Class/course pricing page (`/pricing-kelas`) |
 | `src/pages/CompetitionPage.tsx` | Member-facing competition + live leaderboard |
 | `src/pages/admin/AdminCompetitionPage.tsx` | Admin competition create/edit UI |
 | `src/hooks/useMyCompetitionStats.ts` | Per-member competition stats hook |
