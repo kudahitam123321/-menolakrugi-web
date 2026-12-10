@@ -5,6 +5,7 @@ import { Upload, Download, Trash2 } from 'lucide-react';
 import { bacaSeen, isKoreksiBaru, hitungKoreksiBaru, type JournalReview } from '../../lib/koreksiJurnal';
 import { seriEquity, maxDrawdown, expectancy, kelompokkan, hariDari, arahDari, NAMA_HARI } from '../../lib/jurnalStats';
 import KelolaAkun from '../../components/jurnal/KelolaAkun';
+import RiwayatEvaluasi from '../../components/jurnal/RiwayatEvaluasi';
 import { akunUtama, tradeAkun, equityAwalAkun, SEMUA_AKUN, type AkunTrading } from '../../lib/akunTrading';
 import { Panel, KartuKpi, GaugeWinRate, GrafikEquity, GrafikDrawdown, BatangProfit, BarisKelompok, Kosong } from '../../components/jurnal/GrafikJurnal';
 
@@ -615,6 +616,7 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
                 )}
               </div>
               <div style={{ fontSize: 13, color: C.text, lineHeight: 1.7, whiteSpace: 'pre-wrap' }}>{review.catatan}</div>
+              <RiwayatEvaluasi memberId={memberId} muat={review.updated_at ? Date.parse(review.updated_at) : 0} />
             </>
           )}
           {jmlKoreksi > 0 && (

@@ -19,6 +19,7 @@ import { bacaSeen, tandaiDilihat, hitungKoreksiBaru } from '../../lib/koreksiJur
 import { tabDariHash, subTabDariHash, simpanTabDiUrl } from '../../lib/tabUrl';
 import FundedHub, { SUB_FUNDED, type SubFunded } from '../../components/funded/FundedHub';
 import { RiwayatDataCard, TabelPerbandingan, versiDari } from '../../components/IndikatorPerbandingan';
+import TombolBayarOtomatis from '../../components/bayar/TombolBayarOtomatis';
 import { diskonEfektif, eventBerjalan, labelPromo, temaEvent, memberKelasBerbayar, paketDariProduk, terbaruDari } from '../../lib/indikatorV5';
 import {
   Search, LayoutGrid, PlayCircle, BookOpen, LineChart, NotebookPen, ClipboardList,
@@ -2859,6 +2860,12 @@ export default function DashboardPage() {
                       )}
                       <div style={{ fontFamily: LP.mono, fontSize: 9, color: LP.muted, marginTop: 4 }}>Order ID: {pendingOrder.id}</div>
                     </div>
+
+                    <TombolBayarOtomatis orderId={pendingOrder.id} pesanLunas="Pembayaran berhasil — produk kamu sudah aktif."
+                      onLunas={() => {
+                        setMyOrders(prev => prev.map(o => o.id === pendingOrder.id ? { ...o, status: 'aktif' } : o));
+                        addMemberToast('Pembayaran berhasil, produk aktif!', 'success');
+                      }} />
 
                     {/* Metode pembayaran */}
                     <div style={{ marginBottom: 16 }}>

@@ -7,7 +7,10 @@ import BacktestUploadSection from '../components/admin/BacktestUploadSection';
 import EventPromoSection from '../components/admin/EventPromoSection';
 import { bacaKodeUpgrade } from '../lib/upgradeKelas';
 import ReferralAdmin from '../components/admin/ReferralAdmin';
-import { buatKomisiUntukOrder } from '../lib/referralKomisi';
+import { tanyaNominalAdmin } from '../lib/referralKomisi';
+import { aktifkanOrder } from '../lib/aktivasiOrder';
+import { simpanEvaluasi } from '../lib/riwayatEvaluasi';
+import RiwayatEvaluasi from '../components/jurnal/RiwayatEvaluasi';
 
 const ALL_TIERS = ['SMC Trial','SMC Bronze','SMC Silver','SMC Gold Mentorship','SMC Platinum 1-on-1','Indikator Bulanan','Indikator Tahunan','Indikator Lifetime'];
 const RANK_IMGS: Record<string, string> = {
@@ -637,6 +640,8 @@ function JurnalAdminTab({ members }: { members: any[] }) {
   const [review, setReview]                 = useState<{catatan:string;oleh?:string|null;updated_at?:string|null}|null>(null);
   const [reviewText, setReviewText]         = useState('');
   const [reviewEdit, setReviewEdit]         = useState(false);
+  const [reviewMode, setReviewMode]         = useState<'baru'|'edit'>('baru');
+  const [riwayatMuat, setRiwayatMuat]       = useState(0);
   const [reviewSaving, setReviewSaving]     = useState(false);
   const [reviewErr, setReviewErr]           = useState('');
   const [manageMemberId, setManageMemberId] = useState('');
@@ -718,11 +723,10 @@ function JurnalAdminTab({ members }: { members: any[] }) {
   async function saveReview() {
     if (!selectedMember) return;
     setReviewSaving(true); setReviewErr('');
-    const row = { member_id: selectedMember, catatan: reviewText.trim(), oleh: 'Admin', updated_at: new Date().toISOString() };
-    const { error } = await supabase.from('journal_reviews').upsert(row);
+    const { review: row, error } = await simpanEvaluasi(supabase, { memberId: selectedMember, catatan: reviewText, mode: reviewMode, lama: review, oleh: 'Admin' });
     setReviewSaving(false);
-    if (error) { setReviewErr('Gagal menyimpan: ' + error.message + ' (sudah jalankan supabase-journal-reviews-migration.sql?)'); return; }
-    setReview(row); setReviewEdit(false);
+    if (error || !row) { setReviewErr(error || 'Gagal menyimpan.'); return; }
+    setReview(row); setReviewEdit(false); setRiwayatMuat(n => n + 1);
   }
 
   async function saveNote(entryId: string) {
@@ -1193,6 +1197,11 @@ function JurnalAdminTab({ members }: { members: any[] }) {
             </div>
             {reviewEdit ? (
               <div style={{display:'flex',flexDirection:'column',gap:8}}>
+                <div style={{fontFamily:C.mono,fontSize:10,color:C.muted}}>
+                  {reviewMode==='baru'
+                    ? (review?.catatan ? '➕ Evaluasi baru — evaluasi sebelumnya otomatis masuk ke "Evaluasi sebelumnya" dan tetap bisa dibaca member.' : '➕ Evaluasi pertama untuk member ini.')
+                    : '✏ Memperbaiki evaluasi terbaru (salah ketik dll.) — tidak menambah riwayat.'}
+                </div>
                 <textarea value={reviewText} onChange={ev=>setReviewText(ev.target.value)} rows={8}
                   placeholder="Evaluasi keseluruhan: pola kesalahan, model setup yang berhasil, aturan ke depan..."
                   style={{width:'100%',background:'#050f08',border:'1px solid #16a34a44',color:C.text,padding:'8px 10px',fontSize:12,lineHeight:1.6,fontFamily:'"Geist",system-ui,sans-serif',resize:'vertical',outline:'none',borderRadius:6,boxSizing:'border-box' as const}}/>
@@ -1213,12 +1222,21 @@ function JurnalAdminTab({ members }: { members: any[] }) {
                 {review?.catatan
                   ? <div style={{fontSize:12,color:C.text,lineHeight:1.6,whiteSpace:'pre-wrap' as const,marginBottom:10}}>{review.catatan}</div>
                   : <div style={{fontSize:11,color:C.muted,marginBottom:10}}>Belum ada evaluasi keseluruhan untuk member ini.</div>}
-                <button onClick={()=>{setReviewText(review?.catatan||'');setReviewEdit(true);}}
-                  style={{background:'transparent',border:'1px solid #16a34a44',color:'#16a34a',fontFamily:C.mono,fontSize:10,padding:'4px 12px',borderRadius:4,cursor:'pointer'}}>
-                  {review?.catatan?'✏ EDIT EVALUASI':'+ TULIS EVALUASI'}
-                </button>
+                <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>
+                  <button onClick={()=>{setReviewText('');setReviewMode('baru');setReviewEdit(true);}}
+                    style={{background:'#052e16',border:'1px solid #16a34a',color:'#16a34a',fontFamily:C.mono,fontSize:10,padding:'4px 12px',borderRadius:4,cursor:'pointer'}}>
+                    {review?.catatan?'+ EVALUASI BARU':'+ TULIS EVALUASI'}
+                  </button>
+                  {review?.catatan && (
+                    <button onClick={()=>{setReviewText(review?.catatan||'');setReviewMode('edit');setReviewEdit(true);}}
+                      style={{background:'transparent',border:'1px solid #16a34a44',color:'#16a34a',fontFamily:C.mono,fontSize:10,padding:'4px 12px',borderRadius:4,cursor:'pointer'}}>
+                      ✏ PERBAIKI EVALUASI INI
+                    </button>
+                  )}
+                </div>
               </div>
             )}
+            {selectedMember && <RiwayatEvaluasi memberId={selectedMember} muat={riwayatMuat}/>}
           </div>
 
           <div style={{fontFamily:C.mono,color:G,fontSize:10,letterSpacing:1,marginBottom:10}}>// RIWAYAT TRADE ({entriesTampil.length})</div>
@@ -1869,39 +1887,28 @@ export default function AdminPage({ initialTab, embedded, initialSub, initialSea
   }
 
   async function updateOrderStatus(orderId: string, newStatus: string) {
-    const payload: { status: string; catatan: string | null; activated_at?: string } = {
-      status: newStatus,
-      catatan: orderCatatanMap[orderId] ?? null,
-    };
-    if (newStatus === 'aktif') payload.activated_at = new Date().toISOString();
-    const { error } = await supabase.from('orders').update(payload).eq('id', orderId);
-    if (error) notify('Error: ' + error.message, 'err');
-    else {
-      notify('Status pesanan diperbarui!');
-      const order = prodOrders.find(o => o.id === orderId);
-      // Referral: pembayaran pertama member yang diundang → komisi 10% ke saldo pengundang.
-      if (newStatus === 'aktif' && order) {
-        const pesanKomisi = await buatKomisiUntukOrder(order);
-        if (pesanKomisi) notify(pesanKomisi, pesanKomisi.startsWith('Komisi referral Rp') ? 'ok' : 'err');
-      }
-      // Order upgrade kelas (dari /checkout): aktif → tier member ikut naik ke kelas tujuan.
-      if (newStatus === 'aktif' && order?.member_id && bacaKodeUpgrade(order.kode_diskon)) {
-        const { data: kelas } = await supabase.from('pricing_tiers').select('name').eq('id', order.tier_member).maybeSingle();
-        const tierBaru = kelas?.name || order.tier_member;
-        const { error: errTier } = await supabase.from('members').update({ tier: tierBaru, is_active: true }).eq('id', order.member_id);
-        if (errTier) notify('Order aktif, tapi gagal menaikkan tier: ' + errTier.message, 'err');
-        else notify(`Tier ${order.nama_member} dinaikkan ke ${tierBaru}`);
-      }
-      if (order?.plan_type && order?.member_id) {
-        try {
+    const catatan = orderCatatanMap[orderId] ?? null;
+    if (newStatus === 'aktif') {
+      // Langkah aktivasi sama persis dengan webhook Midtrans (src/lib/aktivasiOrder.ts):
+      // order aktif, akun member aktif, tier naik (upgrade), komisi referral, sinkron role Discord indikator.
+      const h = await aktifkanOrder(supabase, orderId, {
+        via: 'manual', paksa: true, tambahan: { catatan }, mintaNominal: tanyaNominalAdmin,
+        syncIndikator: async (memberId) => {
           await fetch('/api/mrbot/sync-indicator', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ member_id: order.member_id }),
+            body: JSON.stringify({ member_id: memberId }),
           });
-        } catch {}
-      }
+        },
+      });
+      if (!h.menang) { notify(h.pesan[0]?.teks || 'Pesanan tidak ditemukan.', 'err'); return; }
+      notify('Pesanan aktif, akun member diaktifkan!');
+      h.pesan.forEach(p => notify(p.teks, p.ok ? 'ok' : 'err'));
       loadData();
+      return;
     }
+    const { error } = await supabase.from('orders').update({ status: newStatus, catatan }).eq('id', orderId);
+    if (error) notify('Error: ' + error.message, 'err');
+    else { notify('Status pesanan diperbarui!'); loadData(); }
   }
 
   // Hapus semua order yang sedang tampil (filter status + pencarian nama).
@@ -3547,6 +3554,8 @@ export default function AdminPage({ initialTab, embedded, initialSub, initialSea
                         <div style={{flex:1,minWidth:180}}>
                           <div style={{display:'flex',gap:8,alignItems:'center',marginBottom:4,flexWrap:'wrap' as const}}>
                             <span style={{fontFamily:'monospace',fontSize:9,color:sc,border:`1px solid ${sc}44`,padding:'2px 8px',fontWeight:700}}>{o.status.toUpperCase()}</span>
+                            {(o as any).dibayar_via==='midtrans' && <span title='Dibayar & diaktifkan otomatis lewat Midtrans' style={{fontFamily:'monospace',fontSize:9,color:'#22c55e',border:'1px solid #22c55e44',padding:'2px 8px',fontWeight:700}}>⚡ VIA MIDTRANS</span>}
+                            {(o as any).midtrans_status==='cek-manual' && <span title='Pembayaran Midtrans masuk tapi nominal/status perlu dicek — lihat catatan' style={{fontFamily:'monospace',fontSize:9,color:'#f59e0b',border:'1px solid #f59e0b66',padding:'2px 8px',fontWeight:700}}>⚠ MIDTRANS: CEK MANUAL</span>}
                             <span style={{fontWeight:700,fontSize:13}}>{o.nama_member}</span>
                             <span style={{fontFamily:'monospace',fontSize:10,color:'#555'}}>· {o.tier_member}</span>
                             {bacaKodeUpgrade(o.kode_diskon) && <span style={{fontFamily:'monospace',fontSize:10,color:'#3b82f6',fontWeight:700}}>· UPGRADE dari {bacaKodeUpgrade(o.kode_diskon)!.dari ?? '-'}</span>}

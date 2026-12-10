@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import LatarCahaya from '../components/LatarCahaya';
 import { WA_NUMBER } from '../constants';
+import TombolBayarOtomatis from '../components/bayar/TombolBayarOtomatis';
 
 const C = {
   bg:      'var(--mr-bg)',
@@ -163,6 +164,8 @@ export default function BayarAkunPage() {
           <div>Plan: <span style={{ color: C.text }}>{order.plan_type}</span></div>
           <div>Email: <span style={{ color: C.text }}>{order.email_member}</span></div>
         </div>
+
+        <TombolBayarOtomatis orderId={order.id} pesanLunas="Pembayaran berhasil — akun kamu sudah aktif. Silakan login dengan username & password di atas." />
 
         <button onClick={konfirmasiWA}
           style={{ width: '100%', fontFamily: '"Geist Mono",monospace', padding: '15px 0', background: G.gold, color: '#fff', border: 'none', cursor: 'pointer', fontWeight: 700, fontSize: 12, letterSpacing: 0.8, borderRadius: 8, marginBottom: 14 }}>

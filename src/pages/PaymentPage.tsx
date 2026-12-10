@@ -9,6 +9,7 @@ import { usePricingEvent } from '../hooks';
 import { supabase } from '../lib/supabase';
 import LatarCahaya from '../components/LatarCahaya';
 import { bacaKodeUpgrade, hargaUpgrade } from '../lib/upgradeKelas';
+import TombolBayarOtomatis from '../components/bayar/TombolBayarOtomatis';
 
 interface OrderRow {
   id: string;
@@ -51,6 +52,7 @@ export default function PaymentPage() {
   const [kodeDiskonData, setKodeDiskonData] = useState<any | null>(null);
   const [kodeErr, setKodeErr]               = useState('');
   const [kodeLoading, setKodeLoading]       = useState(false);
+  const kodeTersimpan = React.useRef<string | null>(null);
 
   useEffect(() => {
     async function load() {
@@ -101,10 +103,10 @@ export default function PaymentPage() {
     setKodeDiskonData(data);
   }
 
-  async function konfirmasiWA() {
-    if (!order) return;
-
-    if (kodeDiskonData) {
+  // Simpan kode kupon ke order (dipakai konfirmasi WA dan bayar otomatis). false = kode sudah tidak berlaku.
+  async function simpanKodeDiskon(): Promise<boolean> {
+    if (!order) return false;
+    if (kodeDiskonData && kodeTersimpan.current !== kodeDiskonData.id) {
       const { data: freshKode } = await supabase.from('discount_codes')
         .select('*').eq('id', kodeDiskonData.id).eq('aktif', true).single();
       const stillValid = !!freshKode
@@ -113,15 +115,20 @@ export default function PaymentPage() {
       if (!stillValid) {
         setKodeErr('Kode diskon sudah tidak berlaku lagi. Hapus kode dan coba lagi.');
         setKodeDiskonData(null);
-        return;
+        return false;
       }
       await supabase.from('orders').update({ kode_diskon: freshKode.kode, diskon_applied: diskonAktifPct }).eq('id', order.id);
       await supabase.from('discount_codes')
         .update({ terpakai: freshKode.terpakai + 1 })
         .eq('id', freshKode.id)
         .eq('terpakai', freshKode.terpakai);
+      kodeTersimpan.current = freshKode.id; // kuota kode dihitung sekali per halaman
     }
+    return true;
+  }
 
+  async function konfirmasiWA() {
+    if (!order || !(await simpanKodeDiskon())) return;
     if (selected) {
       const metodeInfo = selected.jenis === 'qris'
         ? `QRIS (${selected.nama_bank})`
@@ -180,6 +187,14 @@ export default function PaymentPage() {
           <p style={{ color: MR.dim, fontSize: 14, lineHeight: 1.55, marginBottom: 28, maxWidth: 480 }}>
             Pilih salah satu metode di bawah, transfer sesuai nominal, lalu konfirmasi via WhatsApp dengan bukti transfer.
           </p>
+
+          <TombolBayarOtomatis orderId={order.id}
+            pesanLunas={upgrade ? 'Pembayaran berhasil — kelas kamu sudah dinaikkan. Silakan buka dashboard.' : 'Pembayaran berhasil — akun kamu sudah aktif. Silakan login.'}
+            sebelumBayar={async () => {
+              if (!(await simpanKodeDiskon())) return false;
+              await supabase.from('orders').update({ total_bayar: hargaFinal }).eq('id', order.id);
+              return true;
+            }} />
 
           {paymentMethods.length === 0 && (
             <div style={{ color: MR.dim, fontSize: 13, padding: '16px 0' }}>Belum ada metode pembayaran aktif.</div>
