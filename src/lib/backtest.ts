@@ -20,9 +20,10 @@ export function tradesDariTabel(table: unknown[][]): BtTrade[] {
   const head = (table[0] || []).map((h) => String(h ?? '').trim());
   const find = (re: RegExp, not?: RegExp) => head.findIndex((h) => re.test(h) && !(not && not.test(h)));
   const col = {
-    trade: find(/^trade/i), type: find(/^type$/i), time: find(/date/i), price: find(/^price/i),
-    qty: find(/^(size \(qty\)|contracts|quantity|size)/i), pnl: find(/^(net )?p&?n?l|^profit/i, /%|cumulative/i),
-    bars: find(/bars/i),
+    // Header Inggris + Indonesia (TradingView bahasa Indonesia: "Jumlah trade", "Tipe", "Tanggal dan waktu", ...)
+    trade: find(/^(trade|jumlah trade)/i), type: find(/^(type|tipe)$/i), time: find(/date|tanggal/i), price: find(/^(price|harga)/i),
+    qty: find(/^(size \(qty\)|contracts|quantity|size|ukuran \(qty\))/i), pnl: find(/^(net )?p&?n?l|^profit/i, /%|cumulative|kumulatif/i),
+    bars: find(/bars|^durasi/i),
   };
   if (col.trade < 0 || col.type < 0 || col.time < 0 || col.pnl < 0) throw new Error('missing columns');
   const toTime = (v: unknown) => {
@@ -35,8 +36,8 @@ export function tradesDariTabel(table: unknown[][]): BtTrade[] {
     const type = String(r[col.type] ?? '');
     if (!Number.isFinite(id) || !type) continue;
     const g = byTrade.get(id) || {};
-    if (/^entry/i.test(type)) g.entry = r; else if (/^exit/i.test(type)) g.exit = r;
-    g.long = /long/i.test(type);
+    if (/^entr[yi]/i.test(type)) g.entry = r; else if (/^exit/i.test(type)) g.exit = r;
+    g.long = /long|beli/i.test(type);
     byTrade.set(id, g);
   }
   let cum = 0;
@@ -72,12 +73,14 @@ function denganModalAwal(settings: BtSetting[]): BtSetting[] {
 /** = cabang .xlsx btLoadFile. */
 export function bacaWorkbook(wb: XLSX.WorkBook): BtData {
   const names = wb.SheetNames;
-  const tName = names.find((n) => /trades$/i.test(n) && !/analysis/i.test(n)) || names.find((n) => /trade/i.test(n));
+  const tName = names.find((n) => /trades$/i.test(n) && !/analysis/i.test(n)) || names.find((n) => /^trades?$/i.test(n.trim()))
+    || names.find((n) => /trade/i.test(n) && !/analys|analisis/i.test(n));
   const pName = names.find((n) => /propert/i.test(n));
+  // TradingView Indonesia: sheet "Trade" (bukan "Trades") dan "Modal awal" = Initial capital
   const rows = (n?: string) => (n ? XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets[n], { header: 1, raw: true }) : []);
   const settings = rows(pName).slice(1)
     .filter((r) => r[0] != null && r[1] != null)
-    .map((r) => ({ setting: String(r[0]), value: String(r[1]) }));
+    .map((r) => ({ setting: String(r[0]) === 'Modal awal' ? 'Initial capital' : String(r[0]), value: String(r[1]) }));
   return { trades: tradesDariTabel(rows(tName)), settings: denganModalAwal(settings) };
 }
 

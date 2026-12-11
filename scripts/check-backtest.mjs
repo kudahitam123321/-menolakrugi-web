@@ -58,4 +58,16 @@ assert.equal(lib.riskAsliDefault(d2.settings), 0.5);
 const csv = XLSX.utils.sheet_to_csv(wb.Sheets['Trades']);
 assert.equal(lib.bacaCsv(csv).trades.length, 303, 'csv');
 
+// 6. Export TradingView bahasa Indonesia (sheet "Trade", header & tipe Indonesia)
+const id = [['Jumlah trade','Tipe','Tanggal dan waktu','Sinyal','Harga USD','Ukuran (qty)','PnL bersih USD','PnL Kumulatif USD','Durasi (bar)'],
+  [1,'Exit jual','2026-10-19 01:45','',4186.03,8.9,-49.57,-49.57,15],[1,'Entri jual','2026-10-19 00:30','',4180.46,8.9,-49.57,-49.57,15],
+  [2,'Exit beli','2026-10-20 05:05','',4115,5.8,148.2,98.63,39],[2,'Entri beli','2026-10-20 01:50','',4124.32,5.8,148.2,98.63,39]];
+const wbId = XLSX.utils.book_new();
+XLSX.utils.book_append_sheet(wbId, XLSX.utils.aoa_to_sheet([['x']]), 'Analisis trade');
+XLSX.utils.book_append_sheet(wbId, XLSX.utils.aoa_to_sheet(id), 'Trade');
+XLSX.utils.book_append_sheet(wbId, XLSX.utils.aoa_to_sheet([['name','value'],['Modal awal','10000'],['Risk Follow Trend (% equity)','0.5']]), 'Properti');
+const dId = lib.bacaWorkbook(wbId);
+assert.deepStrictEqual(dId.trades.map((t) => [t.side, t.entry_time, t.pnl_usd, t.result, t.bars]), [['SELL','2026-10-19 00:30',-49.57,'Loss',15],['BUY','2026-10-20 01:50',148.2,'Win',39]], 'export Indonesia');
+assert.ok(dId.settings.some((s) => s.setting === 'Initial capital' && s.value === '10000'), 'Modal awal → Initial capital');
+
 console.log(`OK — port identik, ${d.trades.length} trade, net ${r.net.toFixed(2)}`);
