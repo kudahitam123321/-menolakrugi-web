@@ -13,6 +13,8 @@ import BrokerTab from '../../components/broker/BrokerTab';
 import ReferralTab from '../../components/referral/ReferralTab';
 import { usePromoEvent } from '../../hooks';
 import IndikatorV5Info from '../../components/IndikatorV5Info';
+import RequestCtrader from '../../components/RequestCtrader';
+import TutorialProduk from '../../components/TutorialProduk';
 import EventPromoProduk, { EventPromoHook } from '../../components/EventPromoProduk';
 import LatarEvent from '../../components/LatarEvent';
 import { bacaSeen, tandaiDilihat, hitungKoreksiBaru } from '../../lib/koreksiJurnal';
@@ -446,7 +448,7 @@ export default function DashboardPage() {
   const [myOrders, setMyOrders]         = useState<any[]>([]);
   // Diskon khusus Black Friday: semua member kelas berbayar (sudah atau belum punya indikator).
   const diskonKelas = memberKelasBerbayar((member as any)?.tier);
-  const [prodView, setProdView]         = useState<'katalog'|'pesanan'>('katalog');
+  const [prodView, setProdView]         = useState<'katalog'|'pesanan'|'tutorial'>('katalog');
   const [orderModal, setOrderModal]     = useState<any|null>(null);
   const [orderLoading, setOrderLoading] = useState(false);
   const [kodeDiskon, setKodeDiskon]     = useState('');
@@ -2575,11 +2577,11 @@ export default function DashboardPage() {
                   <p style={{ color: temaProduk ? '#cbd5e1' : LP.muted, fontSize: 13, margin: 0 }}>Indikator TradingView eksklusif dari Menolak Rugi.</p>
                 </div>
                 <div style={{ display: 'flex', gap: 6 }}>
-                  {(['katalog','pesanan'] as const).map(v => (
+                  {(['katalog','pesanan','tutorial'] as const).map(v => (
                     <button key={v} onClick={() => setProdView(v)}
                       style={{ display: 'flex', alignItems: 'center', gap: 6, fontFamily: LP.mono, fontSize: 11, fontWeight: 700, padding: '7px 18px', border: `1px solid ${prodView === v ? LP.primary : temaProduk ? 'rgba(255,255,255,.25)' : LP.border}`, background: prodView === v ? (temaProduk ? '#fff' : LP.primaryTint) : 'transparent', color: prodView === v ? LP.primary : temaProduk ? '#e2e8f0' : LP.muted, cursor: 'pointer', borderRadius: 8 }}>
-                      {v === 'katalog' ? <Package size={13}/> : <Receipt size={13}/>}
-                      {v === 'katalog' ? 'Katalog' : 'Pesanan Saya'}
+                      {v === 'katalog' ? <Package size={13}/> : v === 'pesanan' ? <Receipt size={13}/> : <BookOpen size={13}/>}
+                      {v === 'katalog' ? 'Katalog' : v === 'pesanan' ? 'Pesanan Saya' : 'Tutorial'}
                     </button>
                   ))}
                 </div>
@@ -2595,6 +2597,9 @@ export default function DashboardPage() {
               </div>
               <div style={{ marginBottom: 20 }}>
                 <IndikatorV5Info orders={myOrders} onBeli={() => setProdView('katalog')} member={member as any} />
+              </div>
+              <div style={{ marginBottom: 20 }}>
+                <RequestCtrader orders={myOrders} member={member as any} onTutorial={() => setProdView('tutorial')} />
               </div>
 
               {/* ── Katalog ── */}
@@ -2726,6 +2731,8 @@ export default function DashboardPage() {
               )}
 
               {/* ── Pesanan Saya ── */}
+              {prodView === 'tutorial' && <TutorialProduk orders={myOrders} />}
+
               {prodView === 'pesanan' && (
                 <>
                 <div style={{ background: LP.surface, border: `1px solid ${LP.border}`, borderRadius: 14, padding: '16px 20px', marginBottom: 16 }}>
