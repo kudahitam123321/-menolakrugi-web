@@ -15,6 +15,7 @@ import { usePromoEvent } from '../../hooks';
 import IndikatorV5Info from '../../components/IndikatorV5Info';
 import RequestCtrader from '../../components/RequestCtrader';
 import TutorialProduk from '../../components/TutorialProduk';
+import { Avatar, GantiFotoProfil } from '../../components/FotoProfil';
 import EventPromoProduk, { EventPromoHook } from '../../components/EventPromoProduk';
 import LatarEvent from '../../components/LatarEvent';
 import { bacaSeen, tandaiDilihat, hitungKoreksiBaru } from '../../lib/koreksiJurnal';
@@ -352,7 +353,7 @@ const AdvancedChartWidget = memo(function AdvancedChartWidget() {
 
 
 // ── Halaman utama ──────────────────────────────────────────────────────────
-interface Member { id: string; nama: string; tier: string; is_advance: boolean; discord_username?: string; created_at?: string; funded_status?: string | null; discord_id?: string; tradingview_url?: string; }
+interface Member { id: string; nama: string; tier: string; is_advance: boolean; discord_username?: string; created_at?: string; funded_status?: string | null; discord_id?: string; tradingview_url?: string; foto_url?: string | null; }
 
 // ── Certificate Canvas Component — Premium Gold Design ──────────────
 // ── Certificate Canvas Component ──────────────────────────────────────
@@ -777,6 +778,9 @@ export default function DashboardPage() {
       loadData(m);
       // Update last_seen saat masuk dashboard
       if (m.id) supabase.from('members').update({ last_seen: new Date().toISOString() }).eq('id', m.id);
+      // Foto profil terbaru (bisa diganti dari perangkat lain)
+      if (m.id) supabase.from('members').select('foto_url').eq('id', m.id).single()
+        .then(({ data }) => { if (data && 'foto_url' in data) setMember(prev => prev ? { ...prev, foto_url: (data as any).foto_url } : prev); });
     } catch { window.location.href = '/login'; }
   }, []);
 
@@ -1322,9 +1326,7 @@ export default function DashboardPage() {
             );
           })()}
           <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-            <div style={{ width: 28, height: 28, background: `linear-gradient(135deg,${LP.primary},${LP.primaryHover})`, borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: 11, color: '#fff' }}>
-              {member.nama[0].toUpperCase()}
-            </div>
+            <Avatar nama={member.nama} foto={member.foto_url} size={28} radius={6} fontSize={11} bg={`linear-gradient(135deg,${LP.primary},${LP.primaryHover})`} />
             {!isMobile && <span style={{ fontSize: 13, fontWeight: 600, color: LP.text }}>{member.nama}</span>}
           </div>
           {!isMobile && <button onClick={() => window.location.href = '/'} style={{ fontFamily: LP.mono, fontSize: 10, color: LP.muted, background: 'none', border: `1px solid ${LP.border}`, padding: '4px 10px', cursor: 'pointer', borderRadius: 5 }}>Web ↗</button>}
@@ -2155,6 +2157,16 @@ export default function DashboardPage() {
                 {/* Info akun */}
                 <div style={{ background: C.panel, border: `1px solid ${C.border}`, borderRadius: 12, padding: 20 }}>
                   <div style={{ fontFamily: C.mono, color: G.gold, fontSize: 11, letterSpacing: 1, marginBottom: 16 }}>// INFO AKUN</div>
+                  <div style={{ paddingBottom: 16, marginBottom: 4, borderBottom: `1px solid ${C.border}` }}>
+                    <GantiFotoProfil memberId={member.id} nama={member.nama} foto={member.foto_url}
+                      onBerubah={url => {
+                        setMember(prev => prev ? { ...prev, foto_url: url } : prev);
+                        for (const st of [localStorage, sessionStorage]) {
+                          const raw = st.getItem('mr_member');
+                          if (raw) try { st.setItem('mr_member', JSON.stringify({ ...JSON.parse(raw), foto_url: url })); } catch { /* abaikan */ }
+                        }
+                      }} />
+                  </div>
                   {[
                     { l: 'NAMA', v: member.nama },
                     { l: 'TIER', v: member.tier },

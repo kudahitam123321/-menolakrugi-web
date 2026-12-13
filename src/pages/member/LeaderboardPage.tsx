@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { ambilMemberDenganFoto } from '../../components/FotoProfil';
 import { supabase } from '../../lib/supabase';
 import { tradeAkunUtama } from '../../lib/akunTrading';
 import { BookOpen, NotebookPen } from 'lucide-react';
@@ -43,6 +44,13 @@ function RankImg({ rank, size = 32 }: { rank: number; size?: number }) {
 interface ProgressEntry { id: string; nama: string; tier: string; selesai: number; }
 interface JurnalEntry   { id: string; nama: string; tier: string; totalPnl: number; gainPct: number; trades: number; tp: number; sl: number; equityAwal: number; }
 
+/** Isi lingkaran avatar: foto profil kalau ada, selain itu huruf awal nama. */
+function isiAvatar(m: { nama?: string; foto_url?: string | null }) {
+  return m.foto_url
+    ? <img src={m.foto_url} alt={m.nama || ''} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+    : m.nama?.[0]?.toUpperCase();
+}
+
 export default function LeaderboardPage({ memberId, onViewJurnal }: { memberId: string; onViewJurnal?: (m: any) => void }) {
   const [tab, setTab]         = useState<'progress' | 'jurnal'>('progress');
   const [progress, setProgress] = useState<ProgressEntry[]>([]);
@@ -56,7 +64,7 @@ export default function LeaderboardPage({ memberId, onViewJurnal }: { memberId: 
       const [{ data: vids }, { data: progs }, { data: members }] = await Promise.all([
         supabase.from('videos').select('id'),
         supabase.from('member_progress').select('member_id,status'),
-        supabase.from('members').select('id,nama,tier'),
+        ambilMemberDenganFoto('id,nama,tier'),
       ]);
       setTotalVideos(vids?.length || 0);
       if (progs && members) {
@@ -94,7 +102,7 @@ export default function LeaderboardPage({ memberId, onViewJurnal }: { memberId: 
             const tp = tpMap[m.id] || 0;
             const sl = slMap[m.id] || 0;
             return {
-              id: m.id, nama: m.nama, tier: m.tier,
+              id: m.id, nama: m.nama, tier: m.tier, foto_url: m.foto_url,
               totalPnl: pnlMap[m.id] || 0,
               gainPct: ((pnlMap[m.id] || 0) / ea) * 100,
               trades: cntMap[m.id] || 0,
@@ -149,8 +157,8 @@ export default function LeaderboardPage({ memberId, onViewJurnal }: { memberId: 
               {/* Info — fixed height container, content bottom-aligned */}
               <div style={{ height: 140, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 5, paddingBottom: 8, width: '100%' }}>
                 <RankImg rank={rankIdx + 1} size={rankIdx === 0 ? 52 : 40} />
-                <div style={{ width: rankIdx === 0 ? 58 : 48, height: rankIdx === 0 ? 58 : 48, borderRadius: '50%', background: isMe ? `${col}33` : LP.surface, border: `${rankIdx === 0 ? 3 : 2}px solid ${col}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: rankIdx === 0 ? 22 : 18, color: col, boxShadow: rankIdx === 0 ? `0 0 20px ${col}55` : 'none', flexShrink: 0 }}>
-                  {m.nama?.[0]?.toUpperCase()}
+                <div style={{ width: rankIdx === 0 ? 58 : 48, height: rankIdx === 0 ? 58 : 48, borderRadius: '50%', overflow: 'hidden', background: isMe ? `${col}33` : LP.surface, border: `${rankIdx === 0 ? 3 : 2}px solid ${col}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: rankIdx === 0 ? 22 : 18, color: col, boxShadow: rankIdx === 0 ? `0 0 20px ${col}55` : 'none', flexShrink: 0 }}>
+                  {isiAvatar(m)}
                 </div>
                 <div style={{ fontWeight: rankIdx === 0 ? 800 : 700, fontSize: rankIdx === 0 ? 13 : 11, color: isMe ? col : LP.text, textAlign: 'center' as const, maxWidth: 90, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' as const }}>
                   {m.nama}{isMe && <span style={{ color: LP.primary, fontSize: 8 }}> ✦</span>}
@@ -176,7 +184,7 @@ export default function LeaderboardPage({ memberId, onViewJurnal }: { memberId: 
         <div style={{ fontFamily: LP.mono, color: LP.muted, fontSize: 9, textAlign: 'center' as const, marginBottom: 8 }}>· · · POSISIMU · · ·</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <div style={{ fontFamily: LP.mono, fontSize: 13, fontWeight: 700, color: LP.primary, minWidth: 36 }}>#{rank + 1}</div>
-          <div style={{ width: 36, height: 36, borderRadius: '50%', background: LP.surface, border: `2px solid ${LP.primary}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 14, color: LP.primary }}>{m.nama?.[0]?.toUpperCase()}</div>
+          <div style={{ width: 36, height: 36, borderRadius: '50%', overflow: 'hidden', background: LP.surface, border: `2px solid ${LP.primary}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 14, color: LP.primary }}>{isiAvatar(m)}</div>
           <div style={{ flex: 1 }}>
             <div style={{ fontWeight: 600, fontSize: 13, color: LP.primary }}>{m.nama}</div>
             <div style={{ fontFamily: LP.mono, fontSize: 10, color: LP.muted, marginTop: 2 }}>{valueLabel}</div>
@@ -264,8 +272,8 @@ export default function LeaderboardPage({ memberId, onViewJurnal }: { memberId: 
                       </td>
                       <td style={{ padding: '12px 16px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                          <div style={{ width: 34, height: 34, borderRadius: '50%', background: isMe ? LP.primaryTint : LP.bg, border: `2px solid ${isMe ? LP.primary : col + '55'}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 13, color: isMe ? LP.primary : col, flexShrink: 0 }}>
-                            {m.nama?.[0]?.toUpperCase()}
+                          <div style={{ width: 34, height: 34, borderRadius: '50%', overflow: 'hidden', background: isMe ? LP.primaryTint : LP.bg, border: `2px solid ${isMe ? LP.primary : col + '55'}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 13, color: isMe ? LP.primary : col, flexShrink: 0 }}>
+                            {isiAvatar(m)}
                           </div>
                           <div>
                             <div style={{ fontWeight: 600, fontSize: 13, color: isMe ? LP.primary : LP.text }}>{m.nama}</div>
@@ -327,8 +335,8 @@ export default function LeaderboardPage({ memberId, onViewJurnal }: { memberId: 
                           </td>
                           <td style={{ padding: '12px 16px' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                              <div style={{ width: 34, height: 34, borderRadius: '50%', background: isMe ? '#3b82f6' : LP.bg, border: `2px solid ${isMe ? '#3b82f6' : col + '55'}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 13, color: isMe ? '#fff' : col, flexShrink: 0 }}>
-                                {m.nama?.[0]?.toUpperCase()}
+                              <div style={{ width: 34, height: 34, borderRadius: '50%', overflow: 'hidden', background: isMe ? '#3b82f6' : LP.bg, border: `2px solid ${isMe ? '#3b82f6' : col + '55'}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 13, color: isMe ? '#fff' : col, flexShrink: 0 }}>
+                                {isiAvatar(m)}
                               </div>
                               <div>
                                 <div style={{ fontWeight: 600, fontSize: 13, color: isMe ? '#3b82f6' : LP.text }}>{m.nama}</div>
@@ -368,7 +376,7 @@ export default function LeaderboardPage({ memberId, onViewJurnal }: { memberId: 
                     <div style={{ fontFamily: LP.mono, color: LP.muted, fontSize: 9, textAlign: 'center' as const, marginBottom: 8 }}>· · · POSISIMU · · ·</div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                       <div style={{ fontFamily: LP.mono, fontSize: 13, fontWeight: 700, color: '#3b82f6', minWidth: 36 }}>#{myJurnalRank + 1}</div>
-                      <div style={{ width: 34, height: 34, borderRadius: '50%', background: '#3b82f6', border: '2px solid #3b82f6', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 14, color: '#fff' }}>{me.nama?.[0]?.toUpperCase()}</div>
+                      <div style={{ width: 34, height: 34, borderRadius: '50%', overflow: 'hidden', background: '#3b82f6', border: '2px solid #3b82f6', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 14, color: '#fff' }}>{isiAvatar(me)}</div>
                       <div style={{ flex: 1 }}>
                         <div style={{ fontWeight: 600, fontSize: 13, color: '#3b82f6' }}>{me.nama}</div>
                         <div style={{ fontFamily: LP.mono, fontSize: 10, color: LP.muted, marginTop: 2 }}>{me.gainPct >= 0 ? '+' : ''}{me.gainPct.toFixed(1)}% gain · {me.trades} trade</div>

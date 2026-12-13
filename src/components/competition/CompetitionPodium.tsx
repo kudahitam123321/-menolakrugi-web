@@ -1,4 +1,5 @@
 import { LeaderboardEntry } from './LeaderboardTable';
+import { Avatar } from '../FotoProfil';
 
 interface Props {
   top3: LeaderboardEntry[];
@@ -97,6 +98,9 @@ function PodiumSlot({
           KAMU
         </span>
       )}
+
+      {/* Foto profil (kalau ada) */}
+      {entry?.foto_url && <Avatar nama={entry.nama} foto={entry.foto_url} size={isMobile ? 30 : 36} border={`2px solid ${cfg.rankColor}`} />}
 
       {/* Nama */}
       <div style={{

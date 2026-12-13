@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { Avatar, hapusFileFoto } from '../components/FotoProfil';
 import { Plus, Trash2, Users, Video, ArrowLeft, Eye, EyeOff, Upload, RefreshCw, ChevronUp, ChevronDown, CheckCircle, XCircle, KeyRound, Shield } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { supabase } from '../lib/supabase';
@@ -521,7 +522,10 @@ function MemberTable({ members, loadData, initialSearch }: { members: any[]; loa
               <React.Fragment key={m.id}>
                 <div style={{display:'grid',gridTemplateColumns:'28px 1fr 150px 78px 78px 90px 110px 80px 100px 44px',gap:8,padding:'10px 20px',borderBottom:isEditing?'none':'1px solid #111',alignItems:'center',fontSize:12,background:isEditing?'#0a0a0a':!isActive?'#140808':'transparent',opacity:!isActive?0.7:1}}>
                   <span style={{fontFamily:'monospace',color:'#666',fontSize:10}}>{i+1}</span>
-                  <span style={{fontWeight:600,fontSize:13,color:!isActive?'#666':'#e7e5e4'}}>{m.nama}</span>
+                  <span style={{display:'flex',alignItems:'center',gap:8,minWidth:0}}>
+                    <Avatar nama={m.nama} foto={m.foto_url} size={26} fontSize={11} />
+                    <span style={{fontWeight:600,fontSize:13,color:!isActive?'#666':'#e7e5e4',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap' as const}}>{m.nama}</span>
+                  </span>
                   <span style={{fontFamily:'monospace',color:'#b0b0b0',fontSize:11,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap' as const}}>{m.tier}</span>
                   {/* is_advance badge — klik untuk toggle */}
                   <button onClick={()=>toggleAdvance(m.id, !!m.is_advance)} disabled={isBusy}
@@ -595,6 +599,17 @@ function MemberTable({ members, loadData, initialSearch }: { members: any[]; loa
                     <div style={{display:'flex',gap:8}}>
                       <button onClick={()=>saveEdit(m.id)} style={{background:'#16a34a',color:'#fff',fontFamily:'monospace',fontSize:11,fontWeight:700,padding:'6px 14px',border:'none',cursor:'pointer'}}>SIMPAN</button>
                       <button onClick={()=>setEditId(null)} style={{background:'transparent',color:'#666',fontFamily:'monospace',fontSize:11,padding:'6px 12px',border:'1px solid #2a2a2a',cursor:'pointer'}}>BATAL</button>
+                      {m.foto_url&&(
+                        <button onClick={async()=>{
+                          if(!confirm(`Hapus foto profil "${m.nama}"?`))return;
+                          const {error}=await supabase.from('members').update({foto_url:null}).eq('id',m.id);
+                          if(error){alert('Gagal menghapus foto: '+error.message);return;}
+                          await hapusFileFoto(m.foto_url);
+                          loadData();
+                        }} style={{marginLeft:'auto',display:'flex',alignItems:'center',gap:6,background:'transparent',color:'#ef4444',fontFamily:'monospace',fontSize:11,padding:'6px 12px',border:'1px solid #ef444466',cursor:'pointer'}}>
+                          <Avatar nama={m.nama} foto={m.foto_url} size={18} fontSize={8} /> HAPUS FOTO PROFIL
+                        </button>
+                      )}
                     </div>
                   </div>
                 )}

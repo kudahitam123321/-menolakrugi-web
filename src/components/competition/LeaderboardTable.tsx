@@ -1,7 +1,9 @@
+import { Avatar } from '../FotoProfil';
 
 export interface LeaderboardEntry {
   memberId: string;
   nama: string;
+  foto_url?: string | null;
   trades: number;
   winRatio: number;
   profit: number;
@@ -114,6 +116,7 @@ export default function LeaderboardTable({ entries, currentMemberId, compact = f
                         KAMU
                       </span>
                     )}
+                    <Avatar nama={e.nama} foto={e.foto_url} size={isMobile ? 20 : 24} fontSize={isMobile ? 9 : 10} />
                     <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' as const }}>
                       {isMobile ? e.nama.split(' ')[0] : e.nama}
                     </span>

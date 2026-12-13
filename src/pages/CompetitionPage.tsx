@@ -1,5 +1,6 @@
 // pages/CompetitionPage.tsx — Halaman Kompetisi Member
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ambilMemberDenganFoto } from '../components/FotoProfil';
 import { BarChart2, ChevronDown, ChevronUp } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { tradeAkunUtama } from '../lib/akunTrading';
@@ -92,14 +93,15 @@ export default function CompetitionPage({ embedded = false, onGoToJurnal }: { em
         tradeAkunUtama(supabase, k => supabase.from('trading_journals').select('member_id,hasil,pnl' + k)
           .gte('tanggal', startDate)
           .lte('tanggal', endDate)),
-        supabase.from('members').select('id,nama'),
+        ambilMemberDenganFoto('id,nama'),
         supabase.from('journal_settings').select('member_id,equity_awal'),
       ]);
 
       if (!journals || !members) return;
 
       const memberMap: Record<string, string> = {};
-      members.forEach((m: any) => { memberMap[m.id] = m.nama || 'Anon'; });
+      const fotoMap: Record<string, string | null> = {};
+      members.forEach((m: any) => { memberMap[m.id] = m.nama || 'Anon'; fotoMap[m.id] = m.foto_url ?? null; });
 
       const equityMap: Record<string, number> = {};
       (settings || []).forEach((s: any) => { equityMap[s.member_id] = s.equity_awal || DEFAULT_EQUITY; });
@@ -120,6 +122,7 @@ export default function CompetitionPage({ embedded = false, onGoToJurnal }: { em
           return {
             memberId: mid,
             nama: memberMap[mid] || 'Anon',
+            foto_url: fotoMap[mid] ?? null,
             trades: d.total,
             winRatio: d.total > 0 ? (d.tp / d.total) * 100 : 0,
             profit: d.pnl,
