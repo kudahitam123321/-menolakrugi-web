@@ -357,62 +357,86 @@ interface Member { id: string; nama: string; tier: string; is_advance: boolean; 
 
 // ── Certificate Canvas Component — Premium Gold Design ──────────────
 // ── Certificate Canvas Component ──────────────────────────────────────
+// Sertifikat naik kelas Advanced: latar + logo + teks statis ada di
+// /sertifikat/sertifikat-advanced.jpg (2375x1687). Di sini hanya nama, tier
+// dan tanggal yang ditulis, dalam resolusi penuh supaya hasil download tajam.
+const CERT_W = 2375, CERT_H = 1687, CERT_CX = 1335;
+let fontSertifikat: Promise<unknown> | null = null;
+function muatFontSertifikat() {
+  if (!fontSertifikat) {
+    const ff = new FontFace('Great Vibes MR', 'url(/fonts/GreatVibes-Regular.ttf)');
+    fontSertifikat = Promise.all([
+      ff.load().then(f => { document.fonts.add(f); }).catch(() => {}),
+      document.fonts.load('700 30px Geist').catch(() => {}),
+    ]);
+  }
+  return fontSertifikat;
+}
+
 function CertificateCanvas({ nama, tier, tanggal }: { nama: string; tier: string; tanggal: string }) {
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
 
   React.useEffect(() => {
+    let batal = false;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-
-    const W = 600, H = 848;
-    canvas.width = W; canvas.height = H;
+    canvas.width = CERT_W; canvas.height = CERT_H;
     canvas.id = 'mr-cert-canvas';
 
+    const emas = (x0: number, x1: number) => {
+      const g = ctx.createLinearGradient(x0, 0, x1, 0);
+      g.addColorStop(0, '#c9a05a'); g.addColorStop(0.3, '#f6dd96');
+      g.addColorStop(0.55, '#be8f46'); g.addColorStop(0.8, '#f0d287'); g.addColorStop(1, '#b0823e');
+      return g;
+    };
+
     const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.src = '/certificate-template.png';
-    img.onload = () => {
-      ctx.drawImage(img, 0, 0, W, H);
-      // Nama
-      const nameLen = nama.length;
-      const nameFontSize = nameLen > 24 ? 26 : nameLen > 16 ? 32 : 38;
-      ctx.font = `bold ${nameFontSize}px Georgia, serif`;
-      ctx.fillStyle = '#1a5c2e';
+    img.src = '/sertifikat/sertifikat-advanced.jpg';
+    Promise.all([
+      new Promise<void>((ok, gagal) => { img.onload = () => ok(); img.onerror = () => gagal(); }),
+      muatFontSertifikat(),
+    ]).then(() => {
+      if (batal) return;
+      ctx.drawImage(img, 0, 0, CERT_W, CERT_H);
       ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(nama, 300, 400);
-      // Tanggal
-      ctx.font = 'bold 17px Georgia, serif';
-      ctx.fillStyle = '#2d4a2d';
-      ctx.textAlign = 'left';
-      ctx.fillText(tanggal, 92, 703);
+      ctx.textBaseline = 'alphabetic';
+      // Nama (skrip emas), dikecilkan kalau terlalu panjang
+      let size = 150;
+      ctx.font = `${size}px "Great Vibes MR", "Great Vibes", cursive`;
+      while (ctx.measureText(nama).width > 1180 && size > 70) {
+        size -= 6; ctx.font = `${size}px "Great Vibes MR", "Great Vibes", cursive`;
+      }
+      const w = ctx.measureText(nama).width;
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4;
+      ctx.fillStyle = emas(CERT_CX - w / 2, CERT_CX + w / 2);
+      ctx.fillText(nama, CERT_CX, 870);
+      ctx.restore();
       // Tier
-      ctx.font = '13px Georgia, serif';
-      ctx.fillStyle = '#1a5c2e';
-      ctx.textAlign = 'left';
-      ctx.fillText(tier, 92, 738);
-    };
-    img.onerror = () => {
-      ctx.fillStyle = '#f5f5f0';
-      ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = '#1a5c2e';
-      ctx.font = 'bold 32px Georgia, serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('SERTIFIKAT', W/2, H/2 - 60);
-      ctx.font = 'bold 28px Georgia, serif';
-      ctx.fillText(nama, W/2, H/2);
-      ctx.font = '18px Georgia, serif';
-      ctx.fillStyle = '#555';
-      ctx.fillText(tanggal, W/2, H/2 + 50);
-    };
+      ctx.font = '600 28px Geist, system-ui, sans-serif';
+      ctx.fillStyle = '#b9975c';
+      ctx.fillText(tier, CERT_CX, 955);
+      // Tanggal
+      ctx.font = '700 36px Geist, system-ui, sans-serif';
+      ctx.fillStyle = emas(870, 1180);
+      ctx.fillText(tanggal, 1025, 1375);
+    }).catch(() => {
+      if (batal) return;
+      ctx.fillStyle = '#1d1e1e'; ctx.fillRect(0, 0, CERT_W, CERT_H);
+      ctx.textAlign = 'center'; ctx.fillStyle = '#e8c873';
+      ctx.font = 'bold 110px Georgia, serif'; ctx.fillText('SERTIFIKAT', CERT_CX, 600);
+      ctx.font = 'bold 90px Georgia, serif'; ctx.fillText(nama, CERT_CX, 860);
+      ctx.font = '48px Georgia, serif'; ctx.fillText(tanggal, CERT_CX, 1000);
+    });
+    return () => { batal = true; };
   }, [nama, tier, tanggal]);
 
   return (
     <canvas
       ref={canvasRef}
-      style={{ maxWidth: '100%', height: 'auto', display: 'block', margin: '0 auto', borderRadius: 8 }}
+      style={{ width: '100%', maxWidth: 900, height: 'auto', display: 'block', margin: '0 auto', borderRadius: 8 }}
     />
   );
 }
@@ -2366,8 +2390,8 @@ export default function DashboardPage() {
               const canvas = document.getElementById('mr-cert-canvas') as HTMLCanvasElement;
               if (!canvas) return;
               const link = document.createElement('a');
-              link.download = `Sertifikat_Advanced_${member?.nama.replace(/\s+/g,'_')}.png`;
-              link.href = canvas.toDataURL('image/png');
+              link.download = `Sertifikat_Advanced_${member?.nama.replace(/\s+/g,'_')}.jpg`;
+              link.href = canvas.toDataURL('image/jpeg', 0.92);
               link.click();
             }
 
@@ -2406,10 +2430,10 @@ export default function DashboardPage() {
                     </div>
                     <button onClick={downloadCertificate}
                       style={{ display: 'flex', alignItems: 'center', gap: 10, fontFamily: C.mono, fontSize: 13, fontWeight: 700, color: '#fff', background: G.gold, padding: '13px 28px', border: 'none', cursor: 'pointer', borderRadius: 8 }}>
-                      ⬇ DOWNLOAD SERTIFIKAT (PNG)
+                      ⬇ DOWNLOAD SERTIFIKAT (JPG)
                     </button>
                     <p style={{ fontFamily: C.mono, fontSize: 11, color: C.dim, marginTop: 10 }}>
-                      File PNG berkualitas tinggi, bisa dishare di sosial media.
+                      File JPG resolusi tinggi (2375×1687), bisa dicetak atau dishare di sosial media.
                     </p>
                   </div>
                 )}
