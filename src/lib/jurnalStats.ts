@@ -129,3 +129,97 @@ export function performaSetup<T extends TradeJurnal & { setup?: string | null; r
     } as PerformaSetup;
   }).sort((a, b) => b.totalR - a.totalR || b.trade - a.trade);
 }
+
+// ── Skenario skip & simulasi Break Even (spec 2026-12-19) ──────────────────────
+
+export interface DataRunning {
+  hasil: string;
+  rr?: number | null;
+  mfe_r?: number | null;          // R tertinggi yang sempat dicapai
+  r_balik_entry?: number | null;  // R tertinggi sebelum harga balik ke harga entry (0 = tidak pernah balik)
+}
+
+const angka = (v: unknown): number | null => {
+  if (v === null || v === undefined || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+};
+
+/** Puncak R sebelum harga balik ke entry. Trade SL pasti melewati entry setelah puncaknya, jadi untuk SL = max(r_balik_entry, mfe_r). */
+export function rBalik(t: DataRunning): number | null {
+  const rb = angka(t.r_balik_entry);
+  if (t.hasil === 'Stop Loss') {
+    const mfe = angka(t.mfe_r);
+    if (rb === null) return mfe;
+    return mfe === null ? rb : Math.max(rb, mfe);
+  }
+  return rb;
+}
+
+/** R satu trade bila BE dipasang saat harga mencapai x R. null = tidak ada data running. */
+export function rDenganBE(t: DataRunning, x: number): number | null {
+  const rb = rBalik(t);
+  if (rb === null) return null;
+  return rb >= x ? 0 : rDari(t);
+}
+
+export interface HasilSimulasiBE {
+  trade: number; rAsli: number; rBE: number; wrAsli: number; wrBE: number;
+  tpKeBE: number; slKeBE: number; tanpaData: number;
+}
+
+const bulat = (n: number) => Math.round(n * 100) / 100;
+
+/** Bandingkan hasil asli vs dengan BE di x R. Trade tanpa data running tidak diubah. */
+export function simulasiBE<T extends TradeJurnal & DataRunning>(list: T[], x: number): HasilSimulasiBE {
+  let trade = 0, rAsli = 0, rBE = 0, tp = 0, sl = 0, tpBE = 0, slBE = 0, tpKeBE = 0, slKeBE = 0, tanpaData = 0;
+  for (const t of list) {
+    if (BUKAN_TRADE.includes(t.hasil)) continue;
+    trade++;
+    const asli = rDari(t);
+    const be = rDenganBE(t, x);
+    rAsli += asli;
+    if (be === null) tanpaData++;
+    const akhir = be === null ? asli : be;
+    rBE += akhir;
+    const jadiBE = be === 0 && asli !== 0;
+    if (t.hasil === 'Take Profit' || t.hasil === 'SL Profit') { tp++; if (jadiBE) tpKeBE++; else tpBE++; }
+    else if (t.hasil === 'Stop Loss') { sl++; if (jadiBE) slKeBE++; else slBE++; }
+  }
+  return {
+    trade, rAsli: bulat(rAsli), rBE: bulat(rBE),
+    wrAsli: tp + sl ? (tp / (tp + sl)) * 100 : 0,
+    wrBE: tpBE + slBE ? (tpBE / (tpBE + slBE)) * 100 : 0,
+    tpKeBE, slKeBE, tanpaData,
+  };
+}
+
+export interface GrupSkip { kunci: string; jumlah: number; tp: number; sl: number; be: number; winRate: number; totalR: number }
+
+export interface BarisSkip extends TradeJurnal {
+  setup?: string | null; hasil_skenario?: string | null; rr_skenario?: number | null;
+}
+
+/** Setup yang di-skip (No Entry / Miss Entry) yang punya hasil skenario, per alasan (teks setup). */
+export function ringkasSkip<T extends BarisSkip>(list: T[]): { grup: GrupSkip[]; total: GrupSkip } {
+  const baru = (kunci: string): GrupSkip => ({ kunci, jumlah: 0, tp: 0, sl: 0, be: 0, winRate: 0, totalR: 0 });
+  const map = new Map<string, GrupSkip>();
+  const total = baru('Total');
+  for (const t of list) {
+    if (t.hasil !== 'No Entry' && t.hasil !== 'Miss Entry') continue;
+    const hs = t.hasil_skenario;
+    if (!hs) continue;
+    const k = (t.setup || '').trim() || 'Tanpa setup';
+    const g = map.get(k) || baru(k);
+    const rr = angka(t.rr_skenario);
+    const r = hs === 'Stop Loss' ? -Math.abs(rr ?? 1) : hs === 'Take Profit' ? Math.abs(rr ?? 0) : 0;
+    for (const x of [g, total]) {
+      x.jumlah++;
+      if (hs === 'Take Profit') x.tp++; else if (hs === 'Stop Loss') x.sl++; else x.be++;
+      x.totalR = bulat(x.totalR + r);
+    }
+    map.set(k, g);
+  }
+  const wr = (g: GrupSkip) => ({ ...g, winRate: g.tp + g.sl ? (g.tp / (g.tp + g.sl)) * 100 : 0 });
+  return { grup: [...map.values()].map(wr).sort((a, b) => b.jumlah - a.jumlah), total: wr(total) };
+}

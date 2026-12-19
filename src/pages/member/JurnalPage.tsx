@@ -3,7 +3,7 @@ import { supabase } from '../../lib/supabase';
 import * as XLSX from 'xlsx';
 import { Upload, Download, Trash2 } from 'lucide-react';
 import { bacaSeen, isKoreksiBaru, hitungKoreksiBaru, type JournalReview } from '../../lib/koreksiJurnal';
-import { seriEquity, maxDrawdown, expectancy, kelompokkan, hariDari, arahDari, NAMA_HARI, performaSetup, rDari, MIN_SAMPEL_SETUP } from '../../lib/jurnalStats';
+import { seriEquity, maxDrawdown, expectancy, kelompokkan, hariDari, arahDari, NAMA_HARI, performaSetup, rDari, MIN_SAMPEL_SETUP, simulasiBE, ringkasSkip } from '../../lib/jurnalStats';
 import KelolaAkun from '../../components/jurnal/KelolaAkun';
 import RiwayatEvaluasi from '../../components/jurnal/RiwayatEvaluasi';
 import { akunUtama, tradeAkun, equityAwalAkun, SEMUA_AKUN, type AkunTrading } from '../../lib/akunTrading';
@@ -72,6 +72,10 @@ interface JurnalEntry {
   keterangan: string;
   created_at: string;
   account_id?: string | null;
+  hasil_skenario?: string | null;
+  rr_skenario?: number | null;
+  mfe_r?: number | null;
+  r_balik_entry?: number | null;
 }
 
 interface JurnalSettings {
@@ -100,7 +104,20 @@ const EMPTY_FORM = {
   rr: '', pnl: '', poi: '', fibo: 'FIBO Entry',
   emosi: 'Tenang', alasan: '', chart1_url: '', chart2_url: '',
   chart3_url: '', keterangan: '',
+  hasil_skenario: '', rr_skenario: '', mfe_r: '', r_balik_entry: '',
 };
+
+const HASIL_SKIP = ['No Entry', 'Miss Entry'];
+const SKENARIOS  = ['Take Profit', 'Stop Loss', 'Break Even'];
+const KOLOM_SIMULASI = ['hasil_skenario', 'rr_skenario', 'mfe_r', 'r_balik_entry'];
+const numAtauNull = (v: string) => (v === '' || v == null || isNaN(parseFloat(v)) ? null : parseFloat(v));
+/** Label "Skenario: TP +3.85R" untuk baris skip. */
+function labelSkenario(e: { hasil_skenario?: string | null; rr_skenario?: number | null }): string {
+  if (!e.hasil_skenario) return '';
+  if (e.hasil_skenario === 'Take Profit') return `TP +${Math.abs(Number(e.rr_skenario) || 0)}R`;
+  if (e.hasil_skenario === 'Stop Loss') return `SL -${Math.abs(Number(e.rr_skenario ?? 1)) || 1}R`;
+  return 'BE 0R';
+}
 
 // ── PairSelector ─────────────────────────────────────────────────────────────
 function PairSelector({ value, onChange, style }: { value: string; onChange: (v: string) => void; style?: React.CSSProperties }) {
@@ -207,6 +224,8 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
   const [loading, setLoading]       = useState(true);
   const [saving, setSaving]         = useState(false);
   const [msg, setMsg]               = useState('');
+  const [beX, setBeX]               = useState('');
+  const [simBuka, setSimBuka]       = useState(false);
   const [tab, setTab]               = useState<'ringkasan'|'waktu'|'arah'|'tabel'|'input'|'pengaturan'>('ringkasan');
   const [form, setForm]             = useState(EMPTY_FORM);
   const [editId, setEditId]         = useState<string | null>(null);
@@ -364,17 +383,28 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
         alasan: form.alasan, chart1_url: form.chart1_url,
         chart2_url: form.chart2_url, chart3_url: form.chart3_url,
         keterangan: form.keterangan,
+        // Skenario tetap disimpan setelah "Jadikan Entry" sebagai jejak asal (tidak dihitung ke mana pun).
+        hasil_skenario: form.hasil_skenario || null,
+        rr_skenario: form.hasil_skenario ? numAtauNull(form.rr_skenario) : null,
+        mfe_r: form.hasil === 'Running' ? null : numAtauNull(form.mfe_r),
+        r_balik_entry: form.hasil === 'Running' ? null : numAtauNull(form.r_balik_entry),
         ...(modeAkun && (formAkun || akunTarget) ? { account_id: formAkun || akunTarget } : {}),
       };
-      if (editId) {
-        const { error } = await supabase.from('trading_journals').update(payload).eq('id', editId);
-        if (error) throw error;
-        setMsg('✅ Trade berhasil diupdate!');
-      } else {
-        const { error } = await supabase.from('trading_journals').insert(payload);
-        if (error) throw error;
-        setMsg('✅ Trade berhasil disimpan!');
+      // Kolom simulasi belum ada (migrasi belum dijalankan) → ulangi tanpa kolom itu.
+      const kirim = async (data: Record<string, unknown>) =>
+        editId ? supabase.from('trading_journals').update(data).eq('id', editId)
+               : supabase.from('trading_journals').insert(data);
+      let { error } = await kirim(payload);
+      let tanpaSimulasi = false;
+      if (error && KOLOM_SIMULASI.some(k => (error!.message || '').includes(k))) {
+        tanpaSimulasi = true;
+        const tanpa: Record<string, unknown> = { ...payload };
+        KOLOM_SIMULASI.forEach(k => delete tanpa[k]);
+        ({ error } = await kirim(tanpa));
       }
+      if (error) throw error;
+      setMsg((editId ? '✅ Trade berhasil diupdate!' : '✅ Trade berhasil disimpan!') +
+        (tanpaSimulasi ? ' (Data simulasi belum bisa disimpan — fitur ini belum aktif di database.)' : ''));
       setForm(EMPTY_FORM); setEditId(null);
       await fetchAll();
       setTimeout(() => setTab('tabel'), 800);
@@ -416,8 +446,23 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
       poi: e.poi, fibo: e.fibo, emosi: e.emosi, alasan: e.alasan,
       chart1_url: e.chart1_url, chart2_url: e.chart2_url,
       chart3_url: e.chart3_url, keterangan: e.keterangan,
+      hasil_skenario: e.hasil_skenario ?? '', rr_skenario: e.rr_skenario?.toString() ?? '',
+      mfe_r: e.mfe_r?.toString() ?? '', r_balik_entry: e.r_balik_entry?.toString() ?? '',
     });
+    setSimBuka(e.hasil_skenario != null || e.mfe_r != null || e.r_balik_entry != null);
     setFormAkun(e.account_id || utamaId || ''); setEditId(e.id); setTab('input');
+  };
+
+  // ── Jadikan Entry: skenario skip → hasil sebenarnya (disimpan lewat form) ────
+  const handleJadikanEntry = (e: JurnalEntry) => {
+    handleEdit(e);
+    const sls = entries.filter(x => x.hasil === 'Stop Loss' && x.pnl != null && x.pnl !== 0);
+    const rataSL = sls.length ? sls.reduce((a, x) => a + Math.abs(x.pnl!), 0) / sls.length : 0;
+    const rr = e.hasil_skenario === 'Stop Loss' ? -Math.abs(e.rr_skenario ?? 1) : e.hasil_skenario === 'Break Even' ? 0 : Math.abs(e.rr_skenario ?? 0);
+    setForm(f => ({
+      ...f, hasil: e.hasil_skenario || f.hasil, rr: String(rr),
+      pnl: rataSL ? String(Math.round(rr * rataSL * 100) / 100) : '',
+    }));
   };
 
   // ── Save settings ────────────────────────────────────────────────────────────
@@ -597,6 +642,9 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
   const impas   = s.avgRR > 0 ? 100 / (1 + s.avgRR) : null;
   const arahData = kelompokkan(entries, arahDari, ['BUY', 'SELL']);
   const perSetup = performaSetup(entries);
+  const skip = ringkasSkip(entries);
+  const beAngka = parseFloat(beX);
+  const sim = beAngka > 0 ? simulasiBE(entries, beAngka) : null;
   const setupOpsi = [...new Set([...SETUPS, ...entries.map(e => (e.setup || '').trim()).filter(Boolean)])];
   const jmlBuy  = entries.filter(e => arahDari(e) === 'BUY').length;
   const jmlSell = entries.filter(e => arahDari(e) === 'SELL').length;
@@ -860,6 +908,34 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
             </Field>
           </div>
 
+          {form.hasil !== 'Running' && (
+            <details open={simBuka} onToggle={ev => setSimBuka((ev.currentTarget as HTMLDetailsElement).open)} style={{ marginTop: 14, border: `1px solid ${C.border}`, borderRadius: 8, padding: '10px 14px', background: 'rgba(96,165,250,0.04)' }}>
+              <summary style={{ cursor: 'pointer', fontFamily: C.mono, fontSize: 11, color: C.muted, letterSpacing: 1 }}>DATA SIMULASI (OPSIONAL)</summary>
+              <div style={{ fontFamily: C.sans, fontSize: 11, color: C.muted, margin: '8px 0 12px', lineHeight: 1.5 }}>
+                Untuk evaluasi: setup yang di-skip kalau di-entry hasilnya apa, dan simulasi Break Even. Tidak dihitung ke equity.
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 14 }}>
+                {HASIL_SKIP.includes(form.hasil) && (<>
+                  <Field label="KALAU DI-ENTRY, HASILNYA">
+                    <select value={form.hasil_skenario} onChange={e => setForm(f => ({ ...f, hasil_skenario: e.target.value }))} style={{ ...selectStyle, color: HASIL_COLOR[form.hasil_skenario] ?? C.text }}>
+                      <option value="">— tidak diisi —</option>
+                      {SKENARIOS.map(h => <option key={h} value={h}>{h}</option>)}
+                    </select>
+                  </Field>
+                  <Field label="RR SKENARIO">
+                    <input type="number" step="0.01" placeholder="3.85 atau -1" value={form.rr_skenario} onChange={e => setForm(f => ({ ...f, rr_skenario: e.target.value }))} style={inputStyle} />
+                  </Field>
+                </>)}
+                <Field label="RUNNING TERTINGGI (R)">
+                  <input type="number" step="0.01" min="0" placeholder="mis. 1.5" value={form.mfe_r} onChange={e => setForm(f => ({ ...f, mfe_r: e.target.value }))} style={inputStyle} />
+                </Field>
+                <Field label="BALIK KE ENTRY SETELAH RUNNING (R)">
+                  <input type="number" step="0.01" min="0" placeholder="0 = tidak pernah balik" value={form.r_balik_entry} onChange={e => setForm(f => ({ ...f, r_balik_entry: e.target.value }))} style={inputStyle} />
+                </Field>
+              </div>
+            </details>
+          )}
+
           <div style={{ display: 'flex', gap: 10, marginTop: 20, alignItems: 'center' }}>
             <button onClick={handleSave} disabled={saving}
               style={{ fontFamily: C.mono, fontSize: 12, background: G.gold, border: 'none', color: '#fff', padding: '10px 28px', borderRadius: 6, cursor: saving ? 'not-allowed' : 'pointer', opacity: saving ? 0.7 : 1, letterSpacing: 1 }}>
@@ -949,6 +1025,12 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
                       <td style={{ padding: '8px 10px', color: C.muted }}>{e.sesi}</td>
                       <td style={{ padding: '8px 10px' }}>
                         <span style={{ color: HASIL_COLOR[e.hasil] ?? C.text, fontWeight: 600 }}>{e.hasil}</span>
+                        {HASIL_SKIP.includes(e.hasil) && e.hasil_skenario && (
+                          <div title="Hasil kalau setup ini di-entry — tidak dihitung ke equity"
+                            style={{ fontSize: 9.5, marginTop: 2, whiteSpace: 'nowrap', color: HASIL_COLOR[e.hasil_skenario] ?? C.muted, opacity: 0.85 }}>
+                            Skenario: {labelSkenario(e)}
+                          </div>
+                        )}
                       </td>
                       <td style={{ padding: '8px 10px', color: C.warn }}>{e.rr ?? '—'}</td>
                       <td style={{ padding: '8px 10px', color: (e.pnl ?? 0) >= 0 ? C.up : C.down, fontWeight: 600 }}>
@@ -975,6 +1057,12 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
                         ) : <span style={{ color: C.dim, fontSize: 10 }}>—</span>}
                       </td>
                       <td style={{ padding: '8px 10px', whiteSpace: 'nowrap' }} onClick={ev => ev.stopPropagation()}>
+                        {HASIL_SKIP.includes(e.hasil) && e.hasil_skenario && (
+                          <button onClick={() => handleJadikanEntry(e)} title="Pindahkan hasil skenario jadi hasil sebenarnya (dihitung ke equity setelah disimpan)"
+                            style={{ background: 'rgba(96,165,250,0.08)', border: '1px solid rgba(96,165,250,0.4)', color: '#60a5fa', padding: '3px 8px', borderRadius: 4, cursor: 'pointer', fontSize: 10, marginRight: 4 }}>
+                            Jadikan Entry
+                          </button>
+                        )}
                         <button onClick={() => handleEdit(e)}
                           style={{ background: 'transparent', border: `1px solid ${C.border2}`, color: C.muted, padding: '3px 8px', borderRadius: 4, cursor: 'pointer', fontSize: 10, marginRight: 4 }}>
                           Edit
@@ -1099,6 +1187,63 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
               );
             })()}
           </Panel>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <Panel judul="Setup yang Di-skip" sub="Baris No Entry / Miss Entry yang diisi hasil skenarionya. Tidak dihitung ke equity.">
+              {skip.total.jumlah === 0 ? <Kosong teks="Belum ada setup skip dengan hasil skenario. Isi di form: Data simulasi → Kalau di-entry, hasilnya." /> : (
+                <div style={{ overflowX: 'auto' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontFamily: C.mono, fontSize: 12 }}>
+                    <thead>
+                      <tr style={{ borderBottom: `1px solid ${C.border2}` }}>
+                        {['Alasan skip','Jumlah','TP','SL','Win Rate','Total R kalau diambil'].map(h => (
+                          <th key={h} style={{ padding: '8px 10px', textAlign: 'left', color: C.muted, fontFamily: C.sans, fontWeight: 600, whiteSpace: 'nowrap' }}>{h}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {[...skip.grup, skip.total].map((g, i, arr) => {
+                        const tot = i === arr.length - 1;
+                        return (
+                          <tr key={(tot ? '_' : '') + g.kunci} style={{ borderBottom: `1px solid ${C.border}`, background: tot ? 'rgba(255,255,255,0.04)' : 'transparent', fontWeight: tot ? 700 : 400 }}>
+                            <td style={{ padding: '9px 10px', fontFamily: C.sans, minWidth: 160 }}>{tot ? 'Kalau semua skip diambil' : g.kunci}</td>
+                            <td style={{ padding: '9px 10px' }}>{g.jumlah}</td>
+                            <td style={{ padding: '9px 10px', color: '#4ade80' }}>{g.tp}</td>
+                            <td style={{ padding: '9px 10px', color: '#f87171' }}>{g.sl}</td>
+                            <td style={{ padding: '9px 10px', color: g.winRate >= 50 ? '#4ade80' : '#f87171' }}>{g.tp + g.sl ? g.winRate.toFixed(0) + '%' : '—'}</td>
+                            <td style={{ padding: '9px 10px', color: g.totalR >= 0 ? '#4ade80' : '#f87171', fontWeight: 700 }}>{g.totalR >= 0 ? '+' : ''}{g.totalR}R</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </Panel>
+            <Panel judul="Simulasi Break Even" sub="SL dipindah ke harga entry saat harga sudah jalan X R. Butuh isian running di Data simulasi.">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14, fontFamily: C.sans, fontSize: 12.5 }}>
+                <span style={{ color: C.muted }}>BE di</span>
+                <input type="number" step="0.1" min="0" placeholder="1" value={beX} onChange={e => setBeX(e.target.value)} style={{ ...inputStyle, width: 90 }} />
+                <span style={{ color: C.muted }}>R</span>
+              </div>
+              {!sim ? <Kosong teks="Isi angka BE (mis. 1) untuk membandingkan hasil asli dengan hasil kalau pakai BE." /> : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontFamily: C.mono, fontSize: 12.5 }}>
+                  {[
+                    ['Total R', `${sim.rAsli >= 0 ? '+' : ''}${sim.rAsli}R`, `${sim.rBE >= 0 ? '+' : ''}${sim.rBE}R`, sim.rBE - sim.rAsli],
+                    ['Win rate', `${sim.wrAsli.toFixed(0)}%`, `${sim.wrBE.toFixed(0)}%`, sim.wrBE - sim.wrAsli],
+                  ].map(([label, asli, be, selisih]) => (
+                    <div key={label as string} style={{ display: 'grid', gridTemplateColumns: '90px 1fr 1fr', gap: 10, alignItems: 'center' }}>
+                      <span style={{ color: C.muted, fontFamily: C.sans }}>{label}</span>
+                      <span>Asli <b>{asli}</b></span>
+                      <span>Pakai BE <b style={{ color: (selisih as number) >= 0 ? '#4ade80' : '#f87171' }}>{be}</b></span>
+                    </div>
+                  ))}
+                  <div style={{ fontFamily: C.sans, fontSize: 12, color: C.muted, lineHeight: 1.6, borderTop: `1px solid ${C.border}`, paddingTop: 10 }}>
+                    Dari {sim.trade} trade: <b style={{ color: '#4ade80' }}>{sim.slKeBE}</b> SL jadi BE (terselamatkan), <b style={{ color: '#f87171' }}>{sim.tpKeBE}</b> TP jadi BE (TP hilang).
+                    {sim.tanpaData > 0 && <> {sim.tanpaData} trade belum punya data running, dihitung sesuai hasil asli.</>}
+                  </div>
+                </div>
+              )}
+            </Panel>
+          </div>
           <div className="jr-2b">
             <Panel judul="Net Profit BUY vs SELL" sub="Semua trade yang tercatat.">
               <BatangProfit data={arahData} />

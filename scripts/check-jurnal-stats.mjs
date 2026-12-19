@@ -76,4 +76,42 @@ assert.equal(perf[0].kunci, 'Simple SMC – Entry', 'urut dari total R terbesar'
 const gagal = L.performaSetup(Array.from({ length: 5 }, () => ps('X', 'Stop Loss', -1, -50)));
 assert.equal(gagal[0].status, 'gagal');
 
+// ── Simulasi Break Even ──
+const sb = (hasil, rr, mfe_r = null, r_balik_entry = null) => ({ tanggal: '2026-11-01', direction: 'Buy', hasil, rr, pnl: 0, mfe_r, r_balik_entry });
+const slMfe = sb('Stop Loss', -1, 1.5);
+assert.equal(L.rDenganBE(slMfe, 1), 0, 'SL yang sempat +1.5R kena BE di 1R');
+assert.equal(L.rDenganBE(slMfe, 2), -1, 'BE 2R belum terpicu');
+const tpBalik = sb('Take Profit', 3, 3, 1.2);
+assert.equal(L.rDenganBE(tpBalik, 1), 0, 'TP yang balik ke entry setelah 1.2R jadi BE');
+assert.equal(L.rDenganBE(tpBalik, 1.5), 3, 'BE 1.5R tidak terpicu');
+assert.equal(L.rDenganBE(sb('Take Profit', 3, 3, 0), 0.5), 3, 'tidak pernah balik ke entry');
+assert.equal(L.rDenganBE(sb('Stop Loss', -1), 1), null, 'tanpa data running');
+const sim = L.simulasiBE([slMfe, tpBalik, sb('Take Profit', 2, 2, 0), sb('Stop Loss', -1), sb('No Entry', null, 2, 2)], 1);
+assert.equal(sim.trade, 4, 'No Entry tidak dihitung');
+assert.equal(sim.rAsli, 3);
+assert.equal(sim.rBE, 1, '0 + 0 + 2 - 1');
+assert.equal(sim.tpKeBE, 1); assert.equal(sim.slKeBE, 1); assert.equal(sim.tanpaData, 1);
+assert.equal(sim.wrAsli, 50);
+assert.equal(sim.wrBE, 50, 'TP/(TP+SL) — BE tidak dihitung');
+
+// ── Ringkasan setup yang di-skip ──
+const sk = (setup, hasil, hasil_skenario, rr_skenario) => ({ tanggal: '2026-11-01', direction: 'Buy', hasil, pnl: null, setup, hasil_skenario, rr_skenario });
+const rs = L.ringkasSkip([
+  sk('Skip – A', 'No Entry', 'Take Profit', 3),
+  sk('Skip – A', 'No Entry', 'Stop Loss', null),
+  sk('Skip – B', 'Miss Entry', 'Take Profit', 2),
+  sk('Skip – C', 'No Entry', null, null),
+  sk('Simple SMC', 'Take Profit', 'Take Profit', 5),
+]);
+const gA = rs.grup.find(g => g.kunci === 'Skip – A');
+assert.deepEqual([gA.jumlah, gA.tp, gA.sl, gA.winRate, gA.totalR], [2, 1, 1, 50, 2], 'SL tanpa rr = -1');
+assert.equal(rs.grup.length, 2, 'skip tanpa skenario & trade nyata diabaikan');
+assert.equal(rs.total.jumlah, 3); assert.equal(rs.total.totalR, 4);
+
+// Review: SL dengan r_balik_entry 0 tetap pakai mfe_r (SL pasti lewat entry)
+assert.equal(L.rDenganBE(sb('Stop Loss', -1, 1.5, 0), 1), 0, 'SL balik=0 tapi mfe 1.5 → BE');
+// Review: SL skenario yang diketik positif tetap rugi
+const rsPos = L.ringkasSkip([sk('Skip – D', 'No Entry', 'Stop Loss', 1)]);
+assert.equal(rsPos.total.totalR, -1, 'SL skenario +1 dibaca -1R');
+
 console.log('check-jurnal-stats: OK');
