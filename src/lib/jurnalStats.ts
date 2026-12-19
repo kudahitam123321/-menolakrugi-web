@@ -88,3 +88,44 @@ export function arahDari(t: TradeJurnal): string {
   const a = (t.direction || '').toLowerCase();
   return a.startsWith('b') ? 'BUY' : a.startsWith('s') ? 'SELL' : '—';
 }
+
+export interface PerformaSetup {
+  kunci: string; trade: number; tp: number; sl: number; lain: number;
+  pnl: number; winRate: number; totalR: number; rataR: number;
+  /** 'berhasil' = rata R > 0, 'gagal' = rata R ≤ 0, 'sampel' = belum 5 trade. */
+  status: 'berhasil' | 'gagal' | 'sampel';
+}
+
+/** R satu trade dari hasilnya: TP / SL Profit = +RR, Stop Loss = -1R, lainnya 0. */
+export function rDari(t: { hasil: string; rr?: number | null }): number {
+  if (t.hasil === 'Stop Loss') return -1;
+  if (t.hasil === 'Take Profit' || t.hasil === 'SL Profit') return Math.abs(Number(t.rr) || 0);
+  return 0;
+}
+
+export const MIN_SAMPEL_SETUP = 5;
+
+/** Klasifikasi per jenis setup: mana yang sering berhasil, mana yang sering gagal. Urut dari total R terbesar. */
+export function performaSetup<T extends TradeJurnal & { setup?: string | null; rr?: number | null }>(list: T[]): PerformaSetup[] {
+  const map = new Map<string, PerformaSetup>();
+  for (const t of list) {
+    if (BUKAN_TRADE.includes(t.hasil)) continue;
+    const k = (t.setup || '').trim() || 'Tanpa setup';
+    const g = map.get(k) || { kunci: k, trade: 0, tp: 0, sl: 0, lain: 0, pnl: 0, winRate: 0, totalR: 0, rataR: 0, status: 'sampel' as const };
+    g.trade++;
+    if (t.hasil === 'Take Profit') g.tp++;
+    else if (t.hasil === 'Stop Loss') g.sl++;
+    else g.lain++;
+    g.pnl += t.pnl ?? 0;
+    g.totalR = Math.round((g.totalR + rDari(t)) * 100) / 100;
+    map.set(k, g);
+  }
+  return [...map.values()].map(g => {
+    const rataR = Math.round((g.totalR / g.trade) * 100) / 100;
+    return {
+      ...g, rataR,
+      winRate: g.tp + g.sl ? (g.tp / (g.tp + g.sl)) * 100 : 0,
+      status: g.trade < MIN_SAMPEL_SETUP ? 'sampel' : rataR > 0 ? 'berhasil' : 'gagal',
+    } as PerformaSetup;
+  }).sort((a, b) => b.totalR - a.totalR || b.trade - a.trade);
+}

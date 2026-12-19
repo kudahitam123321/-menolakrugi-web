@@ -3,7 +3,7 @@ import { supabase } from '../../lib/supabase';
 import * as XLSX from 'xlsx';
 import { Upload, Download, Trash2 } from 'lucide-react';
 import { bacaSeen, isKoreksiBaru, hitungKoreksiBaru, type JournalReview } from '../../lib/koreksiJurnal';
-import { seriEquity, maxDrawdown, expectancy, kelompokkan, hariDari, arahDari, NAMA_HARI } from '../../lib/jurnalStats';
+import { seriEquity, maxDrawdown, expectancy, kelompokkan, hariDari, arahDari, NAMA_HARI, performaSetup, rDari, MIN_SAMPEL_SETUP } from '../../lib/jurnalStats';
 import KelolaAkun from '../../components/jurnal/KelolaAkun';
 import RiwayatEvaluasi from '../../components/jurnal/RiwayatEvaluasi';
 import { akunUtama, tradeAkun, equityAwalAkun, SEMUA_AKUN, type AkunTrading } from '../../lib/akunTrading';
@@ -33,7 +33,8 @@ const PAIR_GROUPS = [
   { group: 'US Bonds',       pairs: ['US02Y','US05Y','US10Y','US30Y'] },
 ];
 const TFS      = ['M1','M5','M15','M30','H1','H4','D1','W1'];
-const SETUPS   = ['Follow Trend BIAS','Counter Trend BIAS'];
+// Pilihan cepat; member juga bisa mengetik nama setup sendiri (input + datalist).
+const SETUPS   = ['Follow Trend BIAS','Counter Trend BIAS','Simple SMC – Entry','Simple SMC – Deep','Simple SMC Stack – Entry','Simple SMC Stack – Deep','Counter H1 – Stack','SCOB'];
 const BIASES   = ['D1','H1','M15'];
 const DIRS     = ['Buy','Sell'];
 const SESIS    = ['Asia','London','New York','00-05'];
@@ -160,6 +161,20 @@ function PairSelector({ value, onChange, style }: { value: string; onChange: (v:
 
 // ── Helper ───────────────────────────────────────────────────────────────────
 // ── Input Field ───────────────────────────────────────────────────────────────
+/** Link snapshot TradingView (tradingview.com/x/ID/) → URL gambar PNG-nya; selain itu dipakai apa adanya. */
+function gambarChart(url: string): string {
+  const m = url.match(/tradingview\.com\/x\/([A-Za-z0-9]+)/);
+  return m ? `https://s3.tradingview.com/snapshots/${m[1][0].toLowerCase()}/${m[1]}.png` : url;
+}
+
+/** Teks catatan dengan URL yang bisa diklik. */
+function TeksLink({ teks }: { teks: string }) {
+  const bagian = teks.split(/(https?:\/\/\S+)/g);
+  return <>{bagian.map((b, i) => /^https?:\/\//.test(b)
+    ? <a key={i} href={b} target="_blank" rel="noreferrer" style={{ color: '#60a5fa', wordBreak: 'break-all' }}>{b}</a>
+    : <React.Fragment key={i}>{b}</React.Fragment>)}</>;
+}
+
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
@@ -200,6 +215,17 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
   const [settingsMsg, setSettingsMsg]       = useState('');
   const [filterPair, setFilterPair] = useState('');
   const [filterHasil, setFilterHasil] = useState('');
+  const [filterSetup, setFilterSetup] = useState('');
+  const [bukaId, setBukaId] = useState<string | null>(null);
+  // Lebar area tabel: detail trade yang dibuka dibatasi selebar layar, bukan selebar tabel.
+  const [lebarTabel, setLebarTabel] = useState(0);
+  const roTabel = useRef<ResizeObserver | null>(null);
+  const refTabel = useCallback((el: HTMLDivElement | null) => {
+    roTabel.current?.disconnect();
+    if (!el) return;
+    roTabel.current = new ResizeObserver(() => setLebarTabel(el.clientWidth));
+    roTabel.current.observe(el);
+  }, []);
   const [showDeleteAll, setShowDeleteAll] = useState(false);
   const [deletingAll, setDeletingAll] = useState(false);
 
@@ -554,6 +580,7 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
   const filtered = entriesWithEquity().filter(e =>
     (!filterPair || e.pair === filterPair) &&
     (!filterHasil || e.hasil === filterHasil) &&
+    (!filterSetup || (e.setup || '').trim() === filterSetup) &&
     (!filterKoreksi || !!((e as any).admin_note || '').trim())
   );
   const jmlKoreksi = entries.filter(e => ((e as any).admin_note || '').trim()).length;
@@ -569,6 +596,8 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
   const expect  = expectancy(entries);
   const impas   = s.avgRR > 0 ? 100 / (1 + s.avgRR) : null;
   const arahData = kelompokkan(entries, arahDari, ['BUY', 'SELL']);
+  const perSetup = performaSetup(entries);
+  const setupOpsi = [...new Set([...SETUPS, ...entries.map(e => (e.setup || '').trim()).filter(Boolean)])];
   const jmlBuy  = entries.filter(e => arahDari(e) === 'BUY').length;
   const jmlSell = entries.filter(e => arahDari(e) === 'SELL').length;
   const gainPct = eqAwal ? (s.totalPnl / eqAwal) * 100 : 0;
@@ -758,9 +787,11 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
               </select>
             </Field>
             <Field label="SETUP">
-              <select value={form.setup} onChange={e => setForm(f => ({ ...f, setup: e.target.value }))} style={selectStyle}>
-                {SETUPS.map(s => <option key={s} value={s}>{s}</option>)}
-              </select>
+              <input list="jr-setup-opsi" value={form.setup} placeholder="Pilih atau ketik setup…"
+                onChange={e => setForm(f => ({ ...f, setup: e.target.value }))} style={inputStyle} />
+              <datalist id="jr-setup-opsi">
+                {setupOpsi.map(s => <option key={s} value={s} />)}
+              </datalist>
             </Field>
             <Field label="BIAS">
               <select value={form.bias} onChange={e => setForm(f => ({ ...f, bias: e.target.value }))} style={{ ...selectStyle, color: '#60a5fa' }}>
@@ -866,6 +897,11 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
               <option value="">Semua Hasil</option>
               {HASILS.map(h => <option key={h} value={h}>{h}</option>)}
             </select>
+            <select value={filterSetup} onChange={e => setFilterSetup(e.target.value)}
+              style={{ ...selectStyle, width: 'auto', background: C.panel, border: `1px solid ${C.border2}` }}>
+              <option value="">Semua Setup</option>
+              {setupOpsi.filter(x => entries.some(e => (e.setup || '').trim() === x)).map(x => <option key={x} value={x}>{x}</option>)}
+            </select>
             {jmlKoreksi > 0 && (
               <button onClick={() => setFilterKoreksi(v => !v)}
                 style={{ fontFamily: C.mono, fontSize: 11, background: filterKoreksi ? '#052e16' : C.panel, border: `1px solid ${filterKoreksi ? G.gold : C.border2}`, color: filterKoreksi ? G.gold : C.muted, padding: '6px 12px', borderRadius: 6, cursor: 'pointer' }}>
@@ -883,20 +919,26 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
               <span style={{ color: G.gold, cursor: 'pointer' }} onClick={() => setTab('input')}>+ Tambah trade pertama</span>
             </div>
           ) : (
-            <div style={{ overflowX: 'auto' }}>
+            <div ref={refTabel} style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontFamily: C.mono, fontSize: 11 }}>
                 <thead>
                   <tr style={{ borderBottom: `1px solid ${C.border2}` }}>
-                    {['NO','TGL', ...(tampilKolomAkun ? ['AKUN'] : []),'PAIR','TF','SETUP','DIR','SESI','HASIL','RR','PNL ($)','EQUITY ($)','EMOSI','KOREKSI',''].map(h => (
-                      <th key={h} style={{ padding: '8px 10px', textAlign: 'left', color: C.dim, fontWeight: 600, whiteSpace: 'nowrap' }}>{h}</th>
+                    {['','NO','TGL', ...(tampilKolomAkun ? ['AKUN'] : []),'PAIR','TF','SETUP','DIR','SESI','HASIL','RR','PNL ($)','EQUITY ($)','EMOSI','CATATAN','KOREKSI',''].map((h, hi) => (
+                      <th key={hi} style={{ padding: '8px 10px', textAlign: 'left', color: C.dim, fontWeight: 600, whiteSpace: 'nowrap' }}>{h}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
-                  {filtered.map((e, i) => (
-                    <tr key={e.id} style={{ borderBottom: `1px solid ${C.border}`, transition: 'background .15s' }}
-                      onMouseEnter={ev => (ev.currentTarget.style.background = '#161616')}
-                      onMouseLeave={ev => (ev.currentTarget.style.background = 'transparent')}>
+                  {filtered.map((e, i) => {
+                    const buka = bukaId === e.id;
+                    const catatan = (e.alasan || e.keterangan || '').trim();
+                    const charts = [e.chart1_url, e.chart2_url, e.chart3_url].filter(u => (u || '').trim());
+                    return (<React.Fragment key={e.id}>
+                    <tr style={{ borderBottom: buka ? 'none' : `1px solid ${C.border}`, transition: 'background .15s', cursor: 'pointer', background: buka ? 'rgba(255,255,255,0.04)' : 'transparent' }}
+                      onClick={() => setBukaId(buka ? null : e.id)}
+                      onMouseEnter={ev => { if (!buka) ev.currentTarget.style.background = 'rgba(255,255,255,0.04)'; }}
+                      onMouseLeave={ev => { if (!buka) ev.currentTarget.style.background = 'transparent'; }}>
+                      <td style={{ padding: '8px 4px 8px 10px', color: G.gold, fontSize: 10 }}>{buka ? '▾' : '▸'}</td>
                       <td style={{ padding: '8px 10px', color: C.muted }}>{filtered.length - i}</td>
                       <td style={{ padding: '8px 10px', whiteSpace: 'nowrap' }}>{e.tanggal}</td>
                       {tampilKolomAkun && <td style={{ padding: '8px 10px', whiteSpace: 'nowrap', color: C.text }}>{namaAkun(e.account_id)}</td>}
@@ -914,6 +956,11 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
                       </td>
                       <td style={{ padding: '8px 10px' }}>${e.computedEquity.toFixed(0)}</td>
                       <td style={{ padding: '8px 10px', color: C.muted }}>{e.emosi}</td>
+                      <td style={{ padding: '8px 10px', maxWidth: 260, color: catatan ? C.text : C.dim }}>
+                        <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontFamily: C.sans, fontSize: 11.5 }}>
+                          {charts.length > 0 && <span style={{ color: '#60a5fa', marginRight: 6 }}>🖼 {charts.length}</span>}{catatan || '—'}
+                        </div>
+                      </td>
                       {/* Admin note */}
                       <td style={{ padding: '8px 10px', minWidth: 200 }}>
                         {(e as any).admin_note ? (
@@ -927,7 +974,7 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
                           </div>
                         ) : <span style={{ color: C.dim, fontSize: 10 }}>—</span>}
                       </td>
-                      <td style={{ padding: '8px 10px', whiteSpace: 'nowrap' }}>
+                      <td style={{ padding: '8px 10px', whiteSpace: 'nowrap' }} onClick={ev => ev.stopPropagation()}>
                         <button onClick={() => handleEdit(e)}
                           style={{ background: 'transparent', border: `1px solid ${C.border2}`, color: C.muted, padding: '3px 8px', borderRadius: 4, cursor: 'pointer', fontSize: 10, marginRight: 4 }}>
                           Edit
@@ -938,7 +985,42 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
                         </button>
                       </td>
                     </tr>
-                  ))}
+                    {buka && (
+                      <tr style={{ borderBottom: `1px solid ${C.border}`, background: 'rgba(255,255,255,0.04)' }}>
+                        <td colSpan={99} style={{ padding: 0 }}>
+                          <div style={{ position: 'sticky', left: 0, boxSizing: 'border-box', width: lebarTabel || '100%', padding: '4px 16px 16px 32px' }}>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 10, fontFamily: C.mono, fontSize: 10.5 }}>
+                            {[['BIAS', e.bias], ['POI', e.poi], ['FIBO', e.fibo], ['R', ['Take Profit','Stop Loss','SL Profit','Break Even'].includes(e.hasil) ? (rDari(e) >= 0 ? '+' : '') + rDari(e) + 'R' : '']].filter(([, v]) => (v || '').toString().trim()).map(([k, v]) => (
+                              <span key={k} style={{ background: 'rgba(255,255,255,0.06)', border: `1px solid ${C.border}`, borderRadius: 999, padding: '3px 10px', color: C.text }}>
+                                <span style={{ color: C.dim }}>{k}</span> {v}
+                              </span>
+                            ))}
+                          </div>
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 12 }}>
+                            {[['ALASAN ENTRY', e.alasan], ['KETERANGAN', e.keterangan]].map(([k, v]) => (
+                              <div key={k} style={{ background: 'rgba(0,0,0,0.25)', border: `1px solid ${C.border}`, borderRadius: 8, padding: '10px 12px' }}>
+                                <div style={{ fontFamily: C.mono, fontSize: 9, color: G.gold, letterSpacing: 1, marginBottom: 5 }}>{k}</div>
+                                <div style={{ fontFamily: C.sans, fontSize: 12.5, lineHeight: 1.6, color: v ? C.text : C.dim, whiteSpace: 'pre-wrap' }}>{v ? <TeksLink teks={v} /> : 'Belum diisi.'}</div>
+                              </div>
+                            ))}
+                          </div>
+                          {charts.length > 0 && (
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10, marginTop: 12 }}>
+                              {charts.map((u, ci) => (
+                                <a key={ci} href={u} target="_blank" rel="noreferrer" style={{ display: 'block', textDecoration: 'none', border: `1px solid ${C.border}`, borderRadius: 8, overflow: 'hidden', background: 'rgba(0,0,0,0.3)' }}>
+                                  <img src={gambarChart(u)} alt={`Chart ${ci + 1}`} loading="lazy" style={{ width: '100%', display: 'block', aspectRatio: '16/9', objectFit: 'cover' }}
+                                    onError={ev => { (ev.currentTarget as HTMLImageElement).style.display = 'none'; }} />
+                                  <div style={{ fontFamily: C.mono, fontSize: 10, color: '#60a5fa', padding: '6px 10px' }}>Chart {ci + 1} ↗</div>
+                                </a>
+                              ))}
+                            </div>
+                          )}
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                    </React.Fragment>);
+                  })}
                 </tbody>
               </table>
             </div>
@@ -965,6 +1047,58 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
               <GrafikEquity seri={seri} equityAwal={eqAwal} />
             </Panel>
           </div>
+          <Panel judul="Performa per Setup" sub={`Mana setup yang sering berhasil dan mana yang sering gagal. R: TP = +RR, SL = −1R. Status muncul setelah ${MIN_SAMPEL_SETUP} trade. Klik baris untuk melihat trade-nya.`}>
+            {perSetup.length === 0 ? <Kosong teks="Belum ada trade." /> : (() => {
+              const maksR = Math.max(...perSetup.map(g => Math.abs(g.totalR)), 1);
+              const STATUS = {
+                berhasil: { teks: '✅ Sering berhasil', warna: '#4ade80', bg: 'rgba(74,222,128,0.12)' },
+                gagal:    { teks: '❌ Sering gagal',    warna: '#f87171', bg: 'rgba(248,113,113,0.12)' },
+                sampel:   { teks: '⏳ Sampel kurang',   warna: '#94A3B8', bg: 'rgba(148,163,184,0.12)' },
+              } as const;
+              return (
+                <div style={{ overflowX: 'auto' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontFamily: C.mono, fontSize: 12 }}>
+                    <thead>
+                      <tr style={{ borderBottom: `1px solid ${C.border2}` }}>
+                        {['Setup','Trade','TP','SL','Win Rate','Total R','Rata-rata R','Net Profit','Status'].map(h => (
+                          <th key={h} style={{ padding: '8px 10px', textAlign: 'left', color: C.muted, fontFamily: C.sans, fontWeight: 600, whiteSpace: 'nowrap' }}>{h}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {perSetup.map(g => {
+                        const st = STATUS[g.status];
+                        const warnaR = g.totalR >= 0 ? '#4ade80' : '#f87171';
+                        return (
+                          <tr key={g.kunci} title="Lihat trade setup ini" style={{ borderBottom: `1px solid ${C.border}`, cursor: 'pointer' }}
+                            onClick={() => { setFilterSetup(g.kunci === 'Tanpa setup' ? '' : g.kunci); setTab('tabel'); }}
+                            onMouseEnter={ev => (ev.currentTarget.style.background = 'rgba(255,255,255,0.04)')}
+                            onMouseLeave={ev => (ev.currentTarget.style.background = 'transparent')}>
+                            <td style={{ padding: '9px 10px', fontFamily: C.sans, fontWeight: 600, minWidth: 180 }}>
+                              {g.kunci}
+                              <div style={{ height: 5, marginTop: 5, background: 'rgba(255,255,255,0.07)', borderRadius: 3, overflow: 'hidden' }}>
+                                <div style={{ height: '100%', width: `${(Math.abs(g.totalR) / maksR) * 100}%`, background: warnaR, borderRadius: 3 }} />
+                              </div>
+                            </td>
+                            <td style={{ padding: '9px 10px' }}>{g.trade}</td>
+                            <td style={{ padding: '9px 10px', color: '#4ade80' }}>{g.tp}</td>
+                            <td style={{ padding: '9px 10px', color: '#f87171' }}>{g.sl}</td>
+                            <td style={{ padding: '9px 10px', color: g.winRate >= 50 ? '#4ade80' : '#f87171' }}>{g.tp + g.sl ? g.winRate.toFixed(0) + '%' : '—'}</td>
+                            <td style={{ padding: '9px 10px', color: warnaR, fontWeight: 700 }}>{g.totalR >= 0 ? '+' : ''}{g.totalR}R</td>
+                            <td style={{ padding: '9px 10px', color: g.rataR >= 0 ? '#4ade80' : '#f87171' }}>{g.rataR >= 0 ? '+' : ''}{g.rataR.toFixed(2)}R</td>
+                            <td style={{ padding: '9px 10px', color: g.pnl >= 0 ? '#4ade80' : '#f87171' }}>{uang(g.pnl)}</td>
+                            <td style={{ padding: '9px 10px', whiteSpace: 'nowrap' }}>
+                              <span style={{ fontFamily: C.sans, fontSize: 11, fontWeight: 600, color: st.warna, background: st.bg, padding: '3px 10px', borderRadius: 999 }}>{st.teks}</span>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              );
+            })()}
+          </Panel>
           <div className="jr-2b">
             <Panel judul="Net Profit BUY vs SELL" sub="Semua trade yang tercatat.">
               <BatangProfit data={arahData} />
@@ -1057,7 +1191,7 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
           <Panel judul="Per Pair" sub="Pair mana yang paling cocok untukmu.">
             <BarisKelompok data={kelompokkan(entries, e => e.pair)} />
           </Panel>
-          <Panel judul="Per Setup" sub="Follow trend vs counter trend.">
+          <Panel judul="Per Setup" sub="Net profit dan win rate tiap jenis setup.">
             <BarisKelompok data={kelompokkan(entries, e => e.setup)} />
           </Panel>
           <Panel judul="Per FIBO Entry" sub="Entry di level FIBO mana yang paling berhasil.">

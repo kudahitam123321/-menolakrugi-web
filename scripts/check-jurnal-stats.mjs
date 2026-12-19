@@ -48,4 +48,32 @@ assert.equal(L.hariDari('2026-11-02'), 'Senin');
 assert.equal(L.hariDari('2026-11-08'), 'Minggu');
 assert.equal(L.hariDari(''), '—');
 
+// Performa per setup: R dari kolom rr, status butuh minimal 5 trade.
+const ps = (setup, hasil, rr, pnl) => ({ tanggal: '2026-12-01', direction: 'Buy', setup, hasil, rr, pnl });
+const perf = L.performaSetup([
+  ps('Counter H1 – Stack', 'Stop Loss', -1, -50),
+  ps(' Counter H1 – Stack ', 'Take Profit', 1.5, 75),
+  ps('Simple SMC – Entry', 'Take Profit', 2, 100),
+  ps('Simple SMC – Entry', 'Take Profit', 2, 100),
+  ps('Simple SMC – Entry', 'Stop Loss', -1, -50),
+  ps('Simple SMC – Entry', 'Break Even', 0, 0),
+  ps('Simple SMC – Entry', 'Stop Loss', -1, -50),
+  ps('Simple SMC – Entry', 'Miss Entry', null, null),
+  ps('', 'Stop Loss', -1, -50),
+]);
+const smc = perf.find(g => g.kunci === 'Simple SMC – Entry');
+assert.equal(smc.trade, 5, 'Miss Entry tidak dihitung');
+assert.equal(smc.tp, 2); assert.equal(smc.sl, 2); assert.equal(smc.lain, 1);
+assert.equal(smc.totalR, 2);
+assert.equal(smc.rataR, 0.4);
+assert.equal(smc.winRate, 50);
+assert.equal(smc.status, 'berhasil', 'rata R > 0 dengan >= 5 trade');
+const cnt = perf.find(g => g.kunci === 'Counter H1 – Stack');
+assert.equal(cnt.trade, 2, 'nama setup di-trim');
+assert.equal(cnt.status, 'sampel', 'kurang dari 5 trade');
+assert.ok(perf.find(g => g.kunci === 'Tanpa setup'), 'setup kosong dikelompokkan');
+assert.equal(perf[0].kunci, 'Simple SMC – Entry', 'urut dari total R terbesar');
+const gagal = L.performaSetup(Array.from({ length: 5 }, () => ps('X', 'Stop Loss', -1, -50)));
+assert.equal(gagal[0].status, 'gagal');
+
 console.log('check-jurnal-stats: OK');
