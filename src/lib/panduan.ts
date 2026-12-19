@@ -7,7 +7,8 @@ export type BlokPanduan =
   | { jenis: 'poin'; judul?: string; isi: string[] }
   | { jenis: 'tabel'; kolom: string[]; baris: string[][] }
   | { jenis: 'tips' | 'awas'; isi: string }
-  | { jenis: 'tautan'; label: string; href: string; ket?: string };
+  | { jenis: 'tautan'; label: string; href: string; ket?: string }
+  | { jenis: 'gambar'; src: string; alt: string; ket?: string };
 
 export interface TopikPanduan {
   id: string;
@@ -23,7 +24,7 @@ export const GRUP: { id: GrupPanduan; nama: string; ket: string }[] = [
   { id: 'akun', nama: 'Akun', ket: 'Login, password, Discord' },
   { id: 'kelas', nama: 'Kelas', ket: 'Beli, upgrade, naik Advanced' },
   { id: 'indikator', nama: 'Indikator', ket: 'Beli, pasang, klaim v5' },
-  { id: 'fitur', nama: 'Fitur Member', ket: '1-on-1, jurnal, prop firm' },
+  { id: 'fitur', nama: 'Fitur Member', ket: '1-on-1, isi jurnal, prop firm' },
 ];
 
 export const TOPIK: TopikPanduan[] = [
@@ -215,6 +216,84 @@ export const TOPIK: TopikPanduan[] = [
     ],
   },
   {
+    id: 'isi-jurnal', grup: 'fitur', judul: 'Cara mengisi jurnal (backtest & forward test)',
+    ringkas: 'Pisahkan akun backtest dan akun live, isi tiap kolom dengan benar, dan catat juga setup yang kamu skip.',
+    blok: [
+      { jenis: 'teks', isi: 'Jurnal yang rapi menjawab satu pertanyaan: setup mana yang benar-benar menghasilkan uang buat kamu. Backtest (latihan di replay TradingView) dan forward test (trading sungguhan di akun sendiri atau prop firm) dicatat di jurnal yang sama, tapi di akun yang berbeda.' },
+      { jenis: 'langkah', judul: '1. Siapkan akun di jurnal', isi: [
+        'Buka Jurnal Trading → Pengaturan → Kelola akun.',
+        'Buat satu akun untuk backtest, jenis Demo, misalnya "Backtest Gold". Equity awal bebas, contoh $10.000.',
+        'Buat akun untuk trading sungguhan: jenis Akun pribadi atau Prop firm, dengan equity awal sesuai saldo aslinya.',
+        'Jadikan akun live sebagai akun utama (tanda ★). Hanya akun utama yang dihitung di Peringkat dan Kompetisi, jadi akun backtest jangan dijadikan utama.',
+        'Sebelum menyimpan trade, pastikan kolom AKUN sudah benar.',
+      ] },
+      { jenis: 'gambar', src: '/panduan/jurnal/11-kelola-akun.jpg', alt: 'Kelola akun trading', ket: 'Pengaturan → Akun Trading: Akun Live jadi utama (★), Backtest Gold jenis Demo.' },
+      { jenis: 'gambar', src: '/panduan/jurnal/01-akun-kpi.jpg', alt: 'Pilih akun dan kartu KPI', ket: 'Pilih akun di atas. Kartu KPI: total trade, net profit, win rate, profit factor, max drawdown, expectancy. Menu tab di bawahnya.' },
+      { jenis: 'tabel', kolom: ['Kolom', 'Cara mengisi'], baris: [
+        ['Tanggal', 'Tanggal entry. Untuk backtest, tanggal di replay, bukan tanggal hari ini.'],
+        ['Pair · Timeframe', 'Pair yang ditradingkan dan TF entry (mis. XAUUSD, M5).'],
+        ['Setup', 'Pilih dari daftar atau ketik nama sendiri, mis. "Simple SMC – Entry". Pakai nama yang sama setiap kali supaya performa per setup terbaca. Untuk skip, awali dengan "Skip –" lalu alasannya.'],
+        ['Bias · Direction · Sesi', 'TF bias yang kamu ikuti (mis. H1), Buy atau Sell, dan sesi saat entry.'],
+        ['Hasil', 'Lihat tabel arti hasil di bawah.'],
+        ['RR', 'Hasil dalam R. TP 3R diisi 3, kena SL diisi -1, BE diisi 0.'],
+        ['PnL ($)', 'Untung/rugi dalam dolar. Backtest: R × risk per trade (risk $50 → TP 3R = 150, SL = -50). Live: angka asli dari broker.'],
+        ['POI · Fibo · Emosi', 'Zona entry, level fibo (Entry 0.725 / Deep 0.824), dan perasaanmu saat entry. Isi Emosi dengan jujur.'],
+        ['Alasan entry', 'Struktur bias dan LTF, leg yang dipakai, dan kenapa valid. Tulis singkat tapi lengkap.'],
+        ['Chart 1–3', 'Link gambar chart: 1 = TF bias, 2 = TF tengah, 3 = TF entry. Di TradingView tekan Alt+S, lalu tempel link-nya.'],
+        ['Keterangan', 'Jam terisi, jam TP/SL, dan pelajaran dari trade itu.'],
+      ] },
+      { jenis: 'gambar', src: '/panduan/jurnal/10-input-trade.jpg', alt: 'Contoh isi form trade', ket: 'Contoh trade backtest yang terisi lengkap (+ Input Trade / Edit).' },
+      { jenis: 'tabel', kolom: ['Hasil', 'Kapan dipakai', 'Masuk equity?'], baris: [
+        ['Take Profit', 'Kena TP', 'Ya'],
+        ['Stop Loss', 'Kena SL penuh', 'Ya'],
+        ['SL Profit', 'SL sudah digeser ke profit lalu kena', 'Ya'],
+        ['Break Even', 'SL sudah di harga entry lalu kena', 'Ya (0)'],
+        ['No Entry', 'Setup ada tapi sengaja kamu skip karena aturan', 'Tidak'],
+        ['Miss Entry', 'Mau entry tapi pending tidak terisi atau terlambat', 'Tidak'],
+        ['Running', 'Posisi masih terbuka, ubah setelah selesai', 'Tidak'],
+      ] },
+      { jenis: 'langkah', judul: '2. Catat juga setup yang kamu skip', isi: [
+        'Setiap setup yang kamu lewati karena aturan, catat dengan Hasil = No Entry dan Setup = "Skip – <alasan>", mis. "Skip – VL = IDM TF atas".',
+        'Setelah harga jalan, buka Data simulasi (opsional) → "Kalau di-entry, hasilnya": pilih TP atau SL, lalu isi RR skenario (TP 3.85, SL -1; dua peluru yang sama-sama SL boleh diisi -2).',
+        'Data ini tidak masuk equity. Ringkasan → panel "Setup yang Di-skip" menunjukkan winrate tiap alasan skip dan total R kalau semuanya diambil, jadi kamu tahu aturan skip mana yang benar-benar menyelamatkan.',
+        'Kalau ternyata setup itu seharusnya diambil, klik "Jadikan Entry" di Daftar Trade. Cek PnL-nya, lalu simpan; trade itu masuk hitungan equity.',
+      ] },
+      { jenis: 'gambar', src: '/panduan/jurnal/10b-input-skip.jpg', alt: 'Contoh baris skip', ket: 'Baris skip: Hasil No Entry, lalu isi Kalau di-entry hasilnya di Data simulasi.' },
+      { jenis: 'gambar', src: '/panduan/jurnal/04-setup-skip.jpg', alt: 'Panel Setup yang Di-skip', ket: 'Ringkasan → Setup yang Di-skip: winrate tiap alasan skip dan total R kalau semuanya diambil.' },
+      { jenis: 'langkah', judul: '3. Isi data running (untuk simulasi Break Even)', isi: [
+        'Running tertinggi (R): sejauh apa harga sempat jalan ke arah profit sebelum trade selesai. Contoh: SL 20 poin dan harga sempat profit 30 poin = 1.5.',
+        'Balik ke entry setelah running (R): R tertinggi yang dicapai sebelum harga kembali menyentuh harga entry. Isi 0 kalau harga tidak pernah balik ke entry sampai TP.',
+        'Contoh trade TP: running sampai 1.2R, balik ke entry, lalu lanjut ke TP 3R → Running tertinggi 3, Balik ke entry 1.2.',
+        'Contoh trade SL: sempat profit 1.5R lalu berbalik kena SL → cukup isi Running tertinggi 1.5.',
+        'Di Ringkasan → "Simulasi Break Even", isi "BE di X R" untuk melihat apakah memasang BE menaikkan atau menurunkan total R kamu.',
+      ] },
+      { jenis: 'gambar', src: '/panduan/jurnal/05-simulasi-be.jpg', alt: 'Panel Simulasi Break Even', ket: 'Contoh BE di 1R: total R dan win rate asli dibandingkan dengan pakai BE.' },
+      { jenis: 'poin', judul: '4. Fitur di setiap tab jurnal', isi: [
+        'Ringkasan: gauge Win Rate vs Impas (garis putih = win rate minimal supaya tidak rugi), grafik Pertumbuhan Equity, Performa per Setup, Setup yang Di-skip, Simulasi BE, BUY vs SELL, Drawdown, Streak & Rekor, Breakdown Hasil.',
+        'Analisa Waktu: performa per sesi, per hari, dan per bulan — untuk tahu jam dan hari terbaikmu.',
+        'Pair & Setup: performa per pair, per setup, per FIBO entry, dan per emosi saat entry.',
+        'Daftar Trade: semua trade, bisa disaring per setup/hasil. Klik baris untuk melihat alasan, keterangan, dan gambar chart. Tombol Edit, Hapus, dan Jadikan Entry (khusus skip).',
+        '+ Input Trade: form untuk mencatat trade baru.',
+        'Pengaturan: kelola akun trading dan target harian/bulanan. Import/Download Excel ada di kanan atas.',
+        'Koreksi mentor: kalau mentor mengoreksi trade, muncul label BARU dan kartu Evaluasi dari Mentor.',
+      ] },
+      { jenis: 'gambar', src: '/panduan/jurnal/02-ringkasan-equity.jpg', alt: 'Ringkasan: win rate dan equity', ket: 'Tab Ringkasan: Win Rate vs Impas dan Pertumbuhan Equity.' },
+      { jenis: 'gambar', src: '/panduan/jurnal/03-performa-setup.jpg', alt: 'Performa per Setup', ket: 'Performa per Setup: klik baris untuk melihat trade setup itu.' },
+      { jenis: 'gambar', src: '/panduan/jurnal/07-analisa-waktu.jpg', alt: 'Analisa Waktu', ket: 'Tab Analisa Waktu: per sesi dan per hari.' },
+      { jenis: 'gambar', src: '/panduan/jurnal/08-pair-setup.jpg', alt: 'Pair & Setup', ket: 'Tab Pair & Setup: performa per setup.' },
+      { jenis: 'gambar', src: '/panduan/jurnal/09-daftar-trade.jpg', alt: 'Daftar Trade', ket: 'Tab Daftar Trade: baris yang dibuka menampilkan alasan, keterangan, dan 3 gambar chart.' },
+      { jenis: 'poin', judul: 'Backtest vs forward test', isi: [
+        'Backtest: catat setiap setup yang muncul di replay, termasuk yang di-skip. Jangan pilih-pilih hanya yang menang; jurnal backtest yang jujur adalah dasar keputusan sistem.',
+        'Backtest: pakai risk per trade yang tetap (mis. $50 = 1R) supaya PnL bisa dibandingkan antar trade.',
+        'Forward test: isi PnL dari hasil broker, termasuk komisi. Kalau risk-nya berbeda-beda, RR tetap ditulis dalam R supaya statistik per setup tetap adil.',
+        'Forward test: tulis Emosi dan Keterangan setelah posisi selesai, selagi masih ingat.',
+        'Bandingkan winrate dan rata-rata R setup yang sama di akun backtest dan akun live. Kalau hasil live jauh di bawah backtest, biasanya masalahnya di eksekusi, bukan di setup.',
+      ] },
+      { jenis: 'tips', isi: 'Status "✅ Sering berhasil" di Performa per Setup baru muncul setelah 5 trade per setup. Kumpulkan sampel dulu sebelum menyimpulkan.' },
+      { jenis: 'awas', isi: 'Jangan masukkan trade backtest ke akun utama. Akun utama dihitung di Peringkat dan Kompetisi, jadi trade replay di sana membuat skor kamu tidak adil.' },
+    ],
+  },
+  {
     id: 'rules-propfirm', grup: 'fitur', judul: 'Rules prop firm',
     ringkas: 'Panduan drawdown, payout, news, dan larangan 9 prop firm, lengkap dengan contoh kasus berhitung.',
     blok: [
@@ -255,7 +334,7 @@ export function cariTopik(topik: TopikPanduan[], q: string): TopikPanduan[] {
   if (!k) return topik;
   return topik.filter((t) => {
     const teks = [t.judul, t.ringkas, ...t.blok.flatMap((b) =>
-      b.jenis === 'tabel' ? [...b.kolom, ...b.baris.flat()] : b.jenis === 'tautan' ? [b.label, b.ket ?? ''] : 'judul' in b && b.judul ? [b.judul, ...([] as string[]).concat(b.isi)] : ([] as string[]).concat(b.isi),
+      b.jenis === 'tabel' ? [...b.kolom, ...b.baris.flat()] : b.jenis === 'tautan' ? [b.label, b.ket ?? ''] : b.jenis === 'gambar' ? [b.alt, b.ket ?? ''] : 'judul' in b && b.judul ? [b.judul, ...([] as string[]).concat(b.isi)] : ([] as string[]).concat(b.isi),
     )].join(' ').toLowerCase();
     return k.split(/\s+/).every((w) => teks.includes(w));
   });

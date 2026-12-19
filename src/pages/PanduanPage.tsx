@@ -59,6 +59,12 @@ function Blok({ b }: { b: BlokPanduan }) {
       </table>
     </div>
   );
+  if (b.jenis === 'gambar') return (
+    <figure style={{ margin: '14px 0' }}>
+      <a href={b.src} target="_blank" rel="noopener"><img src={b.src} alt={b.alt} loading="lazy" style={{ width: '100%', borderRadius: 10, border: `1px solid ${LP.border}`, display: 'block' }} /></a>
+      {b.ket && <figcaption style={{ fontSize: 12.5, color: LP.muted, marginTop: 6 }}>{b.ket}</figcaption>}
+    </figure>
+  );
   if (b.jenis === 'tautan') return (
     <a href={b.href} target="_blank" rel="noopener" style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '14px 0', padding: '14px 16px', borderRadius: 10, border: '1px solid #16a34a', background: 'rgba(22,163,74,.07)', color: LP.text, textDecoration: 'none' }}>
       <BookOpen size={20} color="#16a34a" style={{ flexShrink: 0 }} />
