@@ -114,4 +114,25 @@ assert.equal(L.rDenganBE(sb('Stop Loss', -1, 1.5, 0), 1), 0, 'SL balik=0 tapi mf
 const rsPos = L.ringkasSkip([sk('Skip – D', 'No Entry', 'Stop Loss', 1)]);
 assert.equal(rsPos.total.totalR, -1, 'SL skenario +1 dibaca -1R');
 
+// Kelompok entry: bandingkan cara entry dalam 1 range/POI (spec 2026-12-20)
+const kb = (kelompok, tanggal, setup, hasil, rr, hasil_skenario = null, rr_skenario = null) => ({ kelompok, tanggal, setup, hasil, rr, hasil_skenario, rr_skenario, pnl: null });
+const bk = L.bandingKelompok([
+  kb('M5 A', '2026-01-10', 'Entry', 'Stop Loss', -1),
+  kb('M5 A ', '2026-01-11', 'Deep', 'Take Profit', 4.6),
+  kb('M5 A', '2026-01-11', 'SCOB', 'No Entry', null, 'Take Profit', 3.9),
+  kb('M5 B', '2026-02-01', 'Entry', 'Take Profit', 3.8),
+  kb('M5 B', '2026-02-01', 'Deep', 'Stop Loss', -1),
+  kb('M5 B', '2026-02-02', 'SCOB', 'No Entry', null, 'Stop Loss', 1),
+  kb('', '2026-02-03', 'Entry', 'Take Profit', 3),
+  kb('M5 B', '2026-02-03', 'Entry', 'Running', null),
+]);
+const cE = bk.cara.find(c => c.cara === 'Entry');
+assert.deepEqual([cE.kelompok, cE.trade, cE.tp, cE.sl, cE.totalR, cE.winRate], [2, 2, 1, 1, 2.8, 50], 'Entry di 2 kelompok, tanpa kelompok & Running diabaikan');
+const cS = bk.cara.find(c => c.cara === 'SCOB');
+assert.deepEqual([cS.trade, cS.skip, cS.rSkenario], [0, 2, 2.9], 'skip pakai R skenario, SL positif = -1');
+assert.equal(bk.cara[0].cara, 'Deep', 'urut total R: Deep 3.6 > Entry 2.8');
+assert.deepEqual(bk.kelompok.map(k => k.kelompok), ['M5 B', 'M5 A'], 'kelompok terbaru dulu, spasi di-trim');
+assert.equal(bk.kelompok[1].baris.length, 3);
+assert.deepEqual(L.bandingKelompok([kb(null, '2026-01-01', 'Entry', 'Take Profit', 3)]), { cara: [], kelompok: [] });
+
 console.log('check-jurnal-stats: OK');

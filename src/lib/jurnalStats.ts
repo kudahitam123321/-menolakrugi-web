@@ -223,3 +223,44 @@ export function ringkasSkip<T extends BarisSkip>(list: T[]): { grup: GrupSkip[];
   const wr = (g: GrupSkip) => ({ ...g, winRate: g.tp + g.sl ? (g.tp / (g.tp + g.sl)) * 100 : 0 });
   return { grup: [...map.values()].map(wr).sort((a, b) => b.jumlah - a.jumlah), total: wr(total) };
 }
+
+// ── Kelompok entry per range/POI (spec 2026-12-20) ─────────────────────────────
+
+export interface BarisKelompok extends BarisSkip { kelompok?: string | null; rr?: number | null; tanggal: string }
+export interface CaraEntry { cara: string; kelompok: number; trade: number; tp: number; sl: number; winRate: number; totalR: number; skip: number; rSkenario: number }
+export interface IsiKelompok { kelompok: string; tanggal: string; baris: { cara: string; hasil: string; r: number; skip: boolean }[] }
+
+/** Bandingkan cara entry (teks setup) di antara entry yang satu range/POI (kolom kelompok). Skip dihitung dari hasil skenario. */
+export function bandingKelompok<T extends BarisKelompok>(list: T[]): { cara: CaraEntry[]; kelompok: IsiKelompok[] } {
+  const cara = new Map<string, CaraEntry & { _k: Set<string> }>();
+  const grup = new Map<string, IsiKelompok>();
+  for (const t of list) {
+    const k = (t.kelompok || '').trim();
+    if (!k || t.hasil === 'Running') continue;
+    const nama = (t.setup || '').trim() || 'Tanpa setup';
+    const skip = t.hasil === 'No Entry' || t.hasil === 'Miss Entry';
+    let r: number;
+    if (skip) {
+      const rr = angka(t.rr_skenario);
+      r = t.hasil_skenario === 'Stop Loss' ? -Math.abs(rr ?? 1) : t.hasil_skenario === 'Take Profit' ? Math.abs(rr ?? 0) : 0;
+    } else r = rDari(t);
+    const c = cara.get(nama) || { cara: nama, kelompok: 0, trade: 0, tp: 0, sl: 0, winRate: 0, totalR: 0, skip: 0, rSkenario: 0, _k: new Set<string>() };
+    c._k.add(k);
+    if (skip) { c.skip++; c.rSkenario = bulat(c.rSkenario + r); }
+    else {
+      c.trade++;
+      if (t.hasil === 'Take Profit') c.tp++; else if (t.hasil === 'Stop Loss') c.sl++;
+      c.totalR = bulat(c.totalR + r);
+    }
+    cara.set(nama, c);
+    const g = grup.get(k) || { kelompok: k, tanggal: t.tanggal, baris: [] };
+    if (t.tanggal > g.tanggal) g.tanggal = t.tanggal;
+    g.baris.push({ cara: nama, hasil: skip ? (t.hasil_skenario || t.hasil) : t.hasil, r: bulat(r), skip });
+    grup.set(k, g);
+  }
+  return {
+    cara: [...cara.values()].map(({ _k, ...c }) => ({ ...c, kelompok: _k.size, winRate: c.tp + c.sl ? (c.tp / (c.tp + c.sl)) * 100 : 0 }))
+      .sort((a, b) => b.totalR - a.totalR || b.trade - a.trade),
+    kelompok: [...grup.values()].sort((a, b) => b.tanggal.localeCompare(a.tanggal)),
+  };
+}
