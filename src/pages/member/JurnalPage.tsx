@@ -293,6 +293,8 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
   const entries   = useMemo(() => (modeAkun ? tradeAkun(semuaEntries, pilihan, utamaId) : semuaEntries), [modeAkun, semuaEntries, pilihan, utamaId]);
   const eqAwal    = modeAkun ? equityAwalAkun(akunList, pilihan, settings.equity_awal) : settings.equity_awal;
   const akunTarget = pilihan === SEMUA_AKUN ? utamaId : pilihan;      // tujuan trade baru / import
+  // Filter kelompok milik akun lain tidak relevan setelah ganti akun.
+  useEffect(() => { setFilterKelompok(''); }, [pilihan]);
   const namaAkun  = (id: string | null | undefined) => akunList.find(a => a.id === (id || utamaId))?.nama || '—';
   const jumlahTradeAkun = useMemo(() => {
     const m: Record<string, number> = {};
@@ -400,17 +402,24 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
       const kirim = async (data: Record<string, unknown>) =>
         editId ? supabase.from('trading_journals').update(data).eq('id', editId)
                : supabase.from('trading_journals').insert(data);
-      let { error } = await kirim(payload);
-      let tanpaSimulasi = false;
-      if (error && KOLOM_OPSIONAL.some(k => (error!.message || '').includes(k))) {
-        tanpaSimulasi = true;
-        const tanpa: Record<string, unknown> = { ...payload };
-        KOLOM_OPSIONAL.forEach(k => delete tanpa[k]);
-        ({ error } = await kirim(tanpa));
+      // Buang hanya kolom yang disebut di pesan error, satu per satu, supaya kolom lain tetap tersimpan.
+      const data: Record<string, unknown> = { ...payload };
+      const dibuang: string[] = [];
+      let { error } = await kirim(data);
+      while (error) {
+        const pesan = error.message || '';
+        const k = KOLOM_OPSIONAL.find(c => c in data && pesan.includes(c));
+        if (!k) break;
+        dibuang.push(k); delete data[k];
+        ({ error } = await kirim(data));
       }
       if (error) throw error;
+      const catatan = [
+        dibuang.some(k => k !== 'kelompok') ? 'Data simulasi' : '',
+        dibuang.includes('kelompok') ? 'Kelompok' : '',
+      ].filter(Boolean).join(' & ');
       setMsg((editId ? '✅ Trade berhasil diupdate!' : '✅ Trade berhasil disimpan!') +
-        (tanpaSimulasi ? ' (Data simulasi belum bisa disimpan — fitur ini belum aktif di database.)' : ''));
+        (catatan ? ` (${catatan} belum bisa disimpan — fitur ini belum aktif di database.)` : ''));
       setForm(EMPTY_FORM); setEditId(null);
       await fetchAll();
       setTimeout(() => setTab('tabel'), 800);
@@ -998,11 +1007,11 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
               <option value="">Semua Setup</option>
               {setupOpsi.filter(x => entries.some(e => (e.setup || '').trim() === x)).map(x => <option key={x} value={x}>{x}</option>)}
             </select>
-            {kelompokOpsi.length > 0 && (
+            {(kelompokOpsi.length > 0 || filterKelompok) && (
               <select value={filterKelompok} onChange={e => setFilterKelompok(e.target.value)}
                 style={{ ...selectStyle, width: 'auto', maxWidth: 240, background: C.panel, border: `1px solid ${filterKelompok ? G.gold : C.border2}` }}>
                 <option value="">Semua Kelompok</option>
-                {kelompokOpsi.map(k => <option key={k} value={k}>{k}</option>)}
+                {[...kelompokOpsi, ...(filterKelompok && !kelompokOpsi.includes(filterKelompok) ? [filterKelompok] : [])].map(k => <option key={k} value={k}>{k}</option>)}
               </select>
             )}
             {jmlKoreksi > 0 && (
