@@ -215,7 +215,12 @@ const inputStyle: React.CSSProperties = {
 const selectStyle: React.CSSProperties = { ...inputStyle, cursor: 'pointer' };
 
 // ── Main Component ────────────────────────────────────────────────────────────
-export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: string; reloadKey?: number }) {
+/** Mode lihat saja: jurnal publik milik member lain. */
+export interface LihatJurnal { memberId: string; akunId: string; nama: string; onKembali: () => void }
+
+export default function JurnalPage({ memberId, reloadKey = 0, lihat }: { memberId: string; reloadKey?: number; lihat?: LihatJurnal }) {
+  const ro = !!lihat;                                   // hanya lihat: tidak ada tambah/ubah/hapus
+  const pemilikId = lihat ? lihat.memberId : memberId;  // jurnal siapa yang dibaca
   const [semuaEntries, setEntries]  = useState<JurnalEntry[]>([]);
   // Jurnal multi akun. modeAkun=false → tabel trading_accounts belum ada (migrasi belum jalan): perilaku lama.
   const [akunList, setAkunList]     = useState<AkunTrading[]>([]);
@@ -224,7 +229,7 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
   const [formAkun, setFormAkun]     = useState<string>('');
   const [review, setReview]         = useState<JournalReview | null>(null);
   // Waktu terakhir member membuka jurnal, dibaca SEBELUM dashboard menandai "sudah dilihat".
-  const [seenAwal]                  = useState(() => bacaSeen(memberId));
+  const [seenAwal]                  = useState(() => (lihat ? Number.MAX_SAFE_INTEGER : bacaSeen(memberId)));
   const [filterKoreksi, setFilterKoreksi] = useState(false);
   const [settings, setSettings]     = useState<JurnalSettings>({ equity_awal: 10000, daily_target: 200, max_daily_loss: 100, monthly_target: 3000 });
   const [loading, setLoading]       = useState(true);
@@ -263,13 +268,13 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
     setLoading(true);
     try {
       const [{ data: jData }, { data: sData }, { data: rData }, akunRes] = await Promise.all([
-        supabase.from('trading_journals').select('*').eq('member_id', memberId).order('tanggal', { ascending: false }),
-        supabase.from('journal_settings').select('*').eq('member_id', memberId).maybeSingle(),
-        supabase.from('journal_reviews').select('*').eq('member_id', memberId).maybeSingle(),
-        supabase.from('trading_accounts').select('*').eq('member_id', memberId).order('created_at', { ascending: true }),
+        supabase.from('trading_journals').select('*').eq('member_id', pemilikId).order('tanggal', { ascending: false }),
+        supabase.from('journal_settings').select('*').eq('member_id', pemilikId).maybeSingle(),
+        supabase.from('journal_reviews').select('*').eq('member_id', pemilikId).maybeSingle(),
+        supabase.from('trading_accounts').select('*').eq('member_id', pemilikId).order('created_at', { ascending: true }),
       ]);
       let akun: AkunTrading[] = akunRes.error ? [] : (akunRes.data || []);
-      if (!akunRes.error && akun.length === 0) {
+      if (!ro && !akunRes.error && akun.length === 0) {
         // Member belum punya akun → buat "Akun 1" (utama) dari equity journal_settings, pindahkan trade lamanya.
         const { data: baru } = await supabase.from('trading_accounts')
           .insert({ member_id: memberId, nama: 'Akun 1', jenis: 'pribadi', equity_awal: sData?.equity_awal || 10000, utama: true })
@@ -282,20 +287,25 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
       setModeAkun(!akunRes.error);
       setAkunList(akun);
       const utamaNow = akunUtama(akun);
-      setAkunPilih(p => (p && (p === SEMUA_AKUN || akun.some(a => a.id === p))) ? p : (utamaNow?.id || SEMUA_AKUN));
+      if (lihat) setAkunPilih(p => (p && akun.some(a => a.id === p && a.publik)) ? p : lihat.akunId);
+      else setAkunPilih(p => (p && (p === SEMUA_AKUN || akun.some(a => a.id === p))) ? p : (utamaNow?.id || SEMUA_AKUN));
       if (jData) setEntries(jData.map((e: any) => ({ ...e, hasil: normalizeHasil(e.hasil || '') })));
       if (sData) setSettings(sData);
       setReview(rData || null);
     } catch (_) {}
     setLoading(false);
-  }, [memberId, reloadKey]);
+  }, [pemilikId, reloadKey]);  // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { fetchAll(); }, [fetchAll]);
 
   // ── Akun terpilih ───────────────────────────────────────────────────────────
   const utamaId   = akunUtama(akunList)?.id || null;
-  const pilihan   = modeAkun ? (akunPilih || SEMUA_AKUN) : SEMUA_AKUN;
-  const entriesAkun = useMemo(() => (modeAkun ? tradeAkun(semuaEntries, pilihan, utamaId) : semuaEntries), [modeAkun, semuaEntries, pilihan, utamaId]);
+  // Mode lihat: hanya akun publik; "Semua akun" tidak pernah dipakai supaya trade akun privat tidak ikut.
+  const akunTampil = ro ? akunList.filter(a => a.publik) : akunList;
+  const pilihan   = ro ? (akunTampil.some(a => a.id === akunPilih) ? akunPilih : (lihat!.akunId))
+                       : modeAkun ? (akunPilih || SEMUA_AKUN) : SEMUA_AKUN;
+  const tertutup  = ro && !loading && !akunTampil.some(a => a.id === pilihan);
+  const entriesAkun = useMemo(() => (tertutup ? [] : modeAkun ? tradeAkun(semuaEntries, pilihan, utamaId) : semuaEntries), [tertutup, modeAkun, semuaEntries, pilihan, utamaId]);
   // Filter tag berlaku untuk semua tab (KPI, Ringkasan, Daftar Trade, …).
   const entries   = useMemo(() => (filterTag.length ? entriesAkun.filter(e => cocokTag(e, filterTag)) : entriesAkun), [entriesAkun, filterTag]);
   const tagOpsi   = useMemo(() => [...new Set(entriesAkun.flatMap(e => (e.tags || []).map(t => t.trim())).filter(Boolean))].sort(), [entriesAkun]);
@@ -705,7 +715,11 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
           <div style={{ fontFamily: C.mono, color: G.gold, fontSize: 11, letterSpacing: 2, marginBottom: 6 }}>// TRADING JOURNAL</div>
           <div style={{ fontSize: 24, fontWeight: 700, letterSpacing: -0.3, lineHeight: 1.1 }}>Jurnal Trading SMC</div>
         </div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        {ro ? (
+          <button className="jr-btn" onClick={lihat!.onKembali} style={{ color: C.text, borderColor: C.border2, background: 'rgba(255,255,255,0.04)' }}>
+            ← Kembali
+          </button>
+        ) : <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button className="jr-btn" onClick={() => setShowImport(v => !v)} style={{ color: '#93c5fd', borderColor: 'rgba(96,165,250,0.4)', background: 'rgba(59,130,246,0.12)' }}>
             <Upload size={14} /> Import Excel
           </button>
@@ -715,8 +729,15 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
           <button className="jr-btn" onClick={() => setShowDeleteAll(true)} style={{ color: '#fca5a5', borderColor: 'rgba(248,113,113,0.35)', background: 'rgba(239,68,68,0.1)' }}>
             <Trash2 size={14} /> Hapus Semua
           </button>
-        </div>
+        </div>}
       </div>
+      {ro && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 14, padding: '10px 14px', borderRadius: 10, background: 'rgba(96,165,250,0.1)', border: '1px solid rgba(96,165,250,0.35)', fontSize: 13 }}>
+          <span>📖 Jurnal milik <b>{lihat!.nama}</b> · hanya lihat</span>
+          <span style={{ color: C.muted, fontSize: 12 }}>Kamu tidak bisa menambah atau mengubah data di jurnal ini.</span>
+        </div>
+      )}
+      {tertutup && <Kosong teks="Jurnal ini sudah tidak dipublikasikan oleh pemiliknya." />}
 
       {/* ── Evaluasi & koreksi dari mentor ── */}
       {(review?.catatan?.trim() || jmlKoreksi > 0) && (
@@ -733,7 +754,7 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
                 )}
               </div>
               <div style={{ fontSize: 13, color: C.text, lineHeight: 1.7, whiteSpace: 'pre-wrap' }}>{review.catatan}</div>
-              <RiwayatEvaluasi memberId={memberId} muat={review.updated_at ? Date.parse(review.updated_at) : 0} />
+              <RiwayatEvaluasi memberId={pemilikId} muat={review.updated_at ? Date.parse(review.updated_at) : 0} />
             </>
           )}
           {jmlKoreksi > 0 && (
@@ -810,18 +831,18 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
       `}</style>
 
       {/* ── Pilih akun trading ── */}
-      {modeAkun && akunList.length > 0 && (
+      {modeAkun && akunTampil.length > 0 && (
         <div className="jr-akun">
           <span style={{ fontFamily: C.sans, fontSize: 12, fontWeight: 600, color: C.muted, marginRight: 2 }}>Akun:</span>
-          {akunList.length > 1 && (
+          {!ro && akunList.length > 1 && (
             <button className={`jr-akun-pil${pilihan === SEMUA_AKUN ? ' on' : ''}`} onClick={() => setAkunPilih(SEMUA_AKUN)}>Semua akun</button>
           )}
-          {akunList.map(a => (
+          {akunTampil.map(a => (
             <button key={a.id} className={`jr-akun-pil${pilihan === a.id ? ' on' : ''}`} onClick={() => setAkunPilih(a.id)} title={a.utama ? 'Akun utama — dihitung di Peringkat & Kompetisi' : undefined}>
               {a.utama && <span style={{ color: '#fbbf24' }}>★</span>}{a.nama}
             </button>
           ))}
-          <button className="jr-akun-pil tambah" onClick={() => setTab('pengaturan')}>+ Kelola akun</button>
+          {!ro && <button className="jr-akun-pil tambah" onClick={() => setTab('pengaturan')}>+ Kelola akun</button>}
         </div>
       )}
 
@@ -862,7 +883,7 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
         {([
           ['ringkasan', 'Ringkasan'], ['waktu', 'Analisa Waktu'], ['arah', 'Pair & Setup'],
           ['tabel', 'Daftar Trade'], ['input', editId ? '✏️ Edit Trade' : '+ Input Trade'], ['pengaturan', 'Pengaturan'],
-        ] as const).map(([t, label]) => (
+        ] as const).filter(([t]) => !ro || (t !== 'input' && t !== 'pengaturan')).map(([t, label]) => (
           <button key={t} className={`jr-tab${tab === t ? ' on' : ''}`} onClick={() => { setTab(t); if (t === 'input' && !editId) { setForm(EMPTY_FORM); setFormAkun(akunTarget || ''); } }}>
             {label}
           </button>
@@ -871,7 +892,7 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
       {/* ══════════════════════════════════════════════════════════════════ */}
       {/* TAB: INPUT */}
       {/* ══════════════════════════════════════════════════════════════════ */}
-      {tab === 'input' && (
+      {tab === 'input' && !ro && (
         <div style={{ background: C.panel, border: `1px solid ${C.border}`, borderRadius: 12, padding: 24 }}>
           <div style={{ fontFamily: C.mono, color: G.gold, fontSize: 11, letterSpacing: 1, marginBottom: 20 }}>
             {editId ? '// EDIT TRADE' : '// TAMBAH TRADE BARU'}
@@ -1178,20 +1199,20 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
                         ) : <span style={{ color: C.dim, fontSize: 10 }}>—</span>}
                       </td>
                       <td style={{ padding: '8px 10px', whiteSpace: 'nowrap' }} onClick={ev => ev.stopPropagation()}>
-                        {HASIL_SKIP.includes(e.hasil) && e.hasil_skenario && (
+                        {!ro && HASIL_SKIP.includes(e.hasil) && e.hasil_skenario && (
                           <button onClick={() => handleJadikanEntry(e)} title="Pindahkan hasil skenario jadi hasil sebenarnya (dihitung ke equity setelah disimpan)"
                             style={{ background: 'rgba(96,165,250,0.08)', border: '1px solid rgba(96,165,250,0.4)', color: '#60a5fa', padding: '3px 8px', borderRadius: 4, cursor: 'pointer', fontSize: 10, marginRight: 4 }}>
                             Jadikan Entry
                           </button>
                         )}
-                        <button onClick={() => handleEdit(e)}
+                        {!ro && <><button onClick={() => handleEdit(e)}
                           style={{ background: 'transparent', border: `1px solid ${C.border2}`, color: C.muted, padding: '3px 8px', borderRadius: 4, cursor: 'pointer', fontSize: 10, marginRight: 4 }}>
                           Edit
                         </button>
                         <button onClick={() => setDeleteId(e.id)}
                           style={{ background: 'transparent', border: `1px solid #7f1d1d`, color: '#ef4444', padding: '3px 8px', borderRadius: 4, cursor: 'pointer', fontSize: 10 }}>
                           Hapus
-                        </button>
+                        </button></>}
                       </td>
                     </tr>
                     {buka && (
@@ -1618,12 +1639,12 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
       {/* ══════════════════════════════════════════════════════════════════ */}
       {/* TAB: PENGATURAN */}
       {/* ══════════════════════════════════════════════════════════════════ */}
-      {tab === 'pengaturan' && modeAkun && (
+      {tab === 'pengaturan' && modeAkun && !ro && (
         <div style={{ marginBottom: 16 }}>
           <KelolaAkun memberId={memberId} akun={akunList} jumlahTrade={jumlahTradeAkun} onBerubah={fetchAll} />
         </div>
       )}
-      {tab === 'pengaturan' && (
+      {tab === 'pengaturan' && !ro && (
         <div style={{ background: C.panel, border: `1px solid ${C.border}`, borderRadius: 12, padding: 24, maxWidth: 480 }}>
           <div style={{ fontFamily: C.mono, color: G.gold, fontSize: 11, letterSpacing: 1, marginBottom: 20 }}>{modeAkun ? '// TARGET TRADING' : '// PENGATURAN AKUN'}</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>

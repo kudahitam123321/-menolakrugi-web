@@ -1,7 +1,7 @@
 // Kelola akun trading member (jurnal multi akun). Akun utama = yang dihitung di Peringkat & Kompetisi.
 // Equity akun utama selalu disalin ke journal_settings.equity_awal (dipakai kode peringkat).
 import React, { useState } from 'react';
-import { Star, Plus, Trash2, Check, X } from 'lucide-react';
+import { Star, Plus, Trash2, Check, X, Globe } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { JENIS_AKUN, type AkunTrading } from '../../lib/akunTrading';
 
@@ -78,6 +78,14 @@ export default function KelolaAkun({ memberId, akun, jumlahTrade, onBerubah }: {
     await salinEquityUtama(memberId, Number(a.equity_awal));
   });
 
+  // Jurnal publik: member lain bisa melihat jurnal akun ini (hanya lihat).
+  const ubahPublik = (a: AkunTrading) => jalankan(async () => {
+    const jadi = !a.publik;
+    const { error } = await supabase.from('trading_accounts')
+      .update({ publik: jadi, publik_at: jadi ? new Date().toISOString() : null }).eq('id', a.id);
+    if (error) throw new Error(/publik/.test(error.message || '') ? 'Fitur publikasi jurnal belum aktif di database.' : error.message);
+  });
+
   const hapus = (a: AkunTrading) => jalankan(async () => {
     const t = await supabase.from('trading_journals').delete().eq('account_id', a.id);
     if (t.error) throw t.error;
@@ -132,6 +140,7 @@ export default function KelolaAkun({ memberId, akun, jumlahTrade, onBerubah }: {
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                     <span style={{ fontFamily: C.sans, fontWeight: 700, fontSize: 14, color: C.text }}>{a.nama}</span>
                     {a.utama && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 10.5, fontWeight: 700, color: '#fbbf24', background: 'rgba(251,191,36,0.14)', padding: '2px 8px', borderRadius: 999 }}><Star size={10} fill="#fbbf24" /> UTAMA</span>}
+                    {a.publik && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 10.5, fontWeight: 700, color: '#60a5fa', background: 'rgba(96,165,250,0.14)', padding: '2px 8px', borderRadius: 999 }}><Globe size={10} /> PUBLIK</span>}
                   </div>
                   <div style={{ fontFamily: C.mono, fontSize: 11.5, color: C.muted, marginTop: 3 }}>
                     {JENIS_AKUN.find(j => j.id === a.jenis)?.label || a.jenis} · equity awal ${Number(a.equity_awal).toLocaleString('en-US')} · {jumlahTrade[a.id] || 0} trade
@@ -139,6 +148,11 @@ export default function KelolaAkun({ memberId, akun, jumlahTrade, onBerubah }: {
                 </div>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                   {!a.utama && <button onClick={() => jadikanUtama(a)} disabled={sibuk} style={{ ...tombol, width: 'auto', padding: '0 12px', gap: 5, color: '#fbbf24', borderColor: 'rgba(251,191,36,0.35)' }}><Star size={13} /> Jadikan utama</button>}
+                  <button onClick={() => ubahPublik(a)} disabled={sibuk}
+                    title={a.publik ? 'Member lain tidak bisa melihat jurnal akun ini lagi' : 'Member lain bisa melihat jurnal akun ini (hanya lihat, termasuk nominal $)'}
+                    style={{ ...tombol, width: 'auto', padding: '0 12px', gap: 5, color: '#60a5fa', borderColor: 'rgba(96,165,250,0.35)' }}>
+                    <Globe size={13} /> {a.publik ? 'Tarik dari publik' : 'Publikasikan'}
+                  </button>
                   <button onClick={() => mulaiEdit(a)} disabled={sibuk} style={{ ...tombol, width: 'auto', padding: '0 12px' }}>Ubah</button>
                   {!a.utama && <button onClick={() => setHapusId(a.id)} disabled={sibuk} title="Hapus akun" style={{ ...tombol, color: '#fca5a5', borderColor: 'rgba(248,113,113,0.35)' }}><Trash2 size={14} /></button>}
                 </div>

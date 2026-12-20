@@ -11,6 +11,8 @@ export interface AkunTrading {
   equity_awal: number;
   utama: boolean;
   created_at?: string;
+  publik?: boolean | null;       // jurnal akun ini bisa dilihat member lain (hanya lihat)
+  publik_at?: string | null;
 }
 
 export const JENIS_AKUN: { id: string; label: string }[] = [

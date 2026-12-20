@@ -3,7 +3,7 @@ import { supabase } from '../../lib/supabase';
 import { tradeAkunUtama } from '../../lib/akunTrading';
 import LanjutkanBelajar from '../../components/LanjutkanBelajar';
 import { antrianBelajar } from '../../lib/lanjutkanBelajar';
-import JurnalPage from './JurnalPage';
+import JurnalTab, { type JurnalDibuka } from '../../components/jurnal/JurnalTab';
 import LeaderboardPage from './LeaderboardPage';
 import MemberTradingPlan from './MemberTradingPlan';
 import CompetitionPage from '../CompetitionPage';
@@ -528,7 +528,14 @@ export default function DashboardPage() {
   const [oonMsg, setOonMsg]                       = useState('');
 
   // View another member's jurnal
+  const [jurnalDibuka, setJurnalDibuka] = useState<JurnalDibuka | null>(null);
   const viewMemberJurnal = async (memberData: any) => {
+    // Akun utama dipublikasikan → buka jurnal lengkap (hanya lihat) di menu Jurnal Trading.
+    if (memberData?.akunPublik) {
+      setJurnalDibuka({ memberId: memberData.id, akunId: memberData.akunPublik, nama: memberData.nama });
+      setActive('jurnal');
+      return;
+    }
     setViewJurnalMember(memberData);
     setViewJurnalLoading(true);
     setViewJurnalEntries([]);
@@ -2367,7 +2374,7 @@ export default function DashboardPage() {
         {/* ══ JURNAL TRADING ══ */}
         {active === 'jurnal' && member && !isIndikatorMember && (
           <div className='mr-content-pad' style={{ padding: isMobile ? 16 : 24 }}>
-            <JurnalPage memberId={member.id} reloadKey={jurnalReload} />
+            <JurnalTab memberId={member.id} reloadKey={jurnalReload} buka={jurnalDibuka} onBukaSelesai={() => setJurnalDibuka(null)} />
           </div>
         )}
 

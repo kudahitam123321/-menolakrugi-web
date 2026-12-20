@@ -57,6 +57,8 @@ export default function LeaderboardPage({ memberId, onViewJurnal }: { memberId: 
   const [jurnal, setJurnal]   = useState<JurnalEntry[]>([]);
   const [totalVideos, setTotalVideos] = useState(0);
   const [loading, setLoading] = useState(true);
+  // Member yang akun utamanya dipublikasikan → LIHAT membuka jurnal lengkap (hanya lihat).
+  const [publik, setPublik]   = useState<Record<string, string>>({});
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -76,6 +78,12 @@ export default function LeaderboardPage({ memberId, onViewJurnal }: { memberId: 
           .sort((a: any, b: any) => b.selesai - a.selesai);
         setProgress(lb);
       }
+
+      // Akun utama yang publik (kolom belum ada sebelum migrasi → abaikan)
+      const pub = await supabase.from('trading_accounts').select('id,member_id').eq('utama', true).eq('publik', true);
+      const mapPub: Record<string, string> = {};
+      if (!pub.error) (pub.data || []).forEach((a: any) => { mapPub[a.member_id] = a.id; });
+      setPublik(mapPub);
 
       // Jurnal
       const [{ data: jEntries }, { data: jSettings }] = await Promise.all([
@@ -357,9 +365,10 @@ export default function LeaderboardPage({ memberId, onViewJurnal }: { memberId: 
                           </td>
                           <td style={{ padding: '12px 16px' }}>
                             {onViewJurnal && (
-                              <button onClick={() => onViewJurnal(m)}
+                              <button onClick={() => onViewJurnal(publik[m.id] ? { ...m, akunPublik: publik[m.id] } : m)}
+                                title={publik[m.id] ? 'Jurnal lengkap dipublikasikan pemiliknya' : undefined}
                                 style={{ background: '#eff6ff', border: '1px solid #3b82f633', color: '#3b82f6', fontFamily: LP.mono, fontSize: 10, padding: '4px 12px', borderRadius: 5, cursor: 'pointer' }}>
-                                LIHAT
+                                {publik[m.id] ? '📖 JURNAL' : 'LIHAT'}
                               </button>
                             )}
                           </td>
