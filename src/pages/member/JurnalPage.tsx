@@ -3,7 +3,7 @@ import { supabase } from '../../lib/supabase';
 import * as XLSX from 'xlsx';
 import { Upload, Download, Trash2 } from 'lucide-react';
 import { bacaSeen, isKoreksiBaru, hitungKoreksiBaru, type JournalReview } from '../../lib/koreksiJurnal';
-import { seriEquity, maxDrawdown, expectancy, kelompokkan, hariDari, arahDari, NAMA_HARI, performaSetup, rDari, MIN_SAMPEL_SETUP, simulasiBE, ringkasSkip, bandingKelompok } from '../../lib/jurnalStats';
+import { seriEquity, maxDrawdown, expectancy, kelompokkan, hariDari, arahDari, NAMA_HARI, performaSetup, rDari, MIN_SAMPEL_SETUP, simulasiBE, ringkasSkip, bandingKelompok, simulasiTP, performaTag, bandingCara, cocokTag, TAG_CARA, TAG_KONTEKS } from '../../lib/jurnalStats';
 import KelolaAkun from '../../components/jurnal/KelolaAkun';
 import RiwayatEvaluasi from '../../components/jurnal/RiwayatEvaluasi';
 import { akunUtama, tradeAkun, equityAwalAkun, SEMUA_AKUN, type AkunTrading } from '../../lib/akunTrading';
@@ -77,6 +77,7 @@ interface JurnalEntry {
   mfe_r?: number | null;
   r_balik_entry?: number | null;
   kelompok?: string | null;
+  tags?: string[] | null;
 }
 
 interface JurnalSettings {
@@ -107,12 +108,14 @@ const EMPTY_FORM = {
   chart3_url: '', keterangan: '',
   hasil_skenario: '', rr_skenario: '', mfe_r: '', r_balik_entry: '',
   kelompok: '',
+  tags: [] as string[],
 };
 
 const HASIL_SKIP = ['No Entry', 'Miss Entry'];
 const SKENARIOS  = ['Take Profit', 'Stop Loss', 'Break Even'];
 // Kolom opsional: kalau migrasinya belum dijalankan, simpan diulang tanpa kolom ini.
-const KOLOM_OPSIONAL = ['hasil_skenario', 'rr_skenario', 'mfe_r', 'r_balik_entry', 'kelompok'];
+const KOLOM_OPSIONAL = ['hasil_skenario', 'rr_skenario', 'mfe_r', 'r_balik_entry', 'kelompok', 'tags'];
+const TP_SIMULASI = [1, 1.5, 2, 2.5, 3, 4];
 const numAtauNull = (v: string) => (v === '' || v == null || isNaN(parseFloat(v)) ? null : parseFloat(v));
 /** Label "Skenario: TP +3.85R" untuk baris skip. */
 function labelSkenario(e: { hasil_skenario?: string | null; rr_skenario?: number | null }): string {
@@ -240,6 +243,8 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
   const [filterSetup, setFilterSetup] = useState('');
   const [filterKelompok, setFilterKelompok] = useState('');
   const [semuaKelompok, setSemuaKelompok] = useState(false);
+  const [filterTag, setFilterTag] = useState<string[]>([]);
+  const [tagBaru, setTagBaru] = useState('');
   const [bukaId, setBukaId] = useState<string | null>(null);
   // Lebar area tabel: detail trade yang dibuka dibatasi selebar layar, bukan selebar tabel.
   const [lebarTabel, setLebarTabel] = useState(0);
@@ -290,11 +295,14 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
   // ── Akun terpilih ───────────────────────────────────────────────────────────
   const utamaId   = akunUtama(akunList)?.id || null;
   const pilihan   = modeAkun ? (akunPilih || SEMUA_AKUN) : SEMUA_AKUN;
-  const entries   = useMemo(() => (modeAkun ? tradeAkun(semuaEntries, pilihan, utamaId) : semuaEntries), [modeAkun, semuaEntries, pilihan, utamaId]);
+  const entriesAkun = useMemo(() => (modeAkun ? tradeAkun(semuaEntries, pilihan, utamaId) : semuaEntries), [modeAkun, semuaEntries, pilihan, utamaId]);
+  // Filter tag berlaku untuk semua tab (KPI, Ringkasan, Daftar Trade, …).
+  const entries   = useMemo(() => (filterTag.length ? entriesAkun.filter(e => cocokTag(e, filterTag)) : entriesAkun), [entriesAkun, filterTag]);
+  const tagOpsi   = useMemo(() => [...new Set(entriesAkun.flatMap(e => (e.tags || []).map(t => t.trim())).filter(Boolean))].sort(), [entriesAkun]);
   const eqAwal    = modeAkun ? equityAwalAkun(akunList, pilihan, settings.equity_awal) : settings.equity_awal;
   const akunTarget = pilihan === SEMUA_AKUN ? utamaId : pilihan;      // tujuan trade baru / import
   // Filter kelompok milik akun lain tidak relevan setelah ganti akun.
-  useEffect(() => { setFilterKelompok(''); }, [pilihan]);
+  useEffect(() => { setFilterKelompok(''); setFilterTag([]); }, [pilihan]);
   const namaAkun  = (id: string | null | undefined) => akunList.find(a => a.id === (id || utamaId))?.nama || '—';
   const jumlahTradeAkun = useMemo(() => {
     const m: Record<string, number> = {};
@@ -396,6 +404,7 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
         mfe_r: form.hasil === 'Running' ? null : numAtauNull(form.mfe_r),
         r_balik_entry: form.hasil === 'Running' ? null : numAtauNull(form.r_balik_entry),
         kelompok: form.kelompok.trim() || null,
+        tags: form.tags.length ? form.tags : null,
         ...(modeAkun && (formAkun || akunTarget) ? { account_id: formAkun || akunTarget } : {}),
       };
       // Kolom simulasi belum ada (migrasi belum dijalankan) → ulangi tanpa kolom itu.
@@ -415,8 +424,9 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
       }
       if (error) throw error;
       const catatan = [
-        dibuang.some(k => k !== 'kelompok') ? 'Data simulasi' : '',
+        dibuang.some(k => !['kelompok', 'tags'].includes(k)) ? 'Data simulasi' : '',
         dibuang.includes('kelompok') ? 'Kelompok' : '',
+        dibuang.includes('tags') ? 'Tag' : '',
       ].filter(Boolean).join(' & ');
       setMsg((editId ? '✅ Trade berhasil diupdate!' : '✅ Trade berhasil disimpan!') +
         (catatan ? ` (${catatan} belum bisa disimpan — fitur ini belum aktif di database.)` : ''));
@@ -464,6 +474,7 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
       hasil_skenario: e.hasil_skenario ?? '', rr_skenario: e.rr_skenario?.toString() ?? '',
       mfe_r: e.mfe_r?.toString() ?? '', r_balik_entry: e.r_balik_entry?.toString() ?? '',
       kelompok: e.kelompok ?? '',
+      tags: e.tags ?? [],
     });
     setSimBuka(e.hasil_skenario != null || e.mfe_r != null || e.r_balik_entry != null);
     setFormAkun(e.account_id || utamaId || ''); setEditId(e.id); setTab('input');
@@ -661,6 +672,9 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
   const perSetup = performaSetup(entries);
   const skip = ringkasSkip(entries);
   const banding = bandingKelompok(entries);
+  const perCara = bandingCara(entries);
+  const perTag = performaTag(entries);
+  const simTP = TP_SIMULASI.map(x => simulasiTP(entries, x));
   const kelompokOpsi = [...new Set(entries.map(e => (e.kelompok || '').trim()).filter(Boolean))].sort();
   const beAngka = parseFloat(beX);
   const sim = beAngka > 0 ? simulasiBE(entries, beAngka) : null;
@@ -804,6 +818,28 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
         </div>
       )}
 
+      {/* ── Filter tag (berlaku untuk semua tab) ── */}
+      {(tagOpsi.length > 0 || filterTag.length > 0) && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginBottom: 12 }}>
+          <span style={{ fontFamily: C.mono, fontSize: 10.5, color: C.muted, letterSpacing: 1 }}>FILTER TAG</span>
+          {[...tagOpsi, ...filterTag.filter(t => !tagOpsi.includes(t))].map(t => {
+            const on = filterTag.includes(t);
+            return (
+              <button key={t} onClick={() => setFilterTag(f => on ? f.filter(x => x !== t) : [...f, t])}
+                style={{ fontFamily: C.mono, fontSize: 10.5, padding: '4px 9px', borderRadius: 999, cursor: 'pointer', border: `1px solid ${on ? G.gold : C.border2}`, background: on ? 'rgba(22,163,74,0.18)' : 'transparent', color: on ? '#4ade80' : C.muted }}>
+                {on ? '✓ ' : ''}{t}
+              </button>
+            );
+          })}
+          {filterTag.length > 0 && (
+            <button onClick={() => setFilterTag([])}
+              style={{ fontFamily: C.mono, fontSize: 10.5, padding: '4px 9px', borderRadius: 999, cursor: 'pointer', border: `1px solid ${C.border2}`, background: 'transparent', color: '#f87171' }}>
+              ✕ hapus filter ({entries.length} baris)
+            </button>
+          )}
+        </div>
+      )}
+
       {/* ── KPI utama (gaya Data Backtest) ── */}
       <div className="jr-kpi">
         <KartuKpi nilai={String(s.total)} label="Total Trade" sub={`BUY ${jmlBuy} · SELL ${jmlSell}`} warna="#60a5fa" />
@@ -869,6 +905,32 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
               <div style={{ fontSize: 10.5, color: C.muted, marginTop: 4, lineHeight: 1.4 }}>
                 Isi sama untuk semua entry di range/POI yang sama (agresif, deep, konfirmasi) supaya bisa dibandingkan di Ringkasan.
               </div>
+            </Field>
+            <Field label="TAG (CARA ENTRY & KONTEKS)">
+              {[['Cara entry', TAG_CARA], ['Konteks', TAG_KONTEKS], ['Tag lain', [...new Set([...tagOpsi, ...form.tags])].filter(t => !TAG_CARA.includes(t) && !TAG_KONTEKS.includes(t))]].map(([judul, daftar]) => (
+                (daftar as string[]).length > 0 && (
+                  <div key={judul as string} style={{ display: 'flex', flexWrap: 'wrap', gap: 5, alignItems: 'center', marginBottom: 5 }}>
+                    <span style={{ fontSize: 10, color: C.muted, width: 62 }}>{judul as string}</span>
+                    {(daftar as string[]).map(t => {
+                      const on = form.tags.includes(t);
+                      return (
+                        <button key={t} type="button" onClick={() => setForm(f => ({ ...f, tags: on ? f.tags.filter(x => x !== t) : [...f.tags, t] }))}
+                          style={{ fontFamily: C.mono, fontSize: 10.5, padding: '3px 8px', borderRadius: 999, cursor: 'pointer', border: `1px solid ${on ? G.gold : C.border2}`, background: on ? 'rgba(22,163,74,0.18)' : 'transparent', color: on ? '#4ade80' : C.muted }}>
+                          {on ? '✓ ' : ''}{t}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )
+              ))}
+              <input value={tagBaru} placeholder="Tag lain… (Enter)" onChange={e => setTagBaru(e.target.value)}
+                onKeyDown={e => {
+                  if (e.key !== 'Enter') return;
+                  e.preventDefault();
+                  const t = tagBaru.trim();
+                  if (t && !form.tags.includes(t)) setForm(f => ({ ...f, tags: [...f.tags, t] }));
+                  setTagBaru('');
+                }} style={{ ...inputStyle, marginTop: 2 }} />
             </Field>
             <Field label="BIAS">
               <select value={form.bias} onChange={e => setForm(f => ({ ...f, bias: e.target.value }))} style={{ ...selectStyle, color: '#60a5fa' }}>
@@ -1065,6 +1127,13 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
                             ▦ {(e.kelompok || '').trim()}
                           </div>
                         )}
+                        {(e.tags || []).length > 0 && (
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 3, marginTop: 3, maxWidth: 220 }}>
+                            {(e.tags || []).map(t => (
+                              <span key={t} style={{ fontFamily: C.mono, fontSize: 9, padding: '1px 5px', borderRadius: 999, border: `1px solid ${C.border2}`, color: C.muted, whiteSpace: 'nowrap' }}>{t}</span>
+                            ))}
+                          </div>
+                        )}
                       </td>
                       <td style={{ padding: '8px 10px', color: e.direction === 'Buy' ? C.up : C.down, fontWeight: 700 }}>{e.direction}</td>
                       <td style={{ padding: '8px 10px', color: C.muted }}>{e.sesi}</td>
@@ -1259,6 +1328,34 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
                     </tbody>
                   </table>
                 </div>
+                {perCara.length > 0 && (
+                  <div style={{ marginTop: 16 }}>
+                    <div style={{ fontFamily: C.sans, fontSize: 13, fontWeight: 700, marginBottom: 4 }}>Kalau cuma pakai 1 cara</div>
+                    <div style={{ fontFamily: C.sans, fontSize: 11.5, color: C.muted, marginBottom: 8 }}>Dari tag cara entry. Kelompok tempat cara itu tidak terbentuk dihitung 0R. "Terbaik" = R paling besar di kelompoknya (seri dihitung semua).</div>
+                    <div style={{ overflowX: 'auto' }}>
+                      <table style={{ width: '100%', borderCollapse: 'collapse', fontFamily: C.mono, fontSize: 12 }}>
+                        <thead>
+                          <tr style={{ borderBottom: `1px solid ${C.border2}` }}>
+                            {['Cara entry','Terbentuk di','Total R','Terbaik di','Trade / skip'].map(h => (
+                              <th key={h} style={{ padding: '8px 10px', textAlign: 'left', color: C.muted, fontFamily: C.sans, fontWeight: 600, whiteSpace: 'nowrap' }}>{h}</th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {perCara.map(c => (
+                            <tr key={c.cara} style={{ borderBottom: `1px solid ${C.border}` }}>
+                              <td style={{ padding: '9px 10px', fontFamily: C.sans }}>{c.cara}</td>
+                              <td style={{ padding: '9px 10px' }}>{c.kelompok} kelompok</td>
+                              <td style={{ padding: '9px 10px', color: c.totalR >= 0 ? '#4ade80' : '#f87171', fontWeight: 700 }}>{c.totalR >= 0 ? '+' : ''}{c.totalR}R</td>
+                              <td style={{ padding: '9px 10px' }}>{c.menang}×</td>
+                              <td style={{ padding: '9px 10px', color: C.muted }}>{c.trade} / {c.skip}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 14 }}>
                   {(semuaKelompok ? banding.kelompok : banding.kelompok.slice(0, 15)).map(g => (
                     <div key={g.kelompok} style={{ border: `1px solid ${C.border}`, borderRadius: 8, padding: '8px 10px' }}>
@@ -1343,6 +1440,69 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
                 </div>
               )}
             </Panel>
+            <Panel judul="Simulasi TP" sub="Kalau TP dipasang tetap di X R (bukan next BOS). Pakai data running tertinggi (mfe). Trade yang sudah ditutup sebelum X tidak bisa diketahui.">
+              {simTP[0].trade === 0 ? <Kosong teks="Belum ada trade." /> : (
+                <div style={{ overflowX: 'auto' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontFamily: C.mono, fontSize: 12 }}>
+                    <thead>
+                      <tr style={{ borderBottom: `1px solid ${C.border2}` }}>
+                        {['TP di','Menang','Win Rate','Total R','Asli (trade sama)','Tak diketahui'].map(h => (
+                          <th key={h} style={{ padding: '8px 10px', textAlign: 'left', color: C.muted, fontFamily: C.sans, fontWeight: 600, whiteSpace: 'nowrap' }}>{h}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr style={{ borderBottom: `1px solid ${C.border}`, background: 'rgba(255,255,255,0.04)' }}>
+                        <td style={{ padding: '9px 10px', fontFamily: C.sans, fontWeight: 700 }}>Asli</td>
+                        <td style={{ padding: '9px 10px' }}>{s.tp}</td>
+                        <td style={{ padding: '9px 10px' }}>{s.tp + s.sl ? s.winRate.toFixed(0) + '%' : '—'}</td>
+                        <td style={{ padding: '9px 10px', color: simTP[0].rAsli >= 0 ? '#4ade80' : '#f87171', fontWeight: 700 }}>{simTP[0].rAsli >= 0 ? '+' : ''}{simTP[0].rAsli}R</td>
+                        <td style={{ padding: '9px 10px', color: C.muted }}>—</td>
+                        <td style={{ padding: '9px 10px', color: C.muted }}>—</td>
+                      </tr>
+                      {simTP.map(h => (
+                        <tr key={h.x} style={{ borderBottom: `1px solid ${C.border}` }}>
+                          <td style={{ padding: '9px 10px', fontFamily: C.sans }}>{h.x}R</td>
+                          <td style={{ padding: '9px 10px' }}>{h.menang}</td>
+                          <td style={{ padding: '9px 10px', color: h.wrSim >= 50 ? '#4ade80' : '#f87171' }}>{h.trade - h.takDiketahui ? h.wrSim.toFixed(0) + '%' : '—'}</td>
+                          <td style={{ padding: '9px 10px', color: h.rSim >= h.rAsliSama ? '#4ade80' : '#f87171', fontWeight: 700 }}>{h.rSim >= 0 ? '+' : ''}{h.rSim}R</td>
+                          <td style={{ padding: '9px 10px', color: C.muted }}>{h.rAsliSama >= 0 ? '+' : ''}{h.rAsliSama}R</td>
+                          <td style={{ padding: '9px 10px', color: C.muted }}>{h.takDiketahui || '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </Panel>
+            {perTag.length > 0 && (
+              <Panel judul="Performa per tag" sub="Satu trade bisa masuk ke beberapa tag. Klik tag di atas (Filter tag) untuk memotong semua angka.">
+                <div style={{ overflowX: 'auto' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontFamily: C.mono, fontSize: 12 }}>
+                    <thead>
+                      <tr style={{ borderBottom: `1px solid ${C.border2}` }}>
+                        {['Tag','Trade','TP/SL','Win Rate','Total R','Rata-rata R'].map(h => (
+                          <th key={h} style={{ padding: '8px 10px', textAlign: 'left', color: C.muted, fontFamily: C.sans, fontWeight: 600, whiteSpace: 'nowrap' }}>{h}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {perTag.map(g => (
+                        <tr key={g.kunci} style={{ borderBottom: `1px solid ${C.border}`, cursor: 'pointer' }}
+                          onClick={() => setFilterTag(f => f.includes(g.kunci) ? f : [...f, g.kunci])}>
+                          <td style={{ padding: '9px 10px', fontFamily: C.sans }}>{g.kunci}</td>
+                          <td style={{ padding: '9px 10px' }}>{g.trade}</td>
+                          <td style={{ padding: '9px 10px' }}><span style={{ color: '#4ade80' }}>{g.tp}</span>/<span style={{ color: '#f87171' }}>{g.sl}</span></td>
+                          <td style={{ padding: '9px 10px', color: g.winRate >= 50 ? '#4ade80' : '#f87171' }}>{g.tp + g.sl ? g.winRate.toFixed(0) + '%' : '—'}</td>
+                          <td style={{ padding: '9px 10px', color: g.totalR >= 0 ? '#4ade80' : '#f87171', fontWeight: 700 }}>{g.totalR >= 0 ? '+' : ''}{g.totalR}R</td>
+                          <td style={{ padding: '9px 10px' }}>{g.rataR}R</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </Panel>
+            )}
           </div>
           <div className="jr-2b">
             <Panel judul="Net Profit BUY vs SELL" sub="Semua trade yang tercatat.">
