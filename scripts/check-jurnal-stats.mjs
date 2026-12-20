@@ -135,4 +135,48 @@ assert.deepEqual(bk.kelompok.map(k => k.kelompok), ['M5 B', 'M5 A'], 'kelompok t
 assert.equal(bk.kelompok[1].baris.length, 3);
 assert.deepEqual(L.bandingKelompok([kb(null, '2026-01-01', 'Entry', 'Take Profit', 3)]), { cara: [], kelompok: [] });
 
+// Simulasi TP tetap pakai mfe_r (spec 2026-12-20 tag + simulasi TP)
+const tr = (hasil, rr, mfe_r) => ({ tanggal: '2026-01-01', direction: 'Buy', hasil, rr, mfe_r, pnl: null });
+const listTP = [
+  tr('Take Profit', 3.8, null),   // x=2 → +2 ; x=4 → tak diketahui
+  tr('Stop Loss', -1, 2.6),       // x=2 → +2 ; x=3 → -1
+  tr('Stop Loss', -1, 0.4),       // -1
+  tr('Stop Loss', -1, null),      // tak diketahui
+  tr('Break Even', 0, 1.2),       // x=1 → +1 ; x=2 → 0
+  tr('No Entry', null, 3),        // bukan trade
+];
+const s2 = L.simulasiTP(listTP, 2);
+assert.deepEqual([s2.trade, s2.menang, s2.takDiketahui, s2.rSim, s2.rAsliSama, s2.rAsli], [5, 2, 1, 3, 1.8, 0.8], 'TP 2R');
+assert.equal(s2.wrSim, 50, 'WR sim = menang / diketahui');
+const s4 = L.simulasiTP(listTP, 4);
+assert.deepEqual([s4.menang, s4.takDiketahui, s4.rSim], [0, 2, -2], 'TP 4R: TP 3.8 tidak diketahui');
+
+// Tag: cocokTag (semua tag filter harus ada) + performaTag
+assert.equal(L.cocokTag({ tags: ['SCOB M5', 'Searah H1'] }, ['Searah H1']), true);
+assert.equal(L.cocokTag({ tags: ['SCOB M5'] }, ['SCOB M5', 'Searah H1']), false);
+assert.equal(L.cocokTag({ tags: null }, []), true, 'filter kosong = semua');
+const tg = (tags, hasil, rr) => ({ tanggal: '2026-01-01', direction: 'Buy', hasil, rr, pnl: null, tags });
+const pt = L.performaTag([tg(['SCOB M5', 'Searah H1'], 'Take Profit', 3), tg(['SCOB M5'], 'Stop Loss', -1), tg(null, 'Take Profit', 2)]);
+const pS = pt.find(g => g.kunci === 'SCOB M5');
+assert.deepEqual([pS.trade, pS.tp, pS.sl, pS.totalR], [2, 1, 1, 2], 'per tag');
+assert.equal(pt.some(g => g.kunci === 'Tanpa setup'), false, 'baris tanpa tag tidak muncul');
+
+// "Kalau cuma pakai 1 cara": per tag cara entry di dalam kelompok
+const bc = (kelompok, tags, hasil, rr, hasil_skenario = null, rr_skenario = null) => ({ kelompok, tags, hasil, rr, hasil_skenario, rr_skenario, tanggal: '2026-01-01', setup: 'x', pnl: null });
+const cara = L.bandingCara([
+  bc('A', ['Agresif Entry'], 'No Entry', null, 'Stop Loss', -1),
+  bc('A', ['Agresif Deep'], 'No Entry', null, 'Take Profit', 4.6),
+  bc('A', ['SCOB HTF M15', 'Searah H1'], 'Take Profit', 3.9),
+  bc('B', ['Agresif Entry'], 'Take Profit', 3.8),
+  bc('B', ['SCOB HTF M15'], 'Take Profit', 3.8),
+  bc(null, ['Agresif Entry'], 'Take Profit', 3),
+  bc('C', ['Searah H1'], 'Stop Loss', -1),
+]);
+const cA = cara.find(c => c.cara === 'Agresif Entry'), cS2 = cara.find(c => c.cara === 'SCOB HTF M15'), cD = cara.find(c => c.cara === 'Agresif Deep');
+assert.deepEqual([cA.kelompok, cA.totalR, cA.menang, cA.trade, cA.skip], [2, 2.8, 1, 1, 1], 'Agresif Entry: menang seri di B');
+assert.deepEqual([cS2.kelompok, cS2.totalR, cS2.menang], [2, 7.7, 1], 'SCOB HTF M15');
+assert.deepEqual([cD.kelompok, cD.totalR, cD.menang], [1, 4.6, 1], 'Deep menang di A');
+assert.equal(cara[0].cara, 'SCOB HTF M15', 'urut total R');
+assert.equal(cara.some(c => c.cara === 'Searah H1'), false, 'tag konteks bukan cara entry');
+
 console.log('check-jurnal-stats: OK');

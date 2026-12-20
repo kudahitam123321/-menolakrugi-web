@@ -264,3 +264,92 @@ export function bandingKelompok<T extends BarisKelompok>(list: T[]): { cara: Car
     kelompok: [...grup.values()].sort((a, b) => b.tanggal.localeCompare(a.tanggal)),
   };
 }
+
+// ── Tag, simulasi TP, "kalau cuma pakai 1 cara" (spec 2026-12-20 tag + simulasi TP) ──
+
+/** Saran tag cara entry (dipakai juga untuk perbandingan "kalau cuma pakai 1 cara"). */
+export const TAG_CARA = ['Agresif Entry', 'Agresif Deep', 'SCOB M5', 'SCOB HTF M15', 'Stack M5+M3', 'Stack M3', 'POI Agresif'];
+/** Saran tag konteks market. */
+export const TAG_KONTEKS = ['Searah H1', 'Counter H1', 'Range >1400', 'Pijakan H1', 'Internal POI', 'High Risk'];
+
+export interface BertTag { tags?: string[] | null }
+
+/** true kalau baris punya semua tag di filter (filter kosong = semua cocok). */
+export function cocokTag(t: BertTag, filter: string[]): boolean {
+  if (!filter.length) return true;
+  const ada = (t.tags || []).map(x => x.trim());
+  return filter.every(f => ada.includes(f));
+}
+
+/** Performa per tag — sama seperti performaSetup, satu baris bisa masuk ke beberapa tag. */
+export function performaTag<T extends TradeJurnal & BertTag & { rr?: number | null }>(list: T[]): PerformaSetup[] {
+  const pecah = list.flatMap(t => [...new Set((t.tags || []).map(x => x.trim()).filter(Boolean))].map(tag => ({ ...t, setup: tag })));
+  return performaSetup(pecah);
+}
+
+export interface HasilSimulasiTP {
+  x: number; trade: number; menang: number; takDiketahui: number;
+  rSim: number; rAsliSama: number; rAsli: number; wrSim: number;
+}
+
+/** TP dipasang tetap di x R. Pakai mfe_r (R tertinggi yang sempat dicapai). */
+export function simulasiTP<T extends TradeJurnal & DataRunning>(list: T[], x: number): HasilSimulasiTP {
+  let trade = 0, menang = 0, takDiketahui = 0, rSim = 0, rAsliSama = 0, rAsli = 0, diketahui = 0;
+  for (const t of list) {
+    if (BUKAN_TRADE.includes(t.hasil)) continue;
+    trade++;
+    const asli = rDari(t);
+    rAsli += asli;
+    const mfe = angka(t.mfe_r);
+    let sim: number | null;
+    if (t.hasil === 'Take Profit' || t.hasil === 'SL Profit') {
+      const puncak = Math.max(Math.abs(Number(t.rr) || 0), mfe ?? 0);
+      sim = x <= puncak ? x : null;
+    } else {
+      sim = mfe === null ? null : mfe >= x ? x : asli;
+    }
+    if (sim === null) { takDiketahui++; continue; }
+    diketahui++;
+    if (sim === x) menang++;
+    rSim += sim; rAsliSama += asli;
+  }
+  return { x, trade, menang, takDiketahui, rSim: bulat(rSim), rAsliSama: bulat(rAsliSama), rAsli: bulat(rAsli), wrSim: diketahui ? (menang / diketahui) * 100 : 0 };
+}
+
+export interface CaraTotal { cara: string; kelompok: number; totalR: number; menang: number; trade: number; skip: number }
+
+/** "Kalau cuma pakai 1 cara": per tag cara entry, total R di kelompok tempat cara itu terbentuk + berapa kali jadi yang terbaik di kelompoknya. */
+export function bandingCara<T extends BarisKelompok & BertTag>(list: T[]): CaraTotal[] {
+  const perKel = new Map<string, Map<string, number>>();
+  const tot = new Map<string, CaraTotal>();
+  for (const t of list) {
+    const k = (t.kelompok || '').trim();
+    if (!k || t.hasil === 'Running') continue;
+    const caraBaris = [...new Set((t.tags || []).map(x => x.trim()))].filter(x => TAG_CARA.includes(x));
+    if (!caraBaris.length) continue;
+    const skip = t.hasil === 'No Entry' || t.hasil === 'Miss Entry';
+    let r: number;
+    if (skip) {
+      const rr = angka(t.rr_skenario);
+      r = t.hasil_skenario === 'Stop Loss' ? -Math.abs(rr ?? 1) : t.hasil_skenario === 'Take Profit' ? Math.abs(rr ?? 0) : 0;
+    } else r = rDari(t);
+    const m = perKel.get(k) || new Map<string, number>();
+    for (const c of caraBaris) {
+      m.set(c, bulat((m.get(c) ?? 0) + r));
+      const g = tot.get(c) || { cara: c, kelompok: 0, totalR: 0, menang: 0, trade: 0, skip: 0 };
+      if (skip) g.skip++; else g.trade++;
+      g.totalR = bulat(g.totalR + r);
+      tot.set(c, g);
+    }
+    perKel.set(k, m);
+  }
+  for (const m of perKel.values()) {
+    const terbaik = Math.max(...m.values());
+    for (const [c, r] of m) {
+      const g = tot.get(c)!;
+      g.kelompok++;
+      if (r === terbaik) g.menang++;
+    }
+  }
+  return [...tot.values()].sort((a, b) => b.totalR - a.totalR || b.menang - a.menang);
+}
