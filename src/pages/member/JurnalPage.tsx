@@ -3,7 +3,7 @@ import { supabase } from '../../lib/supabase';
 import * as XLSX from 'xlsx';
 import { Upload, Download, Trash2 } from 'lucide-react';
 import { bacaSeen, isKoreksiBaru, hitungKoreksiBaru, type JournalReview } from '../../lib/koreksiJurnal';
-import { seriEquity, maxDrawdown, expectancy, kelompokkan, hariDari, arahDari, NAMA_HARI, performaSetup, rDari, MIN_SAMPEL_SETUP, simulasiBE, ringkasSkip } from '../../lib/jurnalStats';
+import { seriEquity, maxDrawdown, expectancy, kelompokkan, hariDari, arahDari, NAMA_HARI, performaSetup, rDari, MIN_SAMPEL_SETUP, simulasiBE, ringkasSkip, bandingKelompok } from '../../lib/jurnalStats';
 import KelolaAkun from '../../components/jurnal/KelolaAkun';
 import RiwayatEvaluasi from '../../components/jurnal/RiwayatEvaluasi';
 import { akunUtama, tradeAkun, equityAwalAkun, SEMUA_AKUN, type AkunTrading } from '../../lib/akunTrading';
@@ -76,6 +76,7 @@ interface JurnalEntry {
   rr_skenario?: number | null;
   mfe_r?: number | null;
   r_balik_entry?: number | null;
+  kelompok?: string | null;
 }
 
 interface JurnalSettings {
@@ -105,11 +106,13 @@ const EMPTY_FORM = {
   emosi: 'Tenang', alasan: '', chart1_url: '', chart2_url: '',
   chart3_url: '', keterangan: '',
   hasil_skenario: '', rr_skenario: '', mfe_r: '', r_balik_entry: '',
+  kelompok: '',
 };
 
 const HASIL_SKIP = ['No Entry', 'Miss Entry'];
 const SKENARIOS  = ['Take Profit', 'Stop Loss', 'Break Even'];
-const KOLOM_SIMULASI = ['hasil_skenario', 'rr_skenario', 'mfe_r', 'r_balik_entry'];
+// Kolom opsional: kalau migrasinya belum dijalankan, simpan diulang tanpa kolom ini.
+const KOLOM_OPSIONAL = ['hasil_skenario', 'rr_skenario', 'mfe_r', 'r_balik_entry', 'kelompok'];
 const numAtauNull = (v: string) => (v === '' || v == null || isNaN(parseFloat(v)) ? null : parseFloat(v));
 /** Label "Skenario: TP +3.85R" untuk baris skip. */
 function labelSkenario(e: { hasil_skenario?: string | null; rr_skenario?: number | null }): string {
@@ -235,6 +238,8 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
   const [filterPair, setFilterPair] = useState('');
   const [filterHasil, setFilterHasil] = useState('');
   const [filterSetup, setFilterSetup] = useState('');
+  const [filterKelompok, setFilterKelompok] = useState('');
+  const [semuaKelompok, setSemuaKelompok] = useState(false);
   const [bukaId, setBukaId] = useState<string | null>(null);
   // Lebar area tabel: detail trade yang dibuka dibatasi selebar layar, bukan selebar tabel.
   const [lebarTabel, setLebarTabel] = useState(0);
@@ -388,6 +393,7 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
         rr_skenario: form.hasil_skenario ? numAtauNull(form.rr_skenario) : null,
         mfe_r: form.hasil === 'Running' ? null : numAtauNull(form.mfe_r),
         r_balik_entry: form.hasil === 'Running' ? null : numAtauNull(form.r_balik_entry),
+        kelompok: form.kelompok.trim() || null,
         ...(modeAkun && (formAkun || akunTarget) ? { account_id: formAkun || akunTarget } : {}),
       };
       // Kolom simulasi belum ada (migrasi belum dijalankan) → ulangi tanpa kolom itu.
@@ -396,10 +402,10 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
                : supabase.from('trading_journals').insert(data);
       let { error } = await kirim(payload);
       let tanpaSimulasi = false;
-      if (error && KOLOM_SIMULASI.some(k => (error!.message || '').includes(k))) {
+      if (error && KOLOM_OPSIONAL.some(k => (error!.message || '').includes(k))) {
         tanpaSimulasi = true;
         const tanpa: Record<string, unknown> = { ...payload };
-        KOLOM_SIMULASI.forEach(k => delete tanpa[k]);
+        KOLOM_OPSIONAL.forEach(k => delete tanpa[k]);
         ({ error } = await kirim(tanpa));
       }
       if (error) throw error;
@@ -448,6 +454,7 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
       chart3_url: e.chart3_url, keterangan: e.keterangan,
       hasil_skenario: e.hasil_skenario ?? '', rr_skenario: e.rr_skenario?.toString() ?? '',
       mfe_r: e.mfe_r?.toString() ?? '', r_balik_entry: e.r_balik_entry?.toString() ?? '',
+      kelompok: e.kelompok ?? '',
     });
     setSimBuka(e.hasil_skenario != null || e.mfe_r != null || e.r_balik_entry != null);
     setFormAkun(e.account_id || utamaId || ''); setEditId(e.id); setTab('input');
@@ -626,6 +633,7 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
     (!filterPair || e.pair === filterPair) &&
     (!filterHasil || e.hasil === filterHasil) &&
     (!filterSetup || (e.setup || '').trim() === filterSetup) &&
+    (!filterKelompok || (e.kelompok || '').trim() === filterKelompok) &&
     (!filterKoreksi || !!((e as any).admin_note || '').trim())
   );
   const jmlKoreksi = entries.filter(e => ((e as any).admin_note || '').trim()).length;
@@ -643,6 +651,8 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
   const arahData = kelompokkan(entries, arahDari, ['BUY', 'SELL']);
   const perSetup = performaSetup(entries);
   const skip = ringkasSkip(entries);
+  const banding = bandingKelompok(entries);
+  const kelompokOpsi = [...new Set(entries.map(e => (e.kelompok || '').trim()).filter(Boolean))].sort();
   const beAngka = parseFloat(beX);
   const sim = beAngka > 0 ? simulasiBE(entries, beAngka) : null;
   const setupOpsi = [...new Set([...SETUPS, ...entries.map(e => (e.setup || '').trim()).filter(Boolean)])];
@@ -841,6 +851,16 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
                 {setupOpsi.map(s => <option key={s} value={s} />)}
               </datalist>
             </Field>
+            <Field label="KELOMPOK (1 RANGE / 1 POI)">
+              <input list="jr-kelompok" value={form.kelompok} placeholder="mis. M5 5419.37→4996.10"
+                onChange={e => setForm(f => ({ ...f, kelompok: e.target.value }))} style={inputStyle} />
+              <datalist id="jr-kelompok">
+                {kelompokOpsi.map(k => <option key={k} value={k} />)}
+              </datalist>
+              <div style={{ fontSize: 10.5, color: C.muted, marginTop: 4, lineHeight: 1.4 }}>
+                Isi sama untuk semua entry di range/POI yang sama (agresif, deep, konfirmasi) supaya bisa dibandingkan di Ringkasan.
+              </div>
+            </Field>
             <Field label="BIAS">
               <select value={form.bias} onChange={e => setForm(f => ({ ...f, bias: e.target.value }))} style={{ ...selectStyle, color: '#60a5fa' }}>
                 {BIASES.map(b => <option key={b} value={b}>{b}</option>)}
@@ -978,6 +998,13 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
               <option value="">Semua Setup</option>
               {setupOpsi.filter(x => entries.some(e => (e.setup || '').trim() === x)).map(x => <option key={x} value={x}>{x}</option>)}
             </select>
+            {kelompokOpsi.length > 0 && (
+              <select value={filterKelompok} onChange={e => setFilterKelompok(e.target.value)}
+                style={{ ...selectStyle, width: 'auto', maxWidth: 240, background: C.panel, border: `1px solid ${filterKelompok ? G.gold : C.border2}` }}>
+                <option value="">Semua Kelompok</option>
+                {kelompokOpsi.map(k => <option key={k} value={k}>{k}</option>)}
+              </select>
+            )}
             {jmlKoreksi > 0 && (
               <button onClick={() => setFilterKoreksi(v => !v)}
                 style={{ fontFamily: C.mono, fontSize: 11, background: filterKoreksi ? '#052e16' : C.panel, border: `1px solid ${filterKoreksi ? G.gold : C.border2}`, color: filterKoreksi ? G.gold : C.muted, padding: '6px 12px', borderRadius: 6, cursor: 'pointer' }}>
@@ -1020,7 +1047,16 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
                       {tampilKolomAkun && <td style={{ padding: '8px 10px', whiteSpace: 'nowrap', color: C.text }}>{namaAkun(e.account_id)}</td>}
                       <td style={{ padding: '8px 10px', color: G.gold, fontWeight: 700 }}>{e.pair}</td>
                       <td style={{ padding: '8px 10px', color: C.muted }}>{e.timeframe}</td>
-                      <td style={{ padding: '8px 10px' }}>{e.setup}</td>
+                      <td style={{ padding: '8px 10px' }}>
+                        {e.setup}
+                        {(e.kelompok || '').trim() && (
+                          <div title="Klik untuk lihat semua entry di kelompok ini"
+                            onClick={ev => { ev.stopPropagation(); setFilterKelompok((e.kelompok || '').trim()); }}
+                            style={{ fontFamily: C.mono, fontSize: 9.5, marginTop: 2, color: '#93c5fd', whiteSpace: 'nowrap', cursor: 'pointer' }}>
+                            ▦ {(e.kelompok || '').trim()}
+                          </div>
+                        )}
+                      </td>
                       <td style={{ padding: '8px 10px', color: e.direction === 'Buy' ? C.up : C.down, fontWeight: 700 }}>{e.direction}</td>
                       <td style={{ padding: '8px 10px', color: C.muted }}>{e.sesi}</td>
                       <td style={{ padding: '8px 10px' }}>
@@ -1188,6 +1224,61 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
             })()}
           </Panel>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            {banding.kelompok.length > 0 && (
+              <Panel judul="Perbandingan cara entry per kelompok" sub="Entry di range/POI yang sama. Skip dihitung dari hasil skenario (kalau diambil).">
+                <div style={{ overflowX: 'auto' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontFamily: C.mono, fontSize: 12 }}>
+                    <thead>
+                      <tr style={{ borderBottom: `1px solid ${C.border2}` }}>
+                        {['Cara entry','Kelompok','Trade','TP/SL','Win Rate','Total R','Skip (R kalau diambil)'].map(h => (
+                          <th key={h} style={{ padding: '8px 10px', textAlign: 'left', color: C.muted, fontFamily: C.sans, fontWeight: 600, whiteSpace: 'nowrap' }}>{h}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {banding.cara.map(c => (
+                        <tr key={c.cara} style={{ borderBottom: `1px solid ${C.border}` }}>
+                          <td style={{ padding: '9px 10px', fontFamily: C.sans, minWidth: 160 }}>{c.cara}</td>
+                          <td style={{ padding: '9px 10px' }}>{c.kelompok}</td>
+                          <td style={{ padding: '9px 10px' }}>{c.trade}</td>
+                          <td style={{ padding: '9px 10px' }}><span style={{ color: '#4ade80' }}>{c.tp}</span>/<span style={{ color: '#f87171' }}>{c.sl}</span></td>
+                          <td style={{ padding: '9px 10px', color: c.winRate >= 50 ? '#4ade80' : '#f87171' }}>{c.tp + c.sl ? c.winRate.toFixed(0) + '%' : '—'}</td>
+                          <td style={{ padding: '9px 10px', color: c.totalR >= 0 ? '#4ade80' : '#f87171', fontWeight: 700 }}>{c.trade ? (c.totalR >= 0 ? '+' : '') + c.totalR + 'R' : '—'}</td>
+                          <td style={{ padding: '9px 10px', color: C.muted }}>{c.skip ? `${c.skip}× (${c.rSkenario >= 0 ? '+' : ''}${c.rSkenario}R)` : '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 14 }}>
+                  {(semuaKelompok ? banding.kelompok : banding.kelompok.slice(0, 15)).map(g => (
+                    <div key={g.kelompok} style={{ border: `1px solid ${C.border}`, borderRadius: 8, padding: '8px 10px' }}>
+                      <div onClick={() => { setFilterKelompok(g.kelompok); setTab('tabel'); }} title="Lihat entry di kelompok ini"
+                        style={{ fontFamily: C.mono, fontSize: 11.5, color: '#93c5fd', cursor: 'pointer', marginBottom: 6 }}>
+                        ▦ {g.kelompok} <span style={{ color: C.muted }}>· {g.tanggal}</span>
+                      </div>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                        {g.baris.map((b, i) => {
+                          const warna = b.hasil === 'Take Profit' ? '#4ade80' : b.hasil === 'Stop Loss' ? '#f87171' : C.muted;
+                          const hasilTeks = b.hasil === 'Take Profit' ? `TP +${b.r}R` : b.hasil === 'Stop Loss' ? `SL ${b.r}R` : b.hasil;
+                          return (
+                            <span key={i} style={{ fontFamily: C.mono, fontSize: 10.5, padding: '3px 8px', borderRadius: 6, border: `1px ${b.skip ? 'dashed' : 'solid'} ${warna}`, color: warna, opacity: b.skip ? 0.8 : 1 }}>
+                              {b.cara}: {b.skip ? `skip (${hasilTeks})` : hasilTeks}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                  {banding.kelompok.length > 15 && (
+                    <button onClick={() => setSemuaKelompok(v => !v)}
+                      style={{ alignSelf: 'flex-start', fontFamily: C.mono, fontSize: 11, background: C.panel, border: `1px solid ${C.border2}`, color: C.muted, padding: '6px 12px', borderRadius: 6, cursor: 'pointer' }}>
+                      {semuaKelompok ? 'Tampilkan 15 terbaru' : `Lihat semua (${banding.kelompok.length})`}
+                    </button>
+                  )}
+                </div>
+              </Panel>
+            )}
             <Panel judul="Setup yang Di-skip" sub="Baris No Entry / Miss Entry yang diisi hasil skenarionya. Tidak dihitung ke equity.">
               {skip.total.jumlah === 0 ? <Kosong teks="Belum ada setup skip dengan hasil skenario. Isi di form: Data simulasi → Kalau di-entry, hasilnya." /> : (
                 <div style={{ overflowX: 'auto' }}>
