@@ -19,12 +19,27 @@ interface AkunRow { id: string; member_id: string; nama: string; utama: boolean;
 interface MemberRow { id: string; nama: string; tier: string }
 interface TradeRow { member_id: string; account_id: string | null; tanggal: string; hasil: string; rr: number | null; pnl: number | null }
 
+const KOLOM_TRADE = 'member_id,account_id,tanggal,hasil,rr,pnl';
+const HALAMAN = 1000; // batas baris per request Supabase
+
+/** Ambil semua baris per halaman (Supabase membatasi 1.000 baris per request). */
+async function ambilSemua(buat: () => any): Promise<TradeRow[]> { // eslint-disable-line @typescript-eslint/no-explicit-any
+  const hasil: TradeRow[] = [];
+  for (let dari = 0; ; dari += HALAMAN) {
+    const { data, error } = await buat().order('id', { ascending: true }).range(dari, dari + HALAMAN - 1);
+    if (error) throw error;
+    hasil.push(...((data || []) as TradeRow[]));
+    if (!data || data.length < HALAMAN) return hasil;
+  }
+}
+
 const fmtTgl = (s: string | null) => (s ? new Date(s.length <= 10 ? s + 'T00:00:00' : s).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
 
 export default function JurnalMember({ memberId, onBuka }: { memberId: string; onBuka: (k: KartuPublik) => void }) {
   const [kartu, setKartu] = useState<KartuPublik[]>([]);
   const [loading, setLoading] = useState(true);
   const [urut, setUrut] = useState<'terbaru' | 'performa'>('terbaru');
+  const [gagal, setGagal] = useState(false);
 
   useEffect(() => {
     let batal = false;
@@ -34,14 +49,24 @@ export default function JurnalMember({ memberId, onBuka }: { memberId: string; o
       const akun = (akunRes.error ? [] : (akunRes.data || [])) as AkunRow[];
       if (!akun.length) { if (!batal) { setKartu([]); setLoading(false); } return; }
       const ids = [...new Set(akun.map(a => a.member_id))];
-      const [{ data: mem }, { data: tr }] = await Promise.all([
-        supabase.from('members').select('id,nama,tier').in('id', ids),
-        supabase.from('trading_journals').select('member_id,account_id,tanggal,hasil,rr,pnl').in('member_id', ids),
-      ]);
+      // Hanya trade akun publik (+ trade lama tanpa akun milik akun utama yang publik), bukan semua trade member.
+      const idAkun = akun.map(a => a.id);
+      const utamaPublik = akun.filter(a => a.utama).map(a => a.member_id);
+      let tr: TradeRow[] = [];
+      let mem: MemberRow[] | null = null;
+      try {
+        const [m, a, n] = await Promise.all([
+          supabase.from('members').select('id,nama,tier').in('id', ids),
+          ambilSemua(() => supabase.from('trading_journals').select(KOLOM_TRADE).in('account_id', idAkun)),
+          utamaPublik.length ? ambilSemua(() => supabase.from('trading_journals').select(KOLOM_TRADE).is('account_id', null).in('member_id', utamaPublik)) : Promise.resolve([]),
+        ]);
+        mem = (m.data || []) as MemberRow[];
+        tr = [...a, ...n];
+      } catch { if (!batal) setGagal(true); }
       const namaMap: Record<string, MemberRow> = {};
-      ((mem || []) as MemberRow[]).forEach(m => { namaMap[m.id] = m; });
+      (mem || []).forEach(m => { namaMap[m.id] = m; });
       const hasil = akun.map(a => {
-        const milik = ((tr || []) as TradeRow[]).filter(t => t.member_id === a.member_id);
+        const milik = tr.filter(t => t.member_id === a.member_id);
         return {
           id: a.id, member_id: a.member_id, nama: a.nama, publik_at: a.publik_at,
           pemilik: namaMap[a.member_id]?.nama || 'Member', tier: namaMap[a.member_id]?.tier || '',
@@ -71,6 +96,7 @@ export default function JurnalMember({ memberId, onBuka }: { memberId: string; o
           ))}
         </div>
       </div>
+      {gagal && <div style={{ marginBottom: 10, fontSize: 12, color: '#fca5a5' }}>⚠️ Sebagian data trade gagal dimuat, angka di kartu bisa belum lengkap. Coba buka ulang.</div>}
       {daftar.length === 0 ? (
         <div style={{ padding: 40, textAlign: 'center', color: C.muted, border: `1px dashed ${C.border2}`, borderRadius: 12, fontSize: 13 }}>
           Belum ada jurnal yang dipublikasikan.

@@ -9,18 +9,21 @@ import { hitungPublikBaru, bacaSeenPublik, tandaiSeenPublik } from '../../lib/ju
 /** Jurnal publik yang sedang dibuka. */
 export interface JurnalDibuka { memberId: string; akunId: string; nama: string }
 
-export default function JurnalTab({ memberId, reloadKey, buka, onBukaSelesai }: {
+export default function JurnalTab({ memberId, reloadKey, buka, onBukaSelesai, onSub }: {
   memberId: string;
   reloadKey?: number;
   /** Dibuka dari luar (mis. Peringkat) — langsung tampilkan jurnal publik ini. */
   buka?: JurnalDibuka | null;
   onBukaSelesai?: () => void;
+  /** Sub-tab yang sedang tampil — dashboard hanya menandai koreksi mentor terbaca saat "Jurnal Saya". */
+  onSub?: (s: 'saya' | 'member') => void;
 }) {
   const [sub, setSub] = useState<'saya' | 'member'>(buka ? 'member' : 'saya');
   const [lihat, setLihat] = useState<JurnalDibuka | null>(buka || null);
   const [baru, setBaru] = useState(0);
 
   useEffect(() => { if (buka) { setSub('member'); setLihat(buka); onBukaSelesai?.(); } }, [buka]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { onSub?.(sub); }, [sub]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Badge BARU: akun orang lain yang dipublikasikan sejak terakhir membuka "Jurnal Member".
   useEffect(() => {

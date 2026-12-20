@@ -586,10 +586,13 @@ export default function DashboardPage() {
   const [jurnalReload, setJurnalReload] = useState(0);
   const activeRef = useRef(active);
   activeRef.current = active;
+  // Koreksi mentor dianggap terbaca hanya saat jurnal SENDIRI tampil (bukan saat melihat jurnal member lain).
+  const [jurnalSub, setJurnalSub] = useState<'saya' | 'member'>('saya');
+  const jurnalSendiriRef = useRef(false);
   const koreksiDitoast = useRef(new Set<string>());
 
   async function refreshKoreksi(memberId: string) {
-    if (activeRef.current === 'jurnal') { tandaiDilihat(memberId); setKoreksiBaru(0); return; }
+    if (jurnalSendiriRef.current) { tandaiDilihat(memberId); setKoreksiBaru(0); return; }
     const [{ data: j }, { data: r }] = await Promise.all([
       supabase.from('trading_journals').select('admin_note,admin_note_at').eq('member_id', memberId).not('admin_note', 'is', null),
       supabase.from('journal_reviews').select('catatan,updated_at').eq('member_id', memberId).maybeSingle(),
@@ -602,8 +605,10 @@ export default function DashboardPage() {
 
   useEffect(() => { if (member?.id) refreshKoreksi(member.id); }, [member?.id]);
   useEffect(() => {
-    if (member?.id && active === 'jurnal') { tandaiDilihat(member.id); setKoreksiBaru(0); }
-  }, [active, member?.id]);
+    const sendiri = active === 'jurnal' && jurnalSub === 'saya' && !jurnalDibuka;
+    jurnalSendiriRef.current = sendiri;
+    if (member?.id && sendiri) { tandaiDilihat(member.id); setKoreksiBaru(0); }
+  }, [active, member?.id, jurnalSub, jurnalDibuka]);
 
   function normalizeTier(tier: string): string {
     const t = (tier || '').toLowerCase();
@@ -2374,7 +2379,7 @@ export default function DashboardPage() {
         {/* ══ JURNAL TRADING ══ */}
         {active === 'jurnal' && member && !isIndikatorMember && (
           <div className='mr-content-pad' style={{ padding: isMobile ? 16 : 24 }}>
-            <JurnalTab memberId={member.id} reloadKey={jurnalReload} buka={jurnalDibuka} onBukaSelesai={() => setJurnalDibuka(null)} />
+            <JurnalTab memberId={member.id} reloadKey={jurnalReload} buka={jurnalDibuka} onBukaSelesai={() => setJurnalDibuka(null)} onSub={setJurnalSub} />
           </div>
         )}
 

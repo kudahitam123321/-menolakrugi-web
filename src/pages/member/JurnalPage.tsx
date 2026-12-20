@@ -707,6 +707,14 @@ export default function JurnalPage({ memberId, reloadKey = 0, lihat }: { memberI
     </div>
   );
 
+  // Mode lihat: akun sudah ditarik dari publik / dihapus → jangan tampilkan apa pun milik pemiliknya.
+  if (tertutup) return (
+    <div style={{ fontFamily: C.sans, color: C.text, padding: '0 0 40px' }}>
+      <button className="jr-btn" onClick={lihat!.onKembali} style={{ marginBottom: 14, color: C.text, border: `1px solid ${C.border2}`, background: 'rgba(255,255,255,0.04)', padding: '8px 14px', borderRadius: 8, cursor: 'pointer' }}>← Kembali</button>
+      <Kosong teks="Jurnal ini sudah tidak dipublikasikan oleh pemiliknya." />
+    </div>
+  );
+
   return (
     <div style={{ fontFamily: C.sans, color: C.text, padding: '0 0 40px' }}>
       {/* ── Header ── */}
@@ -737,10 +745,10 @@ export default function JurnalPage({ memberId, reloadKey = 0, lihat }: { memberI
           <span style={{ color: C.muted, fontSize: 12 }}>Kamu tidak bisa menambah atau mengubah data di jurnal ini.</span>
         </div>
       )}
-      {tertutup && <Kosong teks="Jurnal ini sudah tidak dipublikasikan oleh pemiliknya." />}
 
-      {/* ── Evaluasi & koreksi dari mentor ── */}
-      {(review?.catatan?.trim() || jmlKoreksi > 0) && (
+      {/* ── Evaluasi & koreksi dari mentor ──
+          Mode lihat: evaluasi keseluruhan (journal_reviews) per member, bukan per akun → hanya saat akun utama yang dilihat. */}
+      {(!ro || pilihan === utamaId) && (review?.catatan?.trim() || jmlKoreksi > 0) && (
         <div data-evaluasi-member style={{ background: '#0a1a0e', border: `1px solid ${evaluasiBaru ? G.gold : '#16a34a44'}`, borderRadius: 10, padding: '16px 18px', marginBottom: 20 }}>
           {review?.catatan?.trim() && (
             <>
@@ -1118,7 +1126,7 @@ export default function JurnalPage({ memberId, reloadKey = 0, lihat }: { memberI
           {filtered.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '60px 20px', color: C.muted, fontFamily: C.mono, fontSize: 12 }}>
               Belum ada data jurnal.<br/>
-              <span style={{ color: G.gold, cursor: 'pointer' }} onClick={() => setTab('input')}>+ Tambah trade pertama</span>
+              {!ro && <span style={{ color: G.gold, cursor: 'pointer' }} onClick={() => setTab('input')}>+ Tambah trade pertama</span>}
             </div>
           ) : (
             <div ref={refTabel} style={{ overflowX: 'auto' }}>
