@@ -425,8 +425,8 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
       if (error) throw error;
       const catatan = [
         dibuang.some(k => !['kelompok', 'tags'].includes(k)) ? 'Data simulasi' : '',
-        dibuang.includes('kelompok') ? 'Kelompok' : '',
-        dibuang.includes('tags') ? 'Tag' : '',
+        dibuang.includes('kelompok') && form.kelompok.trim() ? 'Kelompok' : '',
+        dibuang.includes('tags') && form.tags.length ? 'Tag' : '',
       ].filter(Boolean).join(' & ');
       setMsg((editId ? '✅ Trade berhasil diupdate!' : '✅ Trade berhasil disimpan!') +
         (catatan ? ` (${catatan} belum bisa disimpan — fitur ini belum aktif di database.)` : ''));
@@ -671,11 +671,18 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
   const arahData = kelompokkan(entries, arahDari, ['BUY', 'SELL']);
   const perSetup = performaSetup(entries);
   const skip = ringkasSkip(entries);
-  const banding = bandingKelompok(entries);
-  const perCara = bandingCara(entries);
+  // Perbandingan per kelompok selalu pakai kelompok utuh: filter tag hanya memilih kelompok mana yang ditampilkan,
+  // tidak membuang cara entry lain di kelompok yang sama.
+  const kelompokCocok = useMemo(() => {
+    if (!filterTag.length) return entriesAkun;
+    const kel = new Set(entries.map(e => (e.kelompok || '').trim()).filter(Boolean));
+    return entriesAkun.filter(e => kel.has((e.kelompok || '').trim()));
+  }, [entries, entriesAkun, filterTag]);
+  const banding = bandingKelompok(kelompokCocok);
+  const perCara = bandingCara(kelompokCocok);
   const perTag = performaTag(entries);
   const simTP = TP_SIMULASI.map(x => simulasiTP(entries, x));
-  const kelompokOpsi = [...new Set(entries.map(e => (e.kelompok || '').trim()).filter(Boolean))].sort();
+  const kelompokOpsi = [...new Set(entriesAkun.map(e => (e.kelompok || '').trim()).filter(Boolean))].sort();
   const beAngka = parseFloat(beX);
   const sim = beAngka > 0 ? simulasiBE(entries, beAngka) : null;
   const setupOpsi = [...new Set([...SETUPS, ...entries.map(e => (e.setup || '').trim()).filter(Boolean)])];
@@ -1331,12 +1338,12 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
                 {perCara.length > 0 && (
                   <div style={{ marginTop: 16 }}>
                     <div style={{ fontFamily: C.sans, fontSize: 13, fontWeight: 700, marginBottom: 4 }}>Kalau cuma pakai 1 cara</div>
-                    <div style={{ fontFamily: C.sans, fontSize: 11.5, color: C.muted, marginBottom: 8 }}>Dari tag cara entry. Kelompok tempat cara itu tidak terbentuk dihitung 0R. "Terbaik" = R paling besar di kelompoknya (seri dihitung semua).</div>
+                    <div style={{ fontFamily: C.sans, fontSize: 11.5, color: C.muted, marginBottom: 8 }}>Dari tag cara entry. Kelompok tempat cara itu tidak terbentuk dihitung 0R. "Terbaik" = R paling besar di kelompok yang punya 2 cara atau lebih (seri dihitung semua).</div>
                     <div style={{ overflowX: 'auto' }}>
                       <table style={{ width: '100%', borderCollapse: 'collapse', fontFamily: C.mono, fontSize: 12 }}>
                         <thead>
                           <tr style={{ borderBottom: `1px solid ${C.border2}` }}>
-                            {['Cara entry','Terbentuk di','Total R','Terbaik di','Trade / skip'].map(h => (
+                            {['Cara entry','Terbentuk di','Total R','Terbaik','Trade / skip'].map(h => (
                               <th key={h} style={{ padding: '8px 10px', textAlign: 'left', color: C.muted, fontFamily: C.sans, fontWeight: 600, whiteSpace: 'nowrap' }}>{h}</th>
                             ))}
                           </tr>
@@ -1347,7 +1354,7 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
                               <td style={{ padding: '9px 10px', fontFamily: C.sans }}>{c.cara}</td>
                               <td style={{ padding: '9px 10px' }}>{c.kelompok} kelompok</td>
                               <td style={{ padding: '9px 10px', color: c.totalR >= 0 ? '#4ade80' : '#f87171', fontWeight: 700 }}>{c.totalR >= 0 ? '+' : ''}{c.totalR}R</td>
-                              <td style={{ padding: '9px 10px' }}>{c.menang}×</td>
+                              <td style={{ padding: '9px 10px' }}>{c.dibandingkan ? `${c.menang} dari ${c.dibandingkan}` : '—'}</td>
                               <td style={{ padding: '9px 10px', color: C.muted }}>{c.trade} / {c.skip}</td>
                             </tr>
                           ))}
@@ -1651,7 +1658,7 @@ export default function JurnalPage({ memberId, reloadKey = 0 }: { memberId: stri
           <div style={{ background: '#111', border: '1px solid #7f1d1d', borderRadius: 12, padding: 32, maxWidth: 400, width: '90%' }}>
             <div style={{ fontFamily: C.mono, color: C.down, fontSize: 14, fontWeight: 700, marginBottom: 10 }}>⚠️ HAPUS SEMUA DATA JURNAL?</div>
             <div style={{ fontFamily: C.sans, color: C.muted, fontSize: 13, marginBottom: 8, lineHeight: 1.6 }}>
-              Semua <span style={{ color: C.text, fontWeight: 700 }}>{entries.length} data trade</span>{modeAkun && pilihan !== SEMUA_AKUN ? <> di akun <span style={{ color: C.text, fontWeight: 700 }}>{namaAkun(pilihan)}</span></> : null} akan dihapus secara permanen dan tidak bisa dikembalikan.
+              Semua <span style={{ color: C.text, fontWeight: 700 }}>{entriesAkun.length} data trade</span>{modeAkun && pilihan !== SEMUA_AKUN ? <> di akun <span style={{ color: C.text, fontWeight: 700 }}>{namaAkun(pilihan)}</span></> : null} akan dihapus secara permanen dan tidak bisa dikembalikan.
             </div>
             <div style={{ fontFamily: C.mono, color: '#7f1d1d', fontSize: 11, background: '#1c0a0a', border: '1px solid #450a0a', borderRadius: 6, padding: '8px 12px', marginBottom: 22 }}>
               ❌ Tindakan ini tidak dapat dibatalkan!

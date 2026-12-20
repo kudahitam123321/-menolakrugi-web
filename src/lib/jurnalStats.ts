@@ -316,7 +316,7 @@ export function simulasiTP<T extends TradeJurnal & DataRunning>(list: T[], x: nu
   return { x, trade, menang, takDiketahui, rSim: bulat(rSim), rAsliSama: bulat(rAsliSama), rAsli: bulat(rAsli), wrSim: diketahui ? (menang / diketahui) * 100 : 0 };
 }
 
-export interface CaraTotal { cara: string; kelompok: number; totalR: number; menang: number; trade: number; skip: number }
+export interface CaraTotal { cara: string; kelompok: number; totalR: number; menang: number; dibandingkan: number; trade: number; skip: number }
 
 /** "Kalau cuma pakai 1 cara": per tag cara entry, total R di kelompok tempat cara itu terbentuk + berapa kali jadi yang terbaik di kelompoknya. */
 export function bandingCara<T extends BarisKelompok & BertTag>(list: T[]): CaraTotal[] {
@@ -336,7 +336,7 @@ export function bandingCara<T extends BarisKelompok & BertTag>(list: T[]): CaraT
     const m = perKel.get(k) || new Map<string, number>();
     for (const c of caraBaris) {
       m.set(c, bulat((m.get(c) ?? 0) + r));
-      const g = tot.get(c) || { cara: c, kelompok: 0, totalR: 0, menang: 0, trade: 0, skip: 0 };
+      const g = tot.get(c) || { cara: c, kelompok: 0, totalR: 0, menang: 0, dibandingkan: 0, trade: 0, skip: 0 };
       if (skip) g.skip++; else g.trade++;
       g.totalR = bulat(g.totalR + r);
       tot.set(c, g);
@@ -348,6 +348,9 @@ export function bandingCara<T extends BarisKelompok & BertTag>(list: T[]): CaraT
     for (const [c, r] of m) {
       const g = tot.get(c)!;
       g.kelompok++;
+      // "Terbaik" hanya berarti kalau ada cara lain di kelompok yang sama.
+      if (m.size < 2) continue;
+      g.dibandingkan++;
       if (r === terbaik) g.menang++;
     }
   }

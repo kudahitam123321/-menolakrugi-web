@@ -177,6 +177,10 @@ assert.deepEqual([cA.kelompok, cA.totalR, cA.menang, cA.trade, cA.skip], [2, 2.8
 assert.deepEqual([cS2.kelompok, cS2.totalR, cS2.menang], [2, 7.7, 1], 'SCOB HTF M15');
 assert.deepEqual([cD.kelompok, cD.totalR, cD.menang], [1, 4.6, 1], 'Deep menang di A');
 assert.equal(cara[0].cara, 'SCOB HTF M15', 'urut total R');
+// Kelompok dengan 1 cara saja tidak dihitung sebagai 'terbaik' (tidak ada pembanding)
+const solo = L.bandingCara([bc('Z', ['SCOB M5'], 'Stop Loss', -1)]);
+assert.deepEqual([solo[0].menang, solo[0].dibandingkan], [0, 0], 'cara sendirian tidak menang');
+assert.equal(cA.dibandingkan, 2, 'Agresif Entry dibandingkan di A dan B');
 assert.equal(cara.some(c => c.cara === 'Searah H1'), false, 'tag konteks bukan cara entry');
 
 console.log('check-jurnal-stats: OK');
