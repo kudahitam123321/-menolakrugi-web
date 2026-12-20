@@ -277,6 +277,15 @@ Members can keep several trading accounts (`trading_accounts`: `nama`, `jenis` `
 
 **Tags & TP simulation:** `trading_journals.tags text[]` (`supabase-jurnal-tags-migration.sql`) holds the entry-method tags (`TAG_CARA`) and context tags (`TAG_KONTEKS`), plus free-form tags. The tag filter bar above the KPIs filters `entries` for every tab. The per-kelompok comparisons still use whole groups: a filter only picks which groups to show, and "Hapus semua" counts the account (`entriesAkun`), not the filtered list. Ringkasan adds three things: "Simulasi TP" (`simulasiTP`, a fixed TP at X R checked against `mfe_r`), "Performa per tag" (`performaTag`), and "Kalau cuma pakai 1 cara" (`bandingCara`; "terbaik" counts only groups that have 2 or more methods). Spec: `docs/superpowers/specs/2026-12-20-jurnal-tag-simulasi-tp-design.md`.
 
+**Published journals ("Jurnal Member"):**
+- **Publishing.** `trading_accounts.publik` / `publik_at` (`supabase-jurnal-publik-migration.sql`) are toggled in Kelola akun.
+- **Where it shows.** The Jurnal Trading tab renders `src/components/jurnal/JurnalTab.tsx`. Its sub-tab "Jurnal Saya" is the normal `JurnalPage`. Its sub-tab "Jurnal Member" is the gallery `JurnalMember.tsx`, which opens `JurnalPage` with a `lihat` prop: read-only, only the owner's public accounts, never "Semua akun".
+- **Evaluations.** The mentor's overall evaluation is per member, not per account, so the read-only view shows it only on the owner's main account.
+- **Peringkat.** It shows "📖 JURNAL" when a member's main account is public and opens the viewer through `DashboardPage.viewMemberJurnal`. Otherwise it falls back to the old 30-trade modal.
+- **Mentor corrections.** They are marked as seen only while "Jurnal Saya" is on screen (`onSub`).
+- **Code and checks.** Logic lives in `src/lib/jurnalPublik.ts`, checked by `node scripts/check-jurnal-publik.mjs`.
+- **Spec:** `docs/superpowers/specs/2026-12-20-jurnal-publik-design.md`.
+
 ### cTrader Request & Product Tutorials
 
 The member `produk` tab has three sub-views: `katalog`, `pesanan` and `tutorial`. `RequestCtrader` (`src/components/RequestCtrader.tsx`) is shown to anyone with an indicator order. A member with an active **Lifetime** indicator order (any product, v4.x or v5) can enter 1–2 cTrader account numbers (digits only, 4–12 long), which opens a prefilled WhatsApp message to admin. Nothing is stored: admin builds the account-locked `.algo` files with `build-member.ps1` in `D:\backtest\indikator\ctrader` and sends them by WA. `TutorialProduk` (`src/components/TutorialProduk.tsx`) lists the TradingView videos and the alarm guide, which are open to everyone. It also lists the cTrader guides (indicator on PC, cBot on PC, cBot on phone), which are locked unless the member has a Lifetime order. Guide images are in `public/tutorial/*.webp` and are generated from `screenshot-update/*.png`. Logic is in `src/lib/ctraderRequest.ts`, checked by `node scripts/check-ctrader-request.mjs`.
