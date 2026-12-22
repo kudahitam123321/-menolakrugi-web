@@ -289,7 +289,7 @@ export const TOPIK: TopikPanduan[] = [
         'Forward test: tulis Emosi dan Keterangan setelah posisi selesai, selagi masih ingat.',
         'Bandingkan winrate dan rata-rata R setup yang sama di akun backtest dan akun live. Kalau hasil live jauh di bawah backtest, biasanya masalahnya di eksekusi, bukan di setup.',
       ] },
-      { jenis: 'tips', isi: 'Status "✅ Sering berhasil" di Performa per Setup baru muncul setelah 5 trade per setup. Kumpulkan sampel dulu sebelum menyimpulkan.' },
+      { jenis: 'tips', isi: 'Status "✅ Profit" di Performa per Setup baru muncul setelah 5 trade per setup. Artinya rata-rata R setup itu plus, bukan berarti sering TP. Kumpulkan sampel dulu sebelum menyimpulkan.' },
       { jenis: 'awas', isi: 'Jangan masukkan trade backtest ke akun utama. Akun utama dihitung di Peringkat dan Kompetisi, jadi trade replay di sana membuat skor kamu tidak adil.' },
     ],
   },

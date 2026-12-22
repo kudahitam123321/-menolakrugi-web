@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { CheckCircle, AlertTriangle, Ban, Eye } from 'lucide-react';
+import { PRIORITAS } from '../../types/tradingPlan';
 import type { TreePlanConfig, TreeNode, TreeResult, PlanLevel } from '../../types/tradingPlan';
 
 interface Props {
@@ -138,7 +139,10 @@ export default function TradingPlanDecisionTree({ planType, config }: Props) {
             <div style={{ fontSize: 14, fontWeight: 600, color: CV.text, lineHeight: 1.5, marginBottom: 14 }}>
               {currentNode.text || 'Pertanyaan'}
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column' as const, gap: 8 }}>
+            {/* Choices with illustrations sit side by side as cards; text-only choices stay a list */}
+            <div style={currentNode.choices.some(c => c.imageUrl)
+              ? { display: 'grid', gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, ${currentNode.choices.length === 4 ? 300 : 230}px), 1fr))`, gap: 12 }
+              : { display: 'flex', flexDirection: 'column' as const, gap: 8 }}>
               {currentNode.choices.length === 0 && (
                 <div style={{ fontFamily: CV.mono, fontSize: 11, color: CV.dim, padding: '12px', textAlign: 'center' as const, border: `1px dashed ${CV.border2}`, borderRadius: 7 }}>
                   Pertanyaan ini belum memiliki pilihan jawaban.
@@ -162,16 +166,21 @@ export default function TradingPlanDecisionTree({ planType, config }: Props) {
                       borderRadius: 8, cursor: choice.nextId ? 'pointer' : 'not-allowed',
                       textAlign: 'left' as const, transition: 'border-color 0.15s',
                       opacity: choice.nextId ? 1 : 0.5,
-                      display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
+                      display: 'flex', flexDirection: 'column' as const, gap: 10,
                     }}
                     onMouseEnter={e => { if (choice.nextId) (e.currentTarget as HTMLButtonElement).style.borderColor = hoverColor; }}
                     onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = choice.nextId ? CV.border2 : CV.border; }}
                   >
-                    <span style={{ fontFamily: CV.mono, fontSize: 12, fontWeight: 600, color: CV.text }}>
-                      {choice.label || '(pilihan tanpa teks)'}
-                    </span>
-                    <span style={{ fontFamily: CV.mono, fontSize: 10, color: CV.dim, flexShrink: 0 }}>
-                      {choice.nextId ? '›' : '—'}
+                    {choice.imageUrl && (
+                      <img src={choice.imageUrl} alt="" style={{ width: '100%', aspectRatio: '220 / 124', objectFit: 'contain', background: '#fff', borderRadius: 6, display: 'block' }} />
+                    )}
+                    <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, width: '100%' }}>
+                      <span style={{ fontFamily: CV.mono, fontSize: 12, fontWeight: 600, color: CV.text }}>
+                        {choice.label || '(pilihan tanpa teks)'}
+                      </span>
+                      <span style={{ fontFamily: CV.mono, fontSize: 10, color: CV.dim, flexShrink: 0 }}>
+                        {choice.nextId ? '›' : '—'}
+                      </span>
                     </span>
                   </button>
                 );
@@ -192,6 +201,7 @@ export default function TradingPlanDecisionTree({ planType, config }: Props) {
       {/* ── Result node ───────────────────────────────────────────────── */}
       {currentNode.type === 'result' && (() => {
         const clr = resultColors(currentNode.cls);
+        const pri = currentNode.prioritas ? PRIORITAS[currentNode.prioritas] : undefined;
         return (
           <>
             {/* Result card */}
@@ -200,6 +210,12 @@ export default function TradingPlanDecisionTree({ planType, config }: Props) {
                 <ResultIcon cls={currentNode.cls} />
                 <div>
                   <div style={{ fontFamily: CV.mono, fontSize: 8, color: clr.title, letterSpacing: 1, marginBottom: 4 }}>// KEPUTUSAN TRADING</div>
+                  {pri && (
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, margin: '2px 0 8px', padding: '4px 10px', borderRadius: 20, border: `1px solid ${pri.color}`, background: `${pri.color}22`, color: pri.color, fontFamily: CV.mono, fontSize: 11, fontWeight: 700 }}>
+                      <span style={{ width: 7, height: 7, borderRadius: '50%', background: pri.color }} />
+                      {pri.label}
+                    </div>
+                  )}
                   <div style={{ fontWeight: 700, fontSize: 15, color: clr.title, lineHeight: 1.4 }}>
                     {currentNode.title || '(tanpa judul)'}
                   </div>

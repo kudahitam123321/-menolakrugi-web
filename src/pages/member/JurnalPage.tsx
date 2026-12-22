@@ -1285,12 +1285,12 @@ export default function JurnalPage({ memberId, reloadKey = 0, lihat }: { memberI
               <GrafikEquity seri={seri} equityAwal={eqAwal} />
             </Panel>
           </div>
-          <Panel judul="Performa per Setup" sub={`Mana setup yang sering berhasil dan mana yang sering gagal. R: TP = +RR, SL = −1R. Status muncul setelah ${MIN_SAMPEL_SETUP} trade. Klik baris untuk melihat trade-nya.`}>
+          <Panel judul="Performa per Setup" sub={`Mana setup yang profit dan mana yang belum. R: TP = +RR, SL = −1R. Status dilihat dari rata-rata R, bukan win rate, dan muncul setelah ${MIN_SAMPEL_SETUP} trade. Klik baris untuk melihat trade-nya.`}>
             {perSetup.length === 0 ? <Kosong teks="Belum ada trade." /> : (() => {
               const maksR = Math.max(...perSetup.map(g => Math.abs(g.totalR)), 1);
               const STATUS = {
-                berhasil: { teks: '✅ Sering berhasil', warna: '#4ade80', bg: 'rgba(74,222,128,0.12)' },
-                gagal:    { teks: '❌ Sering gagal',    warna: '#f87171', bg: 'rgba(248,113,113,0.12)' },
+                berhasil: { teks: '✅ Profit',         warna: '#4ade80', bg: 'rgba(74,222,128,0.12)' },
+                gagal:    { teks: '❌ Belum profit',   warna: '#f87171', bg: 'rgba(248,113,113,0.12)' },
                 sampel:   { teks: '⏳ Sampel kurang',   warna: '#94A3B8', bg: 'rgba(148,163,184,0.12)' },
               } as const;
               return (

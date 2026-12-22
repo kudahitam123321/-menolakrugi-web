@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
+import { PRIORITAS } from '../../types/tradingPlan';
 import type {
   TreePlanConfig, TreeNode, TreeQuestion, TreeResult,
-  TreeChoice, PlanStep, PlanLevel, PlanType,
+  TreeChoice, PlanStep, PlanLevel, PlanType, Prioritas,
 } from '../../types/tradingPlan';
 
 interface Props {
@@ -488,6 +489,36 @@ export default function TradingPlanAdminEditor({ config, onChange }: Props) {
                           </select>
                         </div>
 
+                        {/* Illustration (optional) */}
+                        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                          {choice.imageUrl && (
+                            <img src={choice.imageUrl} alt="ilustrasi pilihan" style={{ width: 96, height: 54, objectFit: 'contain', background: '#fff', borderRadius: 5, border: `1px solid ${CV.border2}`, flexShrink: 0 }} />
+                          )}
+                          <label style={{ flex: 1, cursor: uploading ? 'not-allowed' : 'pointer', opacity: uploading ? 0.6 : 1, fontFamily: CV.mono, fontSize: 9, padding: '6px 0', textAlign: 'center' as const, borderRadius: 5, border: `1px dashed ${CV.border2}`, color: CV.dim }}>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              style={{ display: 'none' }}
+                              disabled={uploading}
+                              onChange={async e => {
+                                const file = e.target.files?.[0];
+                                if (!file) return;
+                                setUploading(true);
+                                try {
+                                  const dataUrl = await compressImage(file);
+                                  updChoice(selectedId!, ci, { imageUrl: dataUrl });
+                                } catch { /* ignore */ }
+                                setUploading(false);
+                                e.target.value = '';
+                              }}
+                            />
+                            {uploading ? '⏳ Memproses...' : choice.imageUrl ? '🖼 Ganti gambar' : '🖼 Tambah gambar (opsional)'}
+                          </label>
+                          {choice.imageUrl && (
+                            <button onClick={() => updChoice(selectedId!, ci, { imageUrl: undefined })} style={{ fontFamily: CV.mono, fontSize: 9, padding: '6px 8px', borderRadius: 5, cursor: 'pointer', background: 'none', border: `1px solid ${CV.border2}`, color: CV.down }}>Hapus gambar</button>
+                          )}
+                        </div>
+
                         {/* Quick-create shortcuts (only when unconnected) */}
                         {!choice.nextId && (
                           <div style={{ display: 'flex', gap: 5 }}>
@@ -551,6 +582,19 @@ export default function TradingPlanAdminEditor({ config, onChange }: Props) {
                     placeholder="Contoh: Setup ideal — boleh entry BUY"
                     style={{ ...inp, background: CV.panel }}
                   />
+                </div>
+
+                {/* Priority label */}
+                <div>
+                  <div style={{ fontFamily: CV.mono, fontSize: 9, color: CV.dim, marginBottom: 5 }}>LABEL PRIORITAS (opsional)</div>
+                  <select
+                    value={r.prioritas ?? ''}
+                    onChange={e => updResult(selectedId!, { prioritas: (e.target.value || undefined) as Prioritas | undefined })}
+                    style={sel}
+                  >
+                    <option value="">— Tanpa label —</option>
+                    {Object.entries(PRIORITAS).map(([k, p]) => <option key={k} value={k}>{p.label}</option>)}
+                  </select>
                 </div>
 
                 {/* Image */}

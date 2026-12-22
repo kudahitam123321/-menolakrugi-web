@@ -105,7 +105,7 @@ export function rDari(t: { hasil: string; rr?: number | null }): number {
 
 export const MIN_SAMPEL_SETUP = 5;
 
-/** Klasifikasi per jenis setup: mana yang sering berhasil, mana yang sering gagal. Urut dari total R terbesar. */
+/** Klasifikasi per jenis setup: mana yang profit (rata-rata R plus), mana yang belum. Urut dari total R terbesar. */
 export function performaSetup<T extends TradeJurnal & { setup?: string | null; rr?: number | null }>(list: T[]): PerformaSetup[] {
   const map = new Map<string, PerformaSetup>();
   for (const t of list) {
