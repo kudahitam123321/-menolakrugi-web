@@ -139,6 +139,11 @@ export default function TradingPlanDecisionTree({ planType, config }: Props) {
             <div style={{ fontSize: 14, fontWeight: 600, color: CV.text, lineHeight: 1.5, marginBottom: 14 }}>
               {currentNode.text || 'Pertanyaan'}
             </div>
+            {currentNode.note?.trim() && (
+              <div style={{ fontSize: 12, color: CV.text, lineHeight: 1.7, whiteSpace: 'pre-line' as const, marginBottom: 14, padding: '9px 12px', borderRadius: 8, background: 'rgba(59,130,246,0.10)', border: '1px solid rgba(59,130,246,0.35)' }}>
+                {currentNode.note.trim()}
+              </div>
+            )}
             {/* Choices with illustrations sit side by side as cards; text-only choices stay a list */}
             <div style={currentNode.choices.some(c => c.imageUrl)
               ? { display: 'grid', gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, ${currentNode.choices.length === 4 ? 300 : 230}px), 1fr))`, gap: 12 }

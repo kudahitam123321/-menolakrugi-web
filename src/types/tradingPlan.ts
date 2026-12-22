@@ -19,6 +19,7 @@ export interface TreeQuestion {
   id: string;
   type: 'question';
   text: string;
+  note?: string; // optional note shown under the question; line breaks are kept
   choices: TreeChoice[];
 }
 

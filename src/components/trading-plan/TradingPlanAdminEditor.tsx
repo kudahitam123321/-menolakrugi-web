@@ -449,6 +449,17 @@ export default function TradingPlanAdminEditor({ config, onChange }: Props) {
                   />
                 </div>
 
+                <div>
+                  <div style={{ fontFamily: CV.mono, fontSize: 9, color: CV.dim, marginBottom: 5 }}>CATATAN DI BAWAH PERTANYAAN (OPSIONAL)</div>
+                  <textarea
+                    value={q.note || ''}
+                    onChange={e => updQuestion(selectedId!, { note: e.target.value || undefined })}
+                    placeholder="Kosongkan kalau tidak perlu"
+                    rows={4}
+                    style={{ ...inp, resize: 'vertical' as const }}
+                  />
+                </div>
+
                 {/* Choices */}
                 <div>
                   <div style={{ fontFamily: CV.mono, fontSize: 9, color: CV.dim, marginBottom: 8 }}>PILIHAN JAWABAN</div>
