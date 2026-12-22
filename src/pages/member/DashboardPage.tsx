@@ -575,6 +575,14 @@ export default function DashboardPage() {
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
+  // Laci menu HP terbuka: kunci scroll halaman supaya yang bergerak cuma menunya.
+  useEffect(() => {
+    if (!isMobile || !mobileMenuOpen) return;
+    const el = document.documentElement, lama = el.style.overflow;
+    el.style.overflow = 'hidden';
+    return () => { el.style.overflow = lama; };
+  }, [isMobile, mobileMenuOpen]);
+
   function addMemberToast(msg: string, type: 'success' | 'error' | 'info' = 'info') {
     const id = Date.now().toString() + Math.random();
     setMemberToasts(prev => [...prev, { id, msg, type }]);
@@ -1371,14 +1379,15 @@ export default function DashboardPage() {
 
       {/* ── Mobile Overlay ── */}
       {isMobile && mobileMenuOpen && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex' }}>
-          <div style={{ flex: 1, background: 'rgba(15,23,42,0.4)' }} onClick={() => setMobileMenuOpen(false)}/>
-          <div style={{ width: 240, background: LP.surface, borderLeft: `1px solid ${LP.border}`, display: 'flex', flexDirection: 'column', overflowY: 'auto' }}>
-            <div style={{ padding: '14px 16px', borderBottom: `1px solid ${LP.border}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ position: 'fixed', inset: 0, zIndex: 150 }}>
+          <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.6)', touchAction: 'none' }} onClick={() => setMobileMenuOpen(false)}/>
+          {/* Harus <aside>, bukan <div>: aturan pop-up HP di index.css (fixed inset 0 > div:last-child) memaksa div jadi selebar layar & tidak bisa di-scroll */}
+          <aside style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: 'min(290px, 84vw)', background: kaca ? '#0b1224' : LP.surface, borderRight: `1px solid ${LP.border}`, boxShadow: '8px 0 32px rgba(0,0,0,0.45)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+            <div style={{ flexShrink: 0, padding: '14px 16px', borderBottom: `1px solid ${LP.border}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <span style={{ fontWeight: 700, fontSize: 13, color: LP.text }}>{member.nama}</span>
               <button onClick={() => setMobileMenuOpen(false)} style={{ background: 'none', border: 'none', color: LP.muted, cursor: 'pointer', fontSize: 20, padding: '0 4px' }}>×</button>
             </div>
-            <div style={{ padding: '10px 16px 0' }}>
+            <div style={{ flexShrink: 0, padding: '10px 16px' }}>
               <div style={{ position: 'relative' }}>
                 <Search size={14} color={LP.muted} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
                 <input
@@ -1386,11 +1395,11 @@ export default function DashboardPage() {
                   value={sidebarQuery}
                   onChange={e => setSidebarQuery(e.target.value)}
                   placeholder="Cari menu..."
-                  style={{ width: '100%', boxSizing: 'border-box' as const, background: LP.bg, border: `1px solid ${LP.border}`, borderRadius: 8, padding: '8px 10px 8px 30px', fontSize: 12, fontFamily: LP.sans, color: LP.text, outline: 'none' }}
+                  style={{ width: '100%', boxSizing: 'border-box' as const, background: kaca ? 'rgba(255,255,255,0.06)' : LP.bg, border: `1px solid ${LP.border}`, borderRadius: 8, padding: '8px 10px 8px 30px', fontSize: 16, fontFamily: LP.sans, color: LP.text, outline: 'none' }}
                 />
               </div>
             </div>
-            <div style={{ flex: 1, paddingTop: 8 }}>
+            <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch', paddingBottom: 'env(safe-area-inset-bottom)' }}>
               {filterSidebar(isIndikatorMember ? SIDEBAR_INDIKATOR : SIDEBAR, sidebarQuery).map(item => {
                 if ((item as any).separator) {
                   return (
@@ -1418,16 +1427,15 @@ export default function DashboardPage() {
                   </button>
                 );
               })}
-            </div>
-            <div style={{ margin: '0 12px 12px', background: LP.primaryTint, border: `1px solid ${LP.primary}33`, borderRadius: 10, padding: '12px' }}>
+            <div style={{ margin: '12px', background: LP.primaryTint, border: `1px solid ${LP.primary}33`, borderRadius: 10, padding: '12px' }}>
               <div style={{ fontFamily: LP.mono, color: LP.muted, fontSize: 9, marginBottom: 4 }}>AKSES MEMBERSHIP</div>
               <div style={{ fontWeight: 700, color: LP.primary, fontSize: 12 }}>{member.tier}</div>
               {isTrial && expiryDate && (
                 <div style={{ fontFamily: LP.mono, fontSize: 10, color: daysLeft! <= 7 ? '#f97316' : LP.muted, marginTop: 4 }}>{daysLeft} hari lagi</div>
               )}
             </div>
-
-          </div>
+            </div>
+          </aside>
         </div>
       )}
 
