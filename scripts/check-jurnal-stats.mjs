@@ -94,6 +94,25 @@ assert.equal(sim.tpKeBE, 1); assert.equal(sim.slKeBE, 1); assert.equal(sim.tanpa
 assert.equal(sim.wrAsli, 50);
 assert.equal(sim.wrBE, 50, 'TP/(TP+SL) — BE tidak dihitung');
 
+// Trade yang ditulis Break Even: pakai hasil "kalau SL tidak digeser" (hasil_skenario) supaya R BE-nya bisa diubah-ubah
+const be = (hasil_skenario, rr_skenario, mfe_r, r_balik_entry) => ({ ...sb('Break Even', 0, mfe_r, r_balik_entry), hasil_skenario, rr_skenario });
+const beSL = be('Stop Loss', null, 4, null);          // jalan 4R, balik, akhirnya SL
+const beTP = be('Take Profit', 3.6, 3.7, 1.3);        // sempat 1.3R, balik ke entry, lalu TP 3.6R
+assert.equal(L.rDenganBE(beSL, 3), 0, 'BE 3R terpicu');
+assert.equal(L.rDenganBE(beSL, 5), -1, 'BE 5R tidak terpicu → hasil tanpa BE = SL');
+assert.equal(L.rDenganBE(beTP, 1), 0, 'BE 1R terpicu sebelum TP');
+assert.equal(L.rDenganBE(beTP, 2), 3.6, 'BE 2R tidak terpicu → TP');
+assert.equal(L.rDenganBE(sb('Break Even', 0, 4, 0), 5), null, 'BE tanpa hasil polos: tidak bisa disimulasikan');
+const simB = L.simulasiBE([beSL, beTP, sb('Break Even', 0, 4, 0)], 2);
+assert.deepEqual([simB.trade, simB.rAsli, simB.rTanpaBE, simB.rBE, simB.slKeBE, simB.tpKeBE, simB.tanpaData], [3, 0, 2.6, 3.6, 1, 0, 1], 'BE 2R');
+assert.equal(L.simulasiBE([beSL, beTP], 1).tpKeBE, 1, 'TP yang hilang karena BE 1R');
+// Trade biasa tidak terpengaruh kolom skenario (jejak "Jadikan Entry")
+assert.equal(L.rDenganBE({ ...sb('Stop Loss', -1, 0.5), hasil_skenario: 'Take Profit', rr_skenario: 5 }, 1), -1);
+// Simulasi TP: BE yang tidak sampai X dihitung pakai hasil polosnya, bukan 0
+const tpB = L.simulasiTP([beSL, beTP], 5);
+assert.deepEqual([tpB.menang, tpB.takDiketahui, tpB.rSim], [0, 1, -1], 'TP 5R: beSL jadi SL, beTP tidak diketahui');
+assert.deepEqual([L.simulasiTP([beSL, beTP], 3).menang, L.simulasiTP([beSL, beTP], 3).rSim], [2, 6], 'TP 3R');
+
 // ── Ringkasan setup yang di-skip ──
 const sk = (setup, hasil, hasil_skenario, rr_skenario) => ({ tanggal: '2026-11-01', direction: 'Buy', hasil, pnl: null, setup, hasil_skenario, rr_skenario });
 const rs = L.ringkasSkip([

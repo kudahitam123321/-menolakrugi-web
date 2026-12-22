@@ -137,6 +137,8 @@ export interface DataRunning {
   rr?: number | null;
   mfe_r?: number | null;          // R tertinggi yang sempat dicapai
   r_balik_entry?: number | null;  // R tertinggi sebelum harga balik ke harga entry (0 = tidak pernah balik)
+  hasil_skenario?: string | null; // khusus trade Break Even: hasil kalau SL tidak digeser (TP / SL)
+  rr_skenario?: number | null;
 }
 
 const angka = (v: unknown): number | null => {
@@ -144,6 +146,16 @@ const angka = (v: unknown): number | null => {
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
 };
+
+/**
+ * Hasil trade tanpa BE. Trade yang ditulis Break Even tidak bisa disimulasikan (selalu 0R) kecuali
+ * diisi hasil "kalau SL tidak digeser" di hasil_skenario. null = Break Even tanpa isian itu.
+ */
+function hasilTanpaBE<T extends DataRunning>(t: T): T | null {
+  if (t.hasil !== 'Break Even') return t;
+  if (t.hasil_skenario !== 'Take Profit' && t.hasil_skenario !== 'Stop Loss') return null;
+  return { ...t, hasil: t.hasil_skenario, rr: angka(t.rr_skenario) };
+}
 
 /** Puncak R sebelum harga balik ke entry. Trade SL pasti melewati entry setelah puncaknya, jadi untuk SL = max(r_balik_entry, mfe_r). */
 export function rBalik(t: DataRunning): number | null {
@@ -158,13 +170,14 @@ export function rBalik(t: DataRunning): number | null {
 
 /** R satu trade bila BE dipasang saat harga mencapai x R. null = tidak ada data running. */
 export function rDenganBE(t: DataRunning, x: number): number | null {
-  const rb = rBalik(t);
-  if (rb === null) return null;
-  return rb >= x ? 0 : rDari(t);
+  const p = hasilTanpaBE(t);
+  const rb = p && rBalik(p);
+  if (!p || rb === null) return null;
+  return rb >= x ? 0 : rDari(p);
 }
 
 export interface HasilSimulasiBE {
-  trade: number; rAsli: number; rBE: number; wrAsli: number; wrBE: number;
+  trade: number; rAsli: number; rTanpaBE: number; rBE: number; wrAsli: number; wrTanpaBE: number; wrBE: number;
   tpKeBE: number; slKeBE: number; tanpaData: number;
 }
 
@@ -172,23 +185,28 @@ const bulat = (n: number) => Math.round(n * 100) / 100;
 
 /** Bandingkan hasil asli vs dengan BE di x R. Trade tanpa data running tidak diubah. */
 export function simulasiBE<T extends TradeJurnal & DataRunning>(list: T[], x: number): HasilSimulasiBE {
-  let trade = 0, rAsli = 0, rBE = 0, tp = 0, sl = 0, tpBE = 0, slBE = 0, tpKeBE = 0, slKeBE = 0, tanpaData = 0;
+  let trade = 0, rAsli = 0, rTanpaBE = 0, rBE = 0, tp = 0, sl = 0, tpPolos = 0, slPolos = 0, tpBE = 0, slBE = 0, tpKeBE = 0, slKeBE = 0, tanpaData = 0;
   for (const t of list) {
     if (BUKAN_TRADE.includes(t.hasil)) continue;
     trade++;
     const asli = rDari(t);
     const be = rDenganBE(t, x);
+    const p = hasilTanpaBE(t) || t;
+    const polos = rDari(p);
     rAsli += asli;
+    rTanpaBE += polos;
     if (be === null) tanpaData++;
-    const akhir = be === null ? asli : be;
-    rBE += akhir;
-    const jadiBE = be === 0 && asli !== 0;
-    if (t.hasil === 'Take Profit' || t.hasil === 'SL Profit') { tp++; if (jadiBE) tpKeBE++; else tpBE++; }
-    else if (t.hasil === 'Stop Loss') { sl++; if (jadiBE) slKeBE++; else slBE++; }
+    rBE += be === null ? polos : be;
+    const jadiBE = be === 0 && polos !== 0;
+    if (t.hasil === 'Take Profit' || t.hasil === 'SL Profit') tp++;
+    else if (t.hasil === 'Stop Loss') sl++;
+    if (p.hasil === 'Take Profit' || p.hasil === 'SL Profit') { tpPolos++; if (jadiBE) tpKeBE++; else tpBE++; }
+    else if (p.hasil === 'Stop Loss') { slPolos++; if (jadiBE) slKeBE++; else slBE++; }
   }
   return {
-    trade, rAsli: bulat(rAsli), rBE: bulat(rBE),
+    trade, rAsli: bulat(rAsli), rTanpaBE: bulat(rTanpaBE), rBE: bulat(rBE),
     wrAsli: tp + sl ? (tp / (tp + sl)) * 100 : 0,
+    wrTanpaBE: tpPolos + slPolos ? (tpPolos / (tpPolos + slPolos)) * 100 : 0,
     wrBE: tpBE + slBE ? (tpBE / (tpBE + slBE)) * 100 : 0,
     tpKeBE, slKeBE, tanpaData,
   };
@@ -301,12 +319,13 @@ export function simulasiTP<T extends TradeJurnal & DataRunning>(list: T[], x: nu
     const asli = rDari(t);
     rAsli += asli;
     const mfe = angka(t.mfe_r);
+    const p = hasilTanpaBE(t) || t;   // BE yang tidak sampai X → TP/SL sesuai hasil tanpa BE
     let sim: number | null;
-    if (t.hasil === 'Take Profit' || t.hasil === 'SL Profit') {
-      const puncak = Math.max(Math.abs(Number(t.rr) || 0), mfe ?? 0);
+    if (p.hasil === 'Take Profit' || p.hasil === 'SL Profit') {
+      const puncak = Math.max(Math.abs(Number(p.rr) || 0), mfe ?? 0);
       sim = x <= puncak ? x : null;
     } else {
-      sim = mfe === null ? null : mfe >= x ? x : asli;
+      sim = mfe === null ? null : mfe >= x ? x : rDari(p);
     }
     if (sim === null) { takDiketahui++; continue; }
     diketahui++;

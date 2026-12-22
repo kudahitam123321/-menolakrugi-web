@@ -1039,7 +1039,7 @@ export default function JurnalPage({ memberId, reloadKey = 0, lihat }: { memberI
             <details open={simBuka} onToggle={ev => setSimBuka((ev.currentTarget as HTMLDetailsElement).open)} style={{ marginTop: 14, border: `1px solid ${C.border}`, borderRadius: 8, padding: '10px 14px', background: 'rgba(96,165,250,0.04)' }}>
               <summary style={{ cursor: 'pointer', fontFamily: C.mono, fontSize: 11, color: C.muted, letterSpacing: 1 }}>DATA SIMULASI (OPSIONAL)</summary>
               <div style={{ fontFamily: C.sans, fontSize: 11, color: C.muted, margin: '8px 0 12px', lineHeight: 1.5 }}>
-                Untuk evaluasi: setup yang di-skip kalau di-entry hasilnya apa, dan simulasi Break Even. Tidak dihitung ke equity.
+                Untuk evaluasi: setup yang di-skip kalau di-entry hasilnya apa, serta simulasi TP dan Break Even. Running dihitung sampai harga kena SL awal, walaupun TP sudah kena. Trade Break Even baru bisa disimulasikan kalau hasil tanpa geser SL diisi. Tidak dihitung ke equity.
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 14 }}>
                 {HASIL_SKIP.includes(form.hasil) && (<>
@@ -1050,6 +1050,17 @@ export default function JurnalPage({ memberId, reloadKey = 0, lihat }: { memberI
                     </select>
                   </Field>
                   <Field label="RR SKENARIO">
+                    <input type="number" step="0.01" placeholder="3.85 atau -1" value={form.rr_skenario} onChange={e => setForm(f => ({ ...f, rr_skenario: e.target.value }))} style={inputStyle} />
+                  </Field>
+                </>)}
+                {form.hasil === 'Break Even' && (<>
+                  <Field label="KALAU SL TIDAK DIGESER, HASILNYA">
+                    <select value={form.hasil_skenario} onChange={e => setForm(f => ({ ...f, hasil_skenario: e.target.value }))} style={{ ...selectStyle, color: HASIL_COLOR[form.hasil_skenario] ?? C.text }}>
+                      <option value="">— tidak diisi —</option>
+                      {SKENARIOS.filter(h => h !== 'Break Even').map(h => <option key={h} value={h}>{h}</option>)}
+                    </select>
+                  </Field>
+                  <Field label="RR KALAU SL TIDAK DIGESER">
                     <input type="number" step="0.01" placeholder="3.85 atau -1" value={form.rr_skenario} onChange={e => setForm(f => ({ ...f, rr_skenario: e.target.value }))} style={inputStyle} />
                   </Field>
                 </>)}
@@ -1460,18 +1471,19 @@ export default function JurnalPage({ memberId, reloadKey = 0, lihat }: { memberI
               {!sim ? <Kosong teks="Isi angka BE (mis. 1) untuk membandingkan hasil asli dengan hasil kalau pakai BE." /> : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontFamily: C.mono, fontSize: 12.5 }}>
                   {[
-                    ['Total R', `${sim.rAsli >= 0 ? '+' : ''}${sim.rAsli}R`, `${sim.rBE >= 0 ? '+' : ''}${sim.rBE}R`, sim.rBE - sim.rAsli],
-                    ['Win rate', `${sim.wrAsli.toFixed(0)}%`, `${sim.wrBE.toFixed(0)}%`, sim.wrBE - sim.wrAsli],
-                  ].map(([label, asli, be, selisih]) => (
-                    <div key={label as string} style={{ display: 'grid', gridTemplateColumns: '90px 1fr 1fr', gap: 10, alignItems: 'center' }}>
-                      <span style={{ color: C.muted, fontFamily: C.sans }}>{label}</span>
-                      <span>Asli <b>{asli}</b></span>
-                      <span>Pakai BE <b style={{ color: (selisih as number) >= 0 ? '#4ade80' : '#f87171' }}>{be}</b></span>
+                    ['Total R', `${sim.rAsli >= 0 ? '+' : ''}${sim.rAsli}R`, `${sim.rTanpaBE >= 0 ? '+' : ''}${sim.rTanpaBE}R`, `${sim.rBE >= 0 ? '+' : ''}${sim.rBE}R`, sim.rBE - sim.rTanpaBE],
+                    ['Win rate', `${sim.wrAsli.toFixed(0)}%`, `${sim.wrTanpaBE.toFixed(0)}%`, `${sim.wrBE.toFixed(0)}%`, sim.wrBE - sim.wrTanpaBE],
+                  ].map(([label, asli, polos, be, selisih]) => (
+                    <div key={label as string} style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '4px 10px' }}>
+                      <span style={{ color: C.muted, fontFamily: C.sans, gridColumn: '1 / -1' }}>{label}</span>
+                      {([['Asli', asli, C.text], ['Tanpa BE', polos, C.text], ['Pakai BE', be, (selisih as number) >= 0 ? '#4ade80' : '#f87171']] as [string, string, string][]).map(([nama, nilai, warna]) => (
+                        <span key={nama}><span style={{ display: 'block', fontSize: 11, color: C.muted }}>{nama}</span><b style={{ color: warna }}>{nilai}</b></span>
+                      ))}
                     </div>
                   ))}
                   <div style={{ fontFamily: C.sans, fontSize: 12, color: C.muted, lineHeight: 1.6, borderTop: `1px solid ${C.border}`, paddingTop: 10 }}>
                     Dari {sim.trade} trade: <b style={{ color: '#4ade80' }}>{sim.slKeBE}</b> SL jadi BE (terselamatkan), <b style={{ color: '#f87171' }}>{sim.tpKeBE}</b> TP jadi BE (TP hilang).
-                    {sim.tanpaData > 0 && <> {sim.tanpaData} trade belum punya data running, dihitung sesuai hasil asli.</>}
+                    {sim.tanpaData > 0 && <> {sim.tanpaData} trade belum lengkap data simulasinya, dihitung sesuai hasil asli.</>}
                   </div>
                 </div>
               )}
