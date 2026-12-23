@@ -375,3 +375,41 @@ export function bandingCara<T extends BarisKelompok & BertTag>(list: T[]): CaraT
   }
   return [...tot.values()].sort((a, b) => b.totalR - a.totalR || b.menang - a.menang);
 }
+
+export type ModeRisk = 'tetap' | 'compounding';
+export interface HasilSimulasiModal {
+  seri: TitikEquity[]; trade: number; akhir: number; persen: number;
+  ddPersen: number; ddNominal: number; slBeruntun: number;
+  /** TP / SL Profit tanpa RR: hasilnya tidak diketahui, jadi tidak dihitung. */
+  tanpaRR: number;
+  /** Tanggal modal habis (risk tetap terlalu besar), null kalau tidak pernah. */
+  habisDi: string | null;
+}
+
+/**
+ * Jalankan ulang semua trade dengan modal dan risk per trade lain. Hanya memakai R tiap trade, bukan pnl yang tercatat.
+ * 'tetap' = risk % dari modal awal; 'compounding' = risk % dari equity saat itu. null = isian tidak valid / belum ada trade.
+ */
+export function simulasiModal<T extends TradeJurnal & { rr?: number | null }>(list: T[], modal: number, riskPersen: number, mode: ModeRisk): HasilSimulasiModal | null {
+  if (!(modal > 0) || !(riskPersen > 0)) return null;
+  const seri: TitikEquity[] = [];
+  let eq = modal, puncak = modal, ddPersen = 0, ddNominal = 0, beruntun = 0, slBeruntun = 0, tanpaRR = 0;
+  let habisDi: string | null = null;
+  for (const t of urutkan(list)) {
+    if (BUKAN_TRADE.includes(t.hasil)) continue;
+    const r = rDari(t);
+    if (r === 0 && (t.hasil === 'Take Profit' || t.hasil === 'SL Profit')) { tanpaRR++; continue; }
+    const pnl = Math.max(-eq, r * (riskPersen / 100) * (mode === 'tetap' ? modal : eq));
+    eq += pnl;
+    if (eq > puncak) puncak = eq;
+    const turun = ((puncak - eq) / puncak) * 100;
+    ddPersen = Math.max(ddPersen, turun);
+    ddNominal = Math.max(ddNominal, puncak - eq);
+    beruntun = t.hasil === 'Stop Loss' ? beruntun + 1 : 0;
+    slBeruntun = Math.max(slBeruntun, beruntun);
+    seri.push({ tanggal: t.tanggal, equity: eq, pnl, ddPersen: -turun });
+    if (eq <= 0) { habisDi = t.tanggal; break; }
+  }
+  if (!seri.length) return null;
+  return { seri, trade: seri.length, akhir: eq, persen: ((eq - modal) / modal) * 100, ddPersen, ddNominal, slBeruntun, tanpaRR, habisDi };
+}

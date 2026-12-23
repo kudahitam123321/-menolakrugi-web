@@ -202,4 +202,23 @@ assert.deepEqual([solo[0].menang, solo[0].dibandingkan], [0, 0], 'cara sendirian
 assert.equal(cA.dibandingkan, 2, 'Agresif Entry dibandingkan di A dan B');
 assert.equal(cara.some(c => c.cara === 'Searah H1'), false, 'tag konteks bukan cara entry');
 
+// Simulasi modal & risk: SL = -risk, TP = +RR x risk; No Entry/Running tidak ikut, Break Even = 0.
+const sm = (tanggal, hasil, rr = null) => ({ tanggal, direction: 'Buy', hasil, rr, pnl: 999 });
+const dekat = (a, b, pesan) => assert.ok(Math.abs(a - b) < 1e-6, `${pesan}: ${a} != ${b}`);
+const smList = [sm('2026-01-03', 'Stop Loss'), sm('2026-01-01', 'Stop Loss', 1), sm('2026-01-02', 'Take Profit', 3), sm('2026-01-02', 'No Entry')];
+const tetap = L.simulasiModal(smList, 1000, 1, 'tetap');
+assert.deepEqual(tetap.seri.map(x => x.equity), [990, 1020, 1010], 'risk tetap: selalu 1% dari modal awal');
+assert.deepEqual([tetap.trade, tetap.akhir, tetap.tanpaRR, tetap.habisDi], [3, 1010, 0, null], 'ringkasan risk tetap');
+dekat(tetap.persen, 1, 'pertumbuhan %'); dekat(tetap.ddPersen, 1, 'drawdown % terdalam'); dekat(tetap.ddNominal, 10, 'drawdown $ terdalam');
+const comp = L.simulasiModal(smList, 1000, 1, 'compounding');
+[990, 1019.7, 1009.503].forEach((v, i) => dekat(comp.seri[i].equity, v, 'compounding: 1% dari equity berjalan'));
+// Modal habis (risk tetap terlalu besar): berhenti di $0, trade setelahnya tidak dihitung.
+const habis = L.simulasiModal([sm('2026-01-01', 'Stop Loss'), sm('2026-01-02', 'Stop Loss'), sm('2026-01-03', 'Take Profit', 5)], 1000, 60, 'tetap');
+assert.deepEqual([habis.akhir, habis.trade, habis.habisDi, habis.ddPersen], [0, 2, '2026-01-02', 100], 'modal habis');
+// TP tanpa RR tidak bisa dihitung: dilaporkan, bukan diam-diam dianggap impas. Break Even = 0R. SL beruntun terpanjang.
+const cat = L.simulasiModal([sm('2026-01-01', 'Take Profit'), sm('2026-01-02', 'Break Even', 2), sm('2026-01-03', 'Stop Loss'), sm('2026-01-04', 'Break Even'), sm('2026-01-05', 'Stop Loss'), sm('2026-01-06', 'Stop Loss')], 1000, 1, 'tetap');
+assert.deepEqual([cat.tanpaRR, cat.trade, cat.akhir, cat.slBeruntun], [1, 5, 970, 2], 'tanpa RR, BE, dan SL beruntun');
+// Isian tidak valid atau belum ada trade: null.
+assert.equal(L.simulasiModal(smList, 0, 1, 'tetap'), null); assert.equal(L.simulasiModal(smList, 1000, NaN, 'tetap'), null); assert.equal(L.simulasiModal([sm('2026-01-01', 'No Entry')], 1000, 1, 'tetap'), null);
+
 console.log('check-jurnal-stats: OK');

@@ -98,6 +98,9 @@ function labelTanggal(t: string) {
   return d && m ? `${d}/${m}${y ? '' : ''}` : t;
 }
 
+/** Angka sumbu; jutaan disingkat supaya tidak terpotong. */
+const labelUang = (v: number) => (Math.abs(v) >= 1e6 ? `$${(v / 1e6).toLocaleString('en-US', { maximumFractionDigits: 2 })}M` : `$${Math.round(v).toLocaleString('en-US')}`);
+
 /** Kurva equity area (garis + isian gradasi). */
 export function GrafikEquity({ seri, equityAwal }: { seri: TitikEquity[]; equityAwal: number }) {
   const [ref, W] = useLebar();
@@ -112,12 +115,13 @@ export function GrafikEquity({ seri, equityAwal }: { seri: TitikEquity[]; equity
   const titik = [`${x(0)},${y(equityAwal)}`, ...seri.map((s, i) => `${x(i + 1).toFixed(1)},${y(s.equity).toFixed(1)}`)];
   const naik = seri[seri.length - 1].equity >= equityAwal;
   const warna = naik ? HIJAU : MERAH;
+  const idGradasi = naik ? 'jrEqNaik' : 'jrEqTurun';   // dua grafik bisa tampil bersamaan (asli + simulasi)
   const nLabel = W < 420 ? 3 : 5;
   const idx = seri.length <= nLabel ? seri.map((_, i) => i) : Array.from({ length: nLabel }, (_, k) => Math.round(k * (seri.length - 1) / (nLabel - 1)));
   return (
     <div ref={ref} style={{ width: '100%' }}><svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} style={{ display: 'block' }}>
       <defs>
-        <linearGradient id="jrEq" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={idGradasi} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor={warna} stopOpacity="0.32" />
           <stop offset="100%" stopColor={warna} stopOpacity="0.02" />
         </linearGradient>
@@ -125,11 +129,11 @@ export function GrafikEquity({ seri, equityAwal }: { seri: TitikEquity[]; equity
       {sumbuY(min, max).map((v, i) => (
         <g key={i}>
           <line x1={P.l} x2={W - P.r} y1={y(v)} y2={y(v)} stroke="rgba(255,255,255,0.07)" />
-          <text x={P.l - 8} y={y(v) + 3.5} textAnchor="end" fill="#A3B1C6" fontSize="10" fontFamily={C.mono}>${Math.round(v).toLocaleString('en-US')}</text>
+          <text x={P.l - 8} y={y(v) + 3.5} textAnchor="end" fill="#A3B1C6" fontSize="10" fontFamily={C.mono}>{labelUang(v)}</text>
         </g>
       ))}
       <line x1={P.l} x2={W - P.r} y1={y(equityAwal)} y2={y(equityAwal)} stroke="rgba(255,255,255,0.28)" strokeDasharray="4 4" />
-      <polygon points={`${P.l},${P.t + ih} ${titik.join(' ')} ${x(seri.length)},${P.t + ih}`} fill="url(#jrEq)" />
+      <polygon points={`${P.l},${P.t + ih} ${titik.join(' ')} ${x(seri.length)},${P.t + ih}`} fill={`url(#${idGradasi})`} />
       <polyline points={titik.join(' ')} fill="none" stroke={warna} strokeWidth="2" strokeLinejoin="round" />
       {idx.map(i => (
         <text key={i} x={x(i + 1)} y={H - 6} textAnchor="middle" fill="#A3B1C6" fontSize="10" fontFamily={C.mono}>{labelTanggal(seri[i].tanggal)}</text>

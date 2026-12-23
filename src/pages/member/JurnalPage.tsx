@@ -6,6 +6,7 @@ import { bacaSeen, isKoreksiBaru, hitungKoreksiBaru, type JournalReview } from '
 import { seriEquity, maxDrawdown, expectancy, kelompokkan, hariDari, arahDari, NAMA_HARI, performaSetup, rDari, MIN_SAMPEL_SETUP, simulasiBE, ringkasSkip, bandingKelompok, simulasiTP, performaTag, bandingCara, cocokTag, TAG_CARA, TAG_KONTEKS } from '../../lib/jurnalStats';
 import KelolaAkun from '../../components/jurnal/KelolaAkun';
 import RiwayatEvaluasi from '../../components/jurnal/RiwayatEvaluasi';
+import SimulasiModal from '../../components/jurnal/SimulasiModal';
 import { ambilSemuaBaris, akunUtama, tradeAkun, equityAwalAkun, SEMUA_AKUN, type AkunTrading } from '../../lib/akunTrading';
 import { Panel, KartuKpi, GaugeWinRate, GrafikEquity, GrafikDrawdown, BatangProfit, BarisKelompok, Kosong } from '../../components/jurnal/GrafikJurnal';
 
@@ -1296,6 +1297,7 @@ export default function JurnalPage({ memberId, reloadKey = 0, lihat }: { memberI
               <GrafikEquity seri={seri} equityAwal={eqAwal} />
             </Panel>
           </div>
+          <SimulasiModal key={pilihan} entries={entries} modalAwal={eqAwal} />
           <Panel judul="Performa per Setup" sub={`Mana setup yang profit dan mana yang belum. R: TP = +RR, SL = −1R. Status dilihat dari rata-rata R, bukan win rate, dan muncul setelah ${MIN_SAMPEL_SETUP} trade. Klik baris untuk melihat trade-nya.`}>
             {perSetup.length === 0 ? <Kosong teks="Belum ada trade." /> : (() => {
               const maksR = Math.max(...perSetup.map(g => Math.abs(g.totalR)), 1);
