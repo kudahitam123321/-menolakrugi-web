@@ -103,18 +103,19 @@ export default function JurnalMember({ memberId, onBuka }: { memberId: string; o
             const saya = k.member_id === memberId;
             return (
               <button key={k.id} onClick={() => onBuka(k)}
-                style={{ textAlign: 'left', cursor: 'pointer', background: C.panel, border: `1px solid ${C.border}`, borderRadius: 12, padding: '14px 16px', color: C.text, fontFamily: C.sans }}>
-                <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
-                  <span style={{ fontWeight: 700, fontSize: 14 }}>{k.pemilik}{saya && <span style={{ color: '#4ade80', fontSize: 11 }}> (kamu)</span>}</span>
+                style={{ display: 'flex', flexDirection: 'column', textAlign: 'left', cursor: 'pointer', background: C.panel, border: `1px solid ${C.border}`, borderRadius: 12, padding: '14px 16px', color: C.text, fontFamily: C.sans }}>
+                {/* Judul jurnal paling menonjol; pemilik dan tier di bawahnya */}
+                <div style={{ width: '100%', boxSizing: 'border-box', fontSize: 16, fontWeight: 800, lineHeight: 1.3, overflowWrap: 'anywhere', background: 'rgba(34,197,94,0.16)', borderLeft: '3px solid #22c55e', borderRadius: 8, padding: '8px 11px' }}>{k.nama}</div>
+                <div style={{ width: '100%', display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, marginTop: 8, marginBottom: 12 }}>
+                  <span style={{ fontWeight: 600, fontSize: 12.5, color: C.muted }}>{k.pemilik}{saya && <span style={{ color: '#4ade80', fontSize: 11 }}> (kamu)</span>}</span>
                   <span style={{ fontFamily: C.mono, fontSize: 10, color: '#60a5fa' }}>{k.tier}</span>
                 </div>
-                <div style={{ fontSize: 12, color: C.muted, marginTop: 2 }}>📖 {k.nama}</div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginTop: 12, fontFamily: C.mono }}>
+                <div style={{ display: 'grid', width: '100%', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginTop: 'auto', fontFamily: C.mono }}>
                   <div><div style={{ fontSize: 15, fontWeight: 700 }}>{r.trade}</div><div style={{ fontSize: 9.5, color: C.dim }}>TRADE</div></div>
                   <div><div style={{ fontSize: 15, fontWeight: 700, color: r.winRate >= 50 ? '#4ade80' : '#f87171' }}>{r.tp + r.sl ? r.winRate.toFixed(0) + '%' : '—'}</div><div style={{ fontSize: 9.5, color: C.dim }}>WIN RATE</div></div>
                   <div><div style={{ fontSize: 15, fontWeight: 700, color: r.totalR >= 0 ? '#4ade80' : '#f87171' }}>{r.totalR >= 0 ? '+' : ''}{r.totalR}R</div><div style={{ fontSize: 9.5, color: C.dim }}>TOTAL R</div></div>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 10, fontSize: 11, color: C.muted, fontFamily: C.mono }}>
+                <div style={{ width: '100%', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '2px 10px', marginTop: 10, fontSize: 11, color: C.muted, fontFamily: C.mono }}>
                   <span style={{ color: r.netPnl >= 0 ? '#4ade80' : '#f87171' }}>{r.netPnl >= 0 ? '+' : ''}${r.netPnl.toLocaleString('en-US')}</span>
                   <span>trade terakhir {fmtTgl(r.terakhir)}</span>
                 </div>
