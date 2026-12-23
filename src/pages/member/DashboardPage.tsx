@@ -529,6 +529,7 @@ export default function DashboardPage() {
 
   // View another member's jurnal
   const [jurnalDibuka, setJurnalDibuka] = useState<JurnalDibuka | null>(null);
+  const [planAwal, setPlanAwal] = useState<string | undefined>(undefined);  // plan yang dibuka saat kembali dari jurnal backtest-nya
   const viewMemberJurnal = async (memberData: any) => {
     // Akun utama dipublikasikan → buka jurnal lengkap (hanya lihat) di menu Jurnal Trading.
     if (memberData?.akunPublik) {
@@ -2392,7 +2393,12 @@ export default function DashboardPage() {
         )}
 
         {active === 'trading-plan' && !isIndikatorMember && (
-          <MemberTradingPlan />
+          <MemberTradingPlan planAwal={planAwal} onBukaJurnal={(j, plan) => {
+            setPlanAwal(plan);
+            setJurnalDibuka({ memberId: j.memberId, akunId: j.id, nama: j.pemilik, kembali: () => setActive('trading-plan') });
+            setActive('jurnal');
+            window.scrollTo(0, 0);
+          }} />
         )}
 
         {active === 'competition' && !isIndikatorMember && (

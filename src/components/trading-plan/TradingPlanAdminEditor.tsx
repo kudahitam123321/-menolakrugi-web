@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { ambilJurnalPublik, type JurnalPlan } from './jurnalPlan';
 import { PRIORITAS } from '../../types/tradingPlan';
 import type {
   TreePlanConfig, TreeNode, TreeQuestion, TreeResult,
@@ -229,7 +230,10 @@ function compressImage(file: File): Promise<string> {
 export default function TradingPlanAdminEditor({ config, onChange }: Props) {
   const [selectedId,  setSelectedId]  = useState<string | null>(config.rootId || null);
   const [uploading,   setUploading]   = useState(false);
+  const [jurnal,      setJurnal]      = useState<JurnalPlan[] | null>([]);
   const { nodes, rootId, keyrules } = config;
+
+  useEffect(() => { ambilJurnalPublik().then(setJurnal); }, []);
 
   const questions = Object.values(nodes).filter((n): n is TreeQuestion => n.type === 'question');
   const results   = Object.values(nodes).filter((n): n is TreeResult   => n.type === 'result');
@@ -680,6 +684,21 @@ export default function TradingPlanAdminEditor({ config, onChange }: Props) {
             );
           })()}
         </div>
+      </div>
+
+      {/* ── Data backtest ───────────────────────────────────────────────────── */}
+      <div style={{ background: CV.panel, border: `1px solid ${CV.border}`, borderRadius: 10, padding: '14px 16px' }}>
+        <div style={{ fontFamily: CV.mono, fontSize: 9, color: CV.gold, letterSpacing: 1, marginBottom: 4 }}>// DATA BACKTEST</div>
+        <p style={{ fontFamily: CV.mono, fontSize: 10, color: CV.dim, margin: '0 0 10px', lineHeight: 1.6 }}>
+          Jurnal yang dibuka tombol "Lihat data backtest" di bawah plan ini. Yang muncul di daftar hanya jurnal yang dipublikasikan
+          (Jurnal Saya → Pengaturan → Akun Trading → Publikasikan).
+        </p>
+        <select value={config.jurnalId ?? ''} onChange={e => upd({ jurnalId: e.target.value || undefined })} style={sel} aria-label="Jurnal data backtest">
+          <option value="">Tanpa tombol</option>
+          {config.jurnalId && !jurnal?.some(j => j.id === config.jurnalId) && <option value={config.jurnalId}>(jurnal terpilih tidak publik)</option>}
+          {(jurnal || []).map(j => <option key={j.id} value={j.id}>{j.pemilik} — {j.nama}</option>)}
+        </select>
+        {jurnal === null && <div style={{ fontFamily: CV.mono, fontSize: 10, color: CV.down, marginTop: 6 }}>Daftar jurnal gagal dimuat, coba refresh.</div>}
       </div>
 
       {/* ── Kunci Utama ─────────────────────────────────────────────────────── */}

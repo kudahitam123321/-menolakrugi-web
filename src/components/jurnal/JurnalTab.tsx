@@ -7,7 +7,11 @@ import JurnalMember from './JurnalMember';
 import { hitungPublikBaru, bacaSeenPublik, tandaiSeenPublik } from '../../lib/jurnalPublik';
 
 /** Jurnal publik yang sedang dibuka. */
-export interface JurnalDibuka { memberId: string; akunId: string; nama: string }
+export interface JurnalDibuka {
+  memberId: string; akunId: string; nama: string;
+  /** Tujuan tombol Kembali kalau dibuka dari menu lain (mis. Trading Plan). Default: galeri Jurnal Member. */
+  kembali?: () => void;
+}
 
 export default function JurnalTab({ memberId, reloadKey, buka, onBukaSelesai, onSub }: {
   memberId: string;
@@ -62,7 +66,7 @@ export default function JurnalTab({ memberId, reloadKey, buka, onBukaSelesai, on
       {sub === 'saya' && <JurnalPage memberId={memberId} reloadKey={reloadKey} />}
       {sub === 'member' && !lihat && <JurnalMember memberId={memberId} onBuka={k => setLihat({ memberId: k.member_id, akunId: k.id, nama: k.pemilik })} />}
       {sub === 'member' && lihat && (
-        <JurnalPage key={lihat.akunId} memberId={memberId} lihat={{ ...lihat, onKembali: () => setLihat(null) }} />
+        <JurnalPage key={lihat.akunId} memberId={memberId} lihat={{ ...lihat, onKembali: lihat.kembali || (() => setLihat(null)) }} />
       )}
     </div>
   );

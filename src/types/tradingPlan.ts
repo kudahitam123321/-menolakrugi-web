@@ -47,6 +47,7 @@ export interface TreePlanConfig {
   rootId: string;                  // ID of the starting question
   nodes: Record<string, TreeNode>; // all nodes keyed by ID
   keyrules: PlanStep[];            // always shown after any result
+  jurnalId?: string;               // trading_accounts.id of the backtest journal opened by "Lihat data backtest"
 }
 
 export interface TradingPlanConfigRow {

@@ -134,7 +134,8 @@ export default function AdminTradingPlan() {
         if (e && JSON.stringify(e) !== JSON.stringify(s)) {
           const { error } = await supabase
             .from('trading_plan_config')
-            .upsert({ plan_type: t, config: e, updated_at: new Date().toISOString() }, { onConflict: 'plan_type' });
+            // Editing a plan keeps its updated_at: plans are ordered by it, and members below Gold only see the first one.
+            .upsert(s ? { plan_type: t, config: e } : { plan_type: t, config: e, updated_at: new Date().toISOString() }, { onConflict: 'plan_type' });
           if (error) throw new Error(error.message);
         }
       }
