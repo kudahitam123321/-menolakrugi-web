@@ -198,6 +198,22 @@ export function tierDenganEvent<T extends { id: string; price: number; original_
   return { ...tier, price: h.harga, original_price: h.normal, badge: `${ev!.nama} -${h.diskon}%`, promo_diskon: h.diskon };
 }
 
+/** Bonus kelas khusus event Natal & Tahun Baru 2026 (keputusan owner 23 Des 2026): ambil atau upgrade ke Gold/Platinum
+ *  dapat indikator gratis 3 bulan. Terpisah dari promo_event.bonus karena kolom itu menempel ke kartu indikator unggulan.
+ *  Batas tanggalnya tetap, supaya tidak ikut muncul di event berikutnya. */
+const BONUS_KELAS = {
+  tier: ['gold', 'platinum'], selesai: new Date('2027-01-03T23:59:59+07:00'),
+  kartu: 'Bonus event: indikator v4.3 + v5 gratis 3 bulan',
+  hero: 'Ambil kelas Gold atau Platinum, dapat indikator v4.3 + v5 gratis 3 bulan. Berlaku sampai 3 Januari 2027.',
+};
+
+/** Teks bonus untuk kartu kelas ini, atau untuk hero event bila tierId kosong; null bila bonus tidak berlaku. */
+export function bonusKelas(ev: PromoEvent | null | undefined, tierId?: string, now: Date = new Date()): string | null {
+  if (!eventBerjalan(ev, now) || !/natal/i.test(ev!.nama) || now > BONUS_KELAS.selesai) return null;
+  if (tierId === undefined) return BONUS_KELAS.hero;
+  return BONUS_KELAS.tier.includes(tierId) ? BONUS_KELAS.kartu : null;
+}
+
 /** Diskon kelas terbesar di event (untuk "kelas diskon hingga X%"). */
 export function diskonMaksKelas(ev: PromoEvent | null | undefined): number {
   return Math.max(0, ...Object.values(diskonTier(ev)).map((x) => Number(x) || 0));

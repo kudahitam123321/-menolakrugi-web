@@ -8,7 +8,7 @@ import { supabase } from '../lib/supabase';
 import LatarCahaya from '../components/LatarCahaya';
 import { usePricingEvent } from '../hooks';
 import { hargaUpgrade, kelasLama, kodeUpgrade, tierIdDari } from '../lib/upgradeKelas';
-import { temaEvent } from '../lib/indikatorV5';
+import { bonusKelas, temaEvent } from '../lib/indikatorV5';
 
 const LP = {
   bg: 'var(--lp-bg)', surface: 'var(--lp-surface)', text: 'var(--lp-text)', muted: 'var(--lp-muted)', border: 'var(--lp-border)',
@@ -116,6 +116,7 @@ export default function CheckoutPage() {
                       <span style={{ fontSize: 13, fontWeight: 700 }}>Kamu bayar</span>
                       <span style={{ fontFamily: LP.mono, fontSize: 24, fontWeight: 800 }}>{rp(harga)}</span>
                     </div>
+                    {t.id !== dariId && bonusKelas(event, t.id) && <div data-bonus-kelas={t.id} style={{ marginTop: 12, fontSize: 13, fontWeight: 600, lineHeight: 1.45, color: '#16a34a', background: 'rgba(34,197,94,.12)', border: '1px solid rgba(34,197,94,.35)', borderRadius: 10, padding: '9px 11px' }}>🎁 {bonusKelas(event, t.id)}</div>}
                     <div style={{ display: 'grid', gap: 6, margin: '14px 0 0' }}>
                       {t.perks.slice(0, 4).map((p) => (
                         <div key={p} style={{ display: 'flex', gap: 8, fontSize: 12.5, color: LP.muted }}><Check size={14} color="#16a34a" style={{ flexShrink: 0, marginTop: 1 }} />{p}</div>

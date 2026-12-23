@@ -11,7 +11,7 @@ import { TabelPerbandingan, versiDari } from '../components/IndikatorPerbandinga
 import { useBacktestConfig, useLandingPreview, usePricingEvent, useProdukDijual, useProdukIndikator } from '../hooks';
 import type { LandingPreviewConfig } from '../hooks';
 import {
-  bisaTradingViewGratis, bonusDiKartu, diskonMaksEvent, diskonMaksKelas, eventBerjalan, eventTampil, fmtTanggalRilis,
+  bisaTradingViewGratis, bonusDiKartu, bonusKelas, diskonMaksEvent, diskonMaksKelas, eventBerjalan, eventTampil, fmtTanggalRilis,
   hargaKelasEvent, labelPromo, paketDariProduk, sisaWaktu, temaEvent, terbaruDari, type PaketProduk,
 } from '../lib/indikatorV5';
 
@@ -267,6 +267,7 @@ export default function ProdukPage() {
               {event ? event.subjudul || `Diskon hingga ${maks}%` : preorder ? 'Pre-order sekarang dengan harga early-bird, langsung dapat v4.3 hari ini.' : 'Pakai indikatornya untuk eksekusi, atau belajar membaca market langsung dengan mentor.'}
             </p>
             {event?.bonus && <p style={{ fontSize: 15, margin: '8px 0 0', color: LP.hijau, fontWeight: 600 }}>🎁 {event.bonus}</p>}
+            {bonusKelas(event, undefined, now) && <p data-bonus-kelas="hero" style={{ fontSize: 15, lineHeight: 1.5, margin: '10px auto 0', maxWidth: 640, color: LP.hijau, fontWeight: 600 }}>🎁 {bonusKelas(event, undefined, now)}</p>}
             {event && <>
               <div style={{ fontSize: 14, color: '#e2e8f0', margin: '22px 0 10px' }}>{berjalan ? `Berakhir ${fmtTanggalRilis(new Date(event.selesai))}` : `Dimulai ${fmtTanggalRilis(mulai)}`}</div>
               <Hitung target={berjalan ? new Date(event.selesai) : mulai} />
@@ -310,6 +311,7 @@ export default function ProdukPage() {
                   <div data-harga style={{ fontSize: 27, fontWeight: 800, letterSpacing: -0.8 }}>{rp(t.price)}</div>
                   <div style={{ fontSize: 13, color: LP.muted }}>{t.period}</div>
                   {nanti && <div style={{ fontSize: 12, color: LP.hijau, fontWeight: 600, marginTop: 3 }}>Saat promo: {rp(nanti.harga)}</div>}
+                  {bonusKelas(event, t.id, now) && <div data-bonus-kelas={t.id} style={{ marginTop: 12, fontSize: 13, fontWeight: 600, lineHeight: 1.45, color: '#4ade80', background: 'rgba(34,197,94,.12)', border: '1px solid rgba(34,197,94,.35)', borderRadius: 10, padding: '9px 11px' }}>🎁 {bonusKelas(event, t.id, now)}</div>}
                   <a href={`/signup?tier=${t.id}`} style={{ marginTop: 14, textAlign: 'center', background: t.is_featured ? '#16a34a' : 'rgba(255,255,255,.08)', border: t.is_featured ? '1px solid #16a34a' : '1px solid rgba(255,255,255,.22)', color: '#fff', fontWeight: 700, fontSize: 14, padding: '12px', borderRadius: 10, textDecoration: 'none' }}>Pilih {t.tag}</a>
                   <ul style={{ listStyle: 'none', padding: 0, margin: '18px 0 0', display: 'grid', gap: 8 }}>
                     {FEATURE_ROWS.filter((r) => r.included[t.id]).map((r) => <Isi key={r.label}>{r.label}</Isi>)}

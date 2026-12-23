@@ -172,6 +172,13 @@ assert.equal(L.diskonMaksKelas(ev), 0, 'tanpa diskon kelas');
 const tg = L.tierDenganEvent({ ...tGold, badge: 'Paling Direkomendasikan' }, evT, WIB('2026-11-28T10:00:00'));
 assert.equal(tg.price, 750000, 'harga event jadi price'); assert.equal(tg.original_price, 1500000, 'harga normal jadi coret');
 assert.equal(tg.badge, 'Black Friday -50%', 'badge event'); assert.equal(tg.promo_diskon, 50, 'promo_diskon');
+const evN = { ...evT, nama: 'Natal & Tahun Baru', mulai: '2026-12-23T10:09:22+00:00', selesai: '2027-01-03T16:59:59+00:00' };
+const hariN = WIB('2026-12-25T10:00:00');
+assert.ok(L.bonusKelas(evN, 'gold', hariN) && L.bonusKelas(evN, 'platinum', hariN) && L.bonusKelas(evN, undefined, hariN), 'bonus kelas gold/platinum');
+assert.equal(L.bonusKelas(evN, 'bronze', hariN), null, 'bronze tanpa bonus');
+assert.equal(L.bonusKelas(evN, 'gold', WIB('2027-01-04T00:00:00')), null, 'bonus hilang setelah event');
+assert.equal(L.bonusKelas({ ...evN, selesai: '2027-12-31T00:00:00Z' }, 'gold', WIB('2027-12-25T10:00:00')), null, 'tidak ikut event tahun depan');
+assert.equal(L.bonusKelas(evT, 'gold', WIB('2026-11-28T10:00:00')), null, 'event lain tanpa bonus kelas');
 assert.deepEqual(L.tierDenganEvent(tTrial, evT, WIB('2026-11-28T10:00:00')), tTrial, 'trial tidak berubah');
 assert.deepEqual(L.tierDenganEvent(tGold, evT, WIB('2026-12-01T10:00:00')), tGold, 'setelah event tidak berubah');
 
