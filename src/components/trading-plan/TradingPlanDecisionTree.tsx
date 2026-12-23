@@ -43,6 +43,14 @@ function LevelIcon({ level, size = 13 }: { level: PlanLevel; size?: number }) {
   }
 }
 
+// Web addresses in a note become links that open in a new tab.
+function withLinks(text: string): React.ReactNode[] {
+  return text.split(/(https?:\/\/[^\s]+)/).map((part, i) =>
+    i % 2 === 1
+      ? <a key={i} href={part} target="_blank" rel="noopener noreferrer" style={{ color: '#60a5fa', textDecoration: 'underline', overflowWrap: 'anywhere' }}>{part}</a>
+      : part);
+}
+
 function resultColors(cls: TreeResult['cls']) {
   if (cls === 'rc-ok')     return { bg: 'var(--mr-tint-green)', border: 'var(--mr-up-a27)',    title: CV.up   };
   if (cls === 'rc-warn')   return { bg: 'var(--mr-tint-gold)',  border: 'var(--mr-gold-a27)',  title: CV.gold };
@@ -141,7 +149,7 @@ export default function TradingPlanDecisionTree({ planType, config }: Props) {
             </div>
             {currentNode.note?.trim() && (
               <div style={{ fontSize: 12, color: CV.text, lineHeight: 1.7, whiteSpace: 'pre-line' as const, marginBottom: 14, padding: '9px 12px', borderRadius: 8, background: 'rgba(59,130,246,0.10)', border: '1px solid rgba(59,130,246,0.35)' }}>
-                {currentNode.note.trim()}
+                {withLinks(currentNode.note.trim())}
               </div>
             )}
             {/* Choices with illustrations sit side by side as cards; text-only choices stay a list */}
