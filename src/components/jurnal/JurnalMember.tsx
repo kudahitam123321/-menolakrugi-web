@@ -2,6 +2,7 @@
 // Spec: docs/superpowers/specs/2026-12-20-jurnal-publik-design.md
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
+import { ambilSemuaBaris } from '../../lib/akunTrading';
 import { ringkasPublik, urutkanPublik, type RingkasPublik } from '../../lib/jurnalPublik';
 
 const C = {
@@ -20,17 +21,11 @@ interface MemberRow { id: string; nama: string; tier: string }
 interface TradeRow { member_id: string; account_id: string | null; tanggal: string; hasil: string; rr: number | null; pnl: number | null }
 
 const KOLOM_TRADE = 'member_id,account_id,tanggal,hasil,rr,pnl';
-const HALAMAN = 1000; // batas baris per request Supabase
 
-/** Ambil semua baris per halaman (Supabase membatasi 1.000 baris per request). */
-async function ambilSemua(buat: () => any): Promise<TradeRow[]> { // eslint-disable-line @typescript-eslint/no-explicit-any
-  const hasil: TradeRow[] = [];
-  for (let dari = 0; ; dari += HALAMAN) {
-    const { data, error } = await buat().order('id', { ascending: true }).range(dari, dari + HALAMAN - 1);
-    if (error) throw error;
-    hasil.push(...((data || []) as TradeRow[]));
-    if (!data || data.length < HALAMAN) return hasil;
-  }
+async function ambilSemua(buat: () => unknown): Promise<TradeRow[]> {
+  const { data, error } = await ambilSemuaBaris<TradeRow>(buat);
+  if (error) throw error;
+  return data || [];
 }
 
 const fmtTgl = (s: string | null) => (s ? new Date(s.length <= 10 ? s + 'T00:00:00' : s).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');

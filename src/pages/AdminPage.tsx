@@ -3,7 +3,7 @@ import { Avatar, hapusFileFoto } from '../components/FotoProfil';
 import { Plus, Trash2, Users, Video, ArrowLeft, Eye, EyeOff, Upload, RefreshCw, ChevronUp, ChevronDown, CheckCircle, XCircle, KeyRound, Shield } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { supabase } from '../lib/supabase';
-import { tradeAkunUtama, akunUtama, tradeAkun, equityAwalAkun, SEMUA_AKUN, type AkunTrading } from '../lib/akunTrading';
+import { ambilSemuaBaris, tradeAkunUtama, akunUtama, tradeAkun, equityAwalAkun, SEMUA_AKUN, type AkunTrading } from '../lib/akunTrading';
 import BacktestUploadSection from '../components/admin/BacktestUploadSection';
 import EventPromoSection from '../components/admin/EventPromoSection';
 import { bacaKodeUpgrade } from '../lib/upgradeKelas';
@@ -721,7 +721,7 @@ function JurnalAdminTab({ members }: { members: any[] }) {
     setSelectedMember(memberId);
     setReview(null); setReviewText(''); setReviewEdit(false); setReviewErr('');
     const [{ data: entries }, { data: sett }, { data: rev }] = await Promise.all([
-      supabase.from('trading_journals').select('*').eq('member_id', memberId).order('tanggal', { ascending: false }),
+      ambilSemuaBaris(() => supabase.from('trading_journals').select('*').eq('member_id', memberId).order('tanggal', { ascending: false })),
       supabase.from('journal_settings').select('*').eq('member_id', memberId).maybeSingle(),
       supabase.from('journal_reviews').select('*').eq('member_id', memberId).maybeSingle(),
     ]);
@@ -763,7 +763,7 @@ function JurnalAdminTab({ members }: { members: any[] }) {
 
   async function handleAdminExport(memberId: string) {
     const m = members.find((x:any) => x.id === memberId);
-    const { data } = await supabase.from('trading_journals').select('*').eq('member_id', memberId).order('tanggal', { ascending: true });
+    const { data } = await ambilSemuaBaris(() => supabase.from('trading_journals').select('*').eq('member_id', memberId).order('tanggal', { ascending: true }));
     if (!data || data.length === 0) { alert('Tidak ada data jurnal untuk diekspor.'); return; }
     const headers = ['TANGGAL','PAIR','TIMEFRAME','SETUP','BIAS','DIRECTION','SESI','HASIL','RR','PNL ($)','POI','FIBO','EMOSI','ALASAN','CHART 1','CHART 2','CHART 3','KETERANGAN'];
     const rows = data.map((e:any) => [

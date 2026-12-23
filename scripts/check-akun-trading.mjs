@@ -53,4 +53,26 @@ r = await L.tradeAkunUtama(db({ data: null, error: {} }), (k) => { panggil.push(
 assert.deepEqual(panggil, [',account_id', ''], 'kolom belum ada: ulang tanpa account_id');
 assert.deepEqual(r.data, [{ id: 9 }]);
 
+// Lebih dari 1.000 baris: Supabase memotong tiap request di 1.000, jadi harus diambil per halaman
+const besar = Array.from({ length: 2350 }, (_, i) => ({ id: i, account_id: i % 2 ? 'A' : 'B' }));
+const urutan = [];
+const server = (rows, gagalDi = -1) => { // tiruan builder Supabase: maksimal 1.000 baris per request
+  let a = 0, b = 999;
+  const q = {
+    order: (k) => { urutan.push(k); return q; },
+    range: (x, y) => { a = x; b = Math.min(y, x + 999); return q; },
+    then: (f, g) => Promise.resolve(a === gagalDi ? { data: null, error: { message: 'putus' } } : { data: rows.slice(a, b + 1), error: null }).then(f, g),
+  };
+  return q;
+};
+r = await L.tradeAkunUtama(db({ data: [{ id: 'A' }], error: null }), () => server(besar));
+assert.equal(r.data.length, 1175, 'peringkat memakai semua baris, bukan 1.000 pertama');
+r = await L.ambilSemuaBaris(() => server(besar));
+assert.deepEqual(r.data.map(t => t.id), besar.map(t => t.id), 'semua baris, tanpa dobel, urut');
+assert.ok(urutan.every(k => k === 'id'), 'urutan halaman dikunci dengan id');
+assert.equal((await L.ambilSemuaBaris(() => server(besar.slice(0, 1000)))).data.length, 1000, 'tepat 1.000 baris');
+assert.equal((await L.ambilSemuaBaris(() => server([]))).data.length, 0);
+r = await L.ambilSemuaBaris(() => server(besar, 1000));
+assert.ok(r.error && r.data === null, 'halaman kedua gagal = gagal, bukan data separuh');
+
 console.log('check-akun-trading: OK');

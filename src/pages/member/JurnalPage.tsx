@@ -6,7 +6,7 @@ import { bacaSeen, isKoreksiBaru, hitungKoreksiBaru, type JournalReview } from '
 import { seriEquity, maxDrawdown, expectancy, kelompokkan, hariDari, arahDari, NAMA_HARI, performaSetup, rDari, MIN_SAMPEL_SETUP, simulasiBE, ringkasSkip, bandingKelompok, simulasiTP, performaTag, bandingCara, cocokTag, TAG_CARA, TAG_KONTEKS } from '../../lib/jurnalStats';
 import KelolaAkun from '../../components/jurnal/KelolaAkun';
 import RiwayatEvaluasi from '../../components/jurnal/RiwayatEvaluasi';
-import { akunUtama, tradeAkun, equityAwalAkun, SEMUA_AKUN, type AkunTrading } from '../../lib/akunTrading';
+import { ambilSemuaBaris, akunUtama, tradeAkun, equityAwalAkun, SEMUA_AKUN, type AkunTrading } from '../../lib/akunTrading';
 import { Panel, KartuKpi, GaugeWinRate, GrafikEquity, GrafikDrawdown, BatangProfit, BarisKelompok, Kosong } from '../../components/jurnal/GrafikJurnal';
 
 // ── Constants ────────────────────────────────────────────────────────────────
@@ -268,7 +268,7 @@ export default function JurnalPage({ memberId, reloadKey = 0, lihat }: { memberI
     setLoading(true);
     try {
       const [{ data: jData }, { data: sData }, { data: rData }, akunRes] = await Promise.all([
-        supabase.from('trading_journals').select('*').eq('member_id', pemilikId).order('tanggal', { ascending: false }),
+        ambilSemuaBaris(() => supabase.from('trading_journals').select('*').eq('member_id', pemilikId).order('tanggal', { ascending: false })),
         supabase.from('journal_settings').select('*').eq('member_id', pemilikId).maybeSingle(),
         supabase.from('journal_reviews').select('*').eq('member_id', pemilikId).maybeSingle(),
         supabase.from('trading_accounts').select('*').eq('member_id', pemilikId).order('created_at', { ascending: true }),

@@ -58,6 +58,25 @@ type HasilQuery<T> = { data: T[] | null; error: any };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type QueryLonggar = PromiseLike<{ data: any; error: any }>;
 
+const HALAMAN = 1000; // batas baris per request Supabase
+
+/**
+ * Jalankan query sampai semua baris terambil (Supabase memotong tiap request di 1.000 baris).
+ * `buat` harus membuat query baru setiap dipanggil. Satu halaman gagal = semuanya gagal, tidak pernah data separuh.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function ambilSemuaBaris<T = any>(buat: () => any): Promise<HasilQuery<T>> {
+  const hasil: T[] = [];
+  for (let dari = 0; ; dari += HALAMAN) {
+    const q = buat();
+    if (typeof q?.range !== 'function') return q;   // bukan query Supabase (mis. Promise biasa)
+    const { data, error } = await q.order('id', { ascending: true }).range(dari, dari + HALAMAN - 1);
+    if (error) return { data: null, error };
+    hasil.push(...((data || []) as T[]));
+    if (!data || data.length < HALAMAN) return { data: hasil, error: null };
+  }
+}
+
 /**
  * Ambil trade untuk peringkat/kompetisi, hanya akun utama.
  * `ambil(kolomTambahan)` harus menjalankan query trading_journals dengan kolom tambahan itu
@@ -69,10 +88,10 @@ export async function tradeAkunUtama<T extends { account_id?: string | null } = 
   ambil: (kolomTambahan: string) => QueryLonggar,
 ): Promise<HasilQuery<T>> {
   const [r, akun] = await Promise.all([
-    ambil(',account_id'),
+    ambilSemuaBaris<T>(() => ambil(',account_id')),
     db.from('trading_accounts').select('id').eq('utama', true) as PromiseLike<HasilQuery<{ id: string }>>,
   ]);
-  if (r.error) return ambil('') as PromiseLike<HasilQuery<T>>;  // kolom account_id belum ada
+  if (r.error) return ambilSemuaBaris<T>(() => ambil(''));  // kolom account_id belum ada
   if (akun.error || !akun.data) return r;        // tabel akun belum ada
   return { data: saringAkunUtama(r.data || [], new Set(akun.data.map(a => a.id))), error: null };
 }
