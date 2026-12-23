@@ -65,7 +65,7 @@ export const NAV_CSS = `
   @media (max-width: 767px) { .mr-nav-topbar { padding: 10px 16px !important; } }
 `;
 
-export function NavBar({ aktif = 'KELAS' }: { aktif?: string } = {}) {
+export function NavBar({ aktif = '' }: { aktif?: string } = {}) {
   const [active, setActive]       = React.useState(aktif);
   const [isLoggedIn, setIsLoggedIn] = React.useState(false);
   const [menuOpen, setMenuOpen]   = React.useState(false);
@@ -85,11 +85,8 @@ export function NavBar({ aktif = 'KELAS' }: { aktif?: string } = {}) {
   const { preorder } = useProdukIndikator();
   const { event } = usePromoEvent();
   const NAV_ITEMS: { l: string; key: string; href: string; badge?: string }[] = [
-    ...(eventTampil(event) ? [{ l: event!.nama, key: 'PROMO', href: '/promo', badge: eventBerjalan(event) ? 'LIVE' : 'SEGERA' }] : []),
-    { l: 'Kelas',       key: 'KELAS',       href: '/pricing-kelas' },
-    { l: 'Kurikulum',   key: 'KURIKULUM',   href: '/pricing-kelas#kurikulum' },
+    { l: 'Produk',      key: 'PRODUK',      href: '/produk', badge: eventBerjalan(event) ? 'PROMO' : eventTampil(event) ? 'PROMO SEGERA' : preorder ? 'PRE-ORDER' : undefined },
     { l: 'Komunitas',   key: 'KOMUNITAS',   href: '/komunitas' },
-    ...(preorder ? [{ l: 'Indikator v5', key: 'INDIKATOR', href: '/pricing-indikator', badge: 'SEGERA' }] : []),
     { l: 'Partnership', key: 'PARTNERSHIP', href: '/partnership' },
     { l: 'Prop Firm',   key: 'PROPFIRM',    href: '/panduan-propfirm' },
     { l: 'Tips Funded', key: 'TIPSFUNDED',  href: '/tips-lolos-funded' },
@@ -265,7 +262,7 @@ function EventSorotan({ event, diskon, isMobile }: { event: PromoEvent; diskon: 
   );
 
   return (
-    <a href="/promo" data-event-sorotan style={{ textDecoration: 'none', color: '#fff', textAlign: 'left' as const, maxWidth: 1040, margin: isMobile ? '0 auto 28px' : '0 auto 40px', borderRadius: 20, padding: isMobile ? '18px 16px' : '28px 34px', display: isMobile ? 'block' : 'grid', gridTemplateColumns: '1fr auto', columnGap: 36, alignItems: 'center', background: `linear-gradient(135deg, ${tema.latar} 0%, rgba(22,101,52,0.92) 100%)`, border: '2px solid #4ade80', boxShadow: '0 0 0 6px rgba(74,222,128,0.12), 0 20px 50px rgba(0,0,0,0.45)', textShadow: 'none' }}>
+    <a href="/produk" data-event-sorotan style={{ textDecoration: 'none', color: '#fff', textAlign: 'left' as const, maxWidth: 1040, margin: isMobile ? '0 auto 28px' : '0 auto 40px', borderRadius: 20, padding: isMobile ? '18px 16px' : '28px 34px', display: isMobile ? 'block' : 'grid', gridTemplateColumns: '1fr auto', columnGap: 36, alignItems: 'center', background: `linear-gradient(135deg, ${tema.latar} 0%, rgba(22,101,52,0.92) 100%)`, border: '2px solid #4ade80', boxShadow: '0 0 0 6px rgba(74,222,128,0.12), 0 20px 50px rgba(0,0,0,0.45)', textShadow: 'none' }}>
       <div>
       <div style={{ display: 'flex', flexWrap: 'wrap' as const, alignItems: 'center', gap: 8, marginBottom: 10 }}>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: '#dc2626', color: '#fff', fontFamily: LP.mono, fontWeight: 800, fontSize: 11, letterSpacing: 0.8, padding: '4px 10px', borderRadius: 99 }}>
@@ -352,21 +349,17 @@ function Hero({ malam = false }: { malam?: boolean }) {
 
           <div className='mr-anim-cta' style={{ maxWidth: 520, margin: '0 auto' }}>
             {promo && !berjalan && (
-              <a href="/promo" data-hero-promo style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '12px 14px 12px 18px', marginBottom: 10, borderRadius: 14, border: '1px solid rgba(255,255,255,0.16)', background: 'rgba(2,6,23,0.6)', backdropFilter: 'blur(8px)', color: '#fff', textDecoration: 'none', textAlign: 'left' as const, fontSize: isMobile ? 13 : 14, fontWeight: 600 }}>
+              <a href="/produk" data-hero-promo style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '12px 14px 12px 18px', marginBottom: 10, borderRadius: 14, border: '1px solid rgba(255,255,255,0.16)', background: 'rgba(2,6,23,0.6)', backdropFilter: 'blur(8px)', color: '#fff', textDecoration: 'none', textAlign: 'left' as const, fontSize: isMobile ? 13 : 14, fontWeight: 600 }}>
                 <span>{tema?.ikon ?? '🖤'} {event!.bonus || `${event!.nama}: diskon hingga ${diskon}%`}</span>
                 <span style={{ flexShrink: 0, background: '#fff', color: '#052e16', fontFamily: LP.mono, fontWeight: 800, fontSize: 12, padding: '5px 10px', borderRadius: 8 }}>-{diskon}%</span>
               </a>
             )}
-            <button onClick={() => window.location.href = promo ? '/promo' : '/pricing-indikator'} data-hero-indikator={promo ? 'promo' : 'biasa'}
+            <button onClick={() => window.location.href = '/produk'} data-hero-indikator={promo ? 'promo' : 'biasa'}
               style={{ width: '100%', fontFamily: LP.sans, background: '#4ade80', color: '#052e16', fontWeight: 800, padding: '16px 24px', fontSize: 16, borderRadius: 14, border: 'none', cursor: 'pointer', boxShadow: '0 10px 30px rgba(74,222,128,0.35)', position: 'relative' as const }}>
-              {preorder ? 'Pre-order Indikator v5 →' : promo ? 'Ambil promo sekarang →' : 'Beli Indikator →'}
+              {preorder ? 'Pre-order Indikator v5 →' : promo ? 'Ambil promo sekarang →' : 'Lihat Indikator & Kelas →'}
               {preorder && (
                 <span style={{ position: 'absolute' as const, top: -9, right: -8, background: '#d97706', color: '#fff', fontSize: 9, fontWeight: 700, letterSpacing: 0.4, padding: '2px 7px', borderRadius: 10 }}>EARLY-BIRD</span>
               )}
-            </button>
-            <button onClick={() => window.location.href = '/pricing-kelas'}
-              style={{ width: '100%', marginTop: 10, fontFamily: LP.sans, background: 'rgba(255,255,255,0.06)', color: '#fff', fontWeight: 700, padding: '14px 24px', fontSize: 14, borderRadius: 14, border: '1px solid rgba(255,255,255,0.2)', cursor: 'pointer' }}>
-              Lihat Kelas Mentoring
             </button>
           </div>
           <div data-hero-tv-gratis style={{ marginTop: 16, textAlign: 'center' as const, fontSize: 13, color: '#94a3b8' }}>
@@ -853,7 +846,7 @@ export function Footer() {
             { l: 'Platinum', href: '/signup?tier=platinum' },
           ]},
           { h: 'BELAJAR', links: [
-            { l: 'Kurikulum',   href: '/pricing-kelas#kurikulum' },
+            { l: 'Kurikulum',   href: '/produk#kurikulum' },
             { l: 'Panduan',     href: '/panduan' },
             { l: 'Rules Prop Firm', href: '/panduan-propfirm' },
             { l: 'Komunitas',   href: 'https://discord.gg/d2Tpf6sGMr' },

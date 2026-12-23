@@ -27,17 +27,20 @@ import KomunitasPage   from './pages/KomunitasPage';
 import CompetitionPage from './pages/CompetitionPage';
 import BayarPage from './pages/BayarPage';
 import BayarAkunPage from './pages/BayarAkunPage';
-import PricingIndikatorPage from './pages/PricingIndikatorPage';
-import PricingKelasPage from './pages/PricingKelasPage';
-import PromoPage from './pages/PromoPage';
+import ProdukPage from './pages/ProdukPage';
 import PanduanPage from './pages/PanduanPage';
 import PromoBanner from './components/PromoBanner';
 import TombolKembali from './components/TombolKembali';
 
 import { simpanRefDariUrl } from './lib/referral';
+import { alamatProduk } from './lib/halamanProduk';
 
 // Kode referral (?ref=KODE) di halaman mana pun disimpan 30 hari, dipakai /signup dan /bayar.
 simpanRefDariUrl(window.location.search);
+
+// Link lama (/promo, /pricing-indikator, /pricing-kelas) → bagian yang sesuai di /produk.
+const linkBaru = alamatProduk(window.location.pathname, window.location.search, window.location.hash);
+if (linkBaru) window.history.replaceState(null, '', linkBaru);
 
 function getPage() {
   const path = window.location.pathname;
@@ -54,9 +57,7 @@ function getPage() {
   if (path === '/competition')            return 'competition';
   if (path === '/bayar')                  return 'bayar';
   if (path === '/bayar/akun')             return 'bayar-akun';
-  if (path === '/pricing-indikator')      return 'pricing-indikator';
-  if (path === '/pricing-kelas')          return 'pricing-kelas';
-  if (path === '/promo' || path === '/black-friday') return 'promo';
+  if (path === '/produk')                 return 'produk';
   if (path === '/panduan')                return 'panduan';
 
   // Member area
@@ -85,9 +86,7 @@ function Halaman({ page }: { page: string }) {
   if (page === 'signup')            return <><PromoBanner /><SignupPage /></>;
   if (page === 'bayar')             return <><PromoBanner /><BayarPage /></>;
   if (page === 'bayar-akun')        return <BayarAkunPage />;
-  if (page === 'pricing-indikator') return <><PromoBanner /><PricingIndikatorPage /></>;
-  if (page === 'pricing-kelas')     return <><PromoBanner /><PricingKelasPage /></>;
-  if (page === 'promo')             return <><PromoBanner /><PromoPage /></>;
+  if (page === 'produk')            return <><PromoBanner hanyaKode /><ProdukPage /></>;
   if (page === 'panduan')           return <PanduanPage />;
   if (page === 'partnership')         return <PartnershipPage step="intro" />;
   if (page === 'partnership-broker')    return <PartnershipPage step="broker" />;
@@ -116,8 +115,8 @@ function Halaman({ page }: { page: string }) {
 
 
 // Sub halaman publik mendapat tombol mengambang "← Kembali" (halaman sebelumnya, atau beranda bila dibuka langsung).
-// Landing, dashboard member/admin, dan callback Discord tidak.
-const TANPA_KEMBALI = new Set(['home', 'member', 'admin', 'admin-panel', 'admin-trading-plan', 'admin-competition', 'trading-plan', 'kurikulum', 'discord-callback']);
+// Landing, halaman produk (logonya sudah ke beranda), dashboard member/admin, dan callback Discord tidak.
+const TANPA_KEMBALI = new Set(['home', 'produk','member', 'admin', 'admin-panel', 'admin-trading-plan', 'admin-competition', 'trading-plan', 'kurikulum', 'discord-callback']);
 
 function App() {
   const page = getPage();

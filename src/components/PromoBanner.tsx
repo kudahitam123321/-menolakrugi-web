@@ -5,7 +5,8 @@ import { diskonMaksEvent, eventBerjalan, eventTerjadwal, fmtTanggalRilis, promoR
 
 interface KodeBanner { kode: string; diskon: number; teks: string | null }
 
-export default function PromoBanner() {
+/** hanyaKode: untuk halaman /produk, yang judulnya sudah menampilkan event/pre-order; cukup kode diskonnya. */
+export default function PromoBanner({ hanyaKode = false }: { hanyaKode?: boolean }) {
   const [kode, setKode] = useState<KodeBanner | null>(null);
   const { preorder, tanggalRilis } = useProdukIndikator();
   const { produk: dijual } = useProdukDijual();
@@ -39,9 +40,10 @@ export default function PromoBanner() {
   );
 
   // Event promo (mis. Black Friday) sedang berjalan: banner event menang dari semua banner lain.
+  if (hanyaKode && eventBerjalan(event)) return null; // kode tidak digabung dengan diskon event
   if (eventBerjalan(event)) {
     return (
-      <a href="/promo" data-banner="event" style={{ ...gaya, background: temaEvent(event!.nama).latar }}>
+      <a href="/produk" data-banner="event" style={{ ...gaya, background: temaEvent(event!.nama).latar }}>
         {temaEvent(event!.nama).ikon} {event!.nama} — diskon hingga{' '}
         <b style={{ background: '#4ade80', color: '#052e16', padding: '1px 8px', borderRadius: 6, fontFamily: '"Geist Mono",monospace' }}>{diskonMaksEvent(event, dijual)}%</b>
         {' '}· berakhir {fmtTanggalRilis(new Date(event!.selesai))}. Lihat promo →
@@ -50,9 +52,9 @@ export default function PromoBanner() {
   }
 
   // Event promo terjadwal (belum mulai): umumkan lebih dulu supaya pengunjung bisa siap-siap.
-  if (eventTerjadwal(event)) {
+  if (!hanyaKode && eventTerjadwal(event)) {
     return (
-      <a href="/promo" data-banner="event-terjadwal" style={{ ...gaya, background: temaEvent(event!.nama).latar }}>
+      <a href="/produk" data-banner="event-terjadwal" style={{ ...gaya, background: temaEvent(event!.nama).latar }}>
         {temaEvent(event!.nama).ikon} {event!.nama} mulai {fmtTanggalRilis(new Date(event!.mulai))} — diskon hingga{' '}
         <b style={{ background: '#4ade80', color: '#052e16', padding: '1px 8px', borderRadius: 6, fontFamily: '"Geist Mono",monospace' }}>{diskonMaksEvent(event, dijual)}%</b>
         . Lihat harganya →
@@ -61,9 +63,9 @@ export default function PromoBanner() {
   }
 
   // Selama indikator v5 pre-order: pengumuman v5, plus kode diskon yang sedang dipasang di banner (kalau ada).
-  if (preorder) {
+  if (!hanyaKode && preorder) {
     return (
-      <a href="/pricing-indikator" style={gaya}>
+      <a href="/produk#indikator" style={gaya}>
         ⏳ SMC Indikator v5 rilis {fmtTanggalRilis(tanggalRilis)} —{' '}
         {kode ? <>pre-order pakai kode {pil(kode)} hemat {kode.diskon}%</> : <u style={{ textUnderlineOffset: 3 }}>pre-order harga early-bird</u>}
         {' '}sekarang, langsung dapat v4.3 →
@@ -72,9 +74,9 @@ export default function PromoBanner() {
   }
 
   // Setelah rilis, selama promo produk terbaru berlaku: info rilis + diskon.
-  if (rilis) {
+  if (!hanyaKode && rilis) {
     return (
-      <a href="/pricing-indikator" style={gaya}>
+      <a href="/produk#indikator" style={gaya}>
         🚀 {rilis.nama.replace(/^SMC by MenolakRugi/i, 'SMC Indikator')} sudah rilis — diskon{' '}
         <b style={{ background: '#fff', color: 'var(--mr-gold)', padding: '1px 8px', borderRadius: 6, fontFamily: '"Geist Mono",monospace' }}>{rilis.diskon}%</b>
         {' '}sampai {rilis.hingga}. Lihat harganya →

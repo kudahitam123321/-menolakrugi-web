@@ -22,6 +22,14 @@ assert.deepEqual(L.hargaUpgrade({ id: 'trial', price: 99000 }, { id: 'trial', pr
 assert.deepEqual(L.hargaUpgrade({ id: 'gold', price: 750000 }, null), { harga: 750000, potongan: 0 }, 'tanpa kelas lama');
 assert.deepEqual(L.hargaUpgrade({ id: 'gold', price: 400000 }, { id: 'bronze', price: 500000 }), { harga: 0, potongan: 500000 }, 'tidak pernah negatif');
 
+// kelasLama: selama event, potongan ikut harga event kelas lama supaya diskon besar tidak membuat upgrade gratis
+const diskon70 = [{ id: 'bronze', price: 225000 }, { id: 'gold', price: 450000 }, { id: 'platinum', price: 1500000 }];
+const biasa = [{ id: 'bronze', price: 500000 }, { id: 'gold', price: 1000000 }, { id: 'platinum', price: 3500000 }];
+assert.deepEqual(L.hargaUpgrade(diskon70[1], L.kelasLama('bronze', diskon70)), { harga: 225000, potongan: 225000 }, 'bronze→gold diskon 70% tidak gratis');
+assert.deepEqual(L.hargaUpgrade(diskon70[2], L.kelasLama('gold', diskon70)), { harga: 1050000, potongan: 450000 }, 'gold→platinum diskon 70%');
+assert.deepEqual(L.hargaUpgrade(biasa[1], L.kelasLama('bronze', biasa)), { harga: 500000, potongan: 500000 }, 'tanpa event tetap seperti biasa');
+assert.equal(L.kelasLama(null, biasa), null, 'tanpa kelas lama');
+
 // penanda order upgrade di orders.kode_diskon
 assert.equal(L.kodeUpgrade('bronze'), 'UPGRADE:bronze', 'kode upgrade');
 assert.equal(L.kodeUpgrade(null), 'UPGRADE:-', 'kode upgrade tanpa kelas lama');

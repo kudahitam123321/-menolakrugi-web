@@ -3,7 +3,7 @@
 // Aturannya sama dengan halaman: /bayar + dashboard (indikator), /payment (kelas & upgrade).
 // Cek: node scripts/check-harga-order.mjs
 import { diskonEfektif, memberKelasBerbayar, paketDariProduk, tierDenganEvent, type KeyPaket, type ProdukJual, type PromoEvent } from './indikatorV5';
-import { bacaKodeUpgrade, hargaUpgrade } from './upgradeKelas';
+import { bacaKodeUpgrade, hargaUpgrade, kelasLama } from './upgradeKelas';
 
 export interface KodeDiskon { kode: string; diskon: number; aktif?: boolean | null; berlaku_hingga?: string | null }
 export interface TierHarga { id: string; name?: string; price: number; original_price?: number | null }
@@ -64,7 +64,7 @@ export function hargaMinimumOrder(d: DataHargaOrder): HasilHarga {
 
   const upgrade = bacaKodeUpgrade(order.kode_diskon);
   if (upgrade) {
-    const dari = upgrade.dari ? d.tiersAsli.find((t) => t.id === upgrade.dari) ?? null : null;
+    const dari = kelasLama(upgrade.dari, d.tiersAsli.map((t) => tierDenganEvent(t, d.event, now)));
     return { harga: hargaUpgrade(tujuan, dari).harga, jenis: 'upgrade' };
   }
 

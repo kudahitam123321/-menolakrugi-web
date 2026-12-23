@@ -132,7 +132,7 @@ export function usePricing() {
   return { tiers, loading };
 }
 
-/** Harga kelas + harga event promo (Black Friday dll.) bila sedang berjalan. Dipakai /pricing-kelas, /signup,
+/** Harga kelas + harga event promo (Black Friday dll.) bila sedang berjalan. Dipakai /produk, /signup,
  *  /payment supaya ketiganya menampilkan harga yang sama. Tier yang didiskon membawa `promo_diskon`. */
 export function usePricingEvent() {
   const { tiers, loading } = usePricing();

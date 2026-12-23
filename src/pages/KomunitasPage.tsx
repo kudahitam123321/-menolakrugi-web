@@ -175,7 +175,7 @@ export default function KomunitasPage() {
             </p>
             <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexDirection: isMobile ? 'column' as const : 'row' as const }}>
               <a href="/signup?tier=trial" style={{ textDecoration: 'none', background: LP.primary, color: '#fff', fontWeight: 700, fontSize: 14, padding: '13px 24px', borderRadius: 10 }}>Coba Trial · Rp 99K →</a>
-              <a href="/pricing-kelas" style={{ textDecoration: 'none', color: LP.text, fontWeight: 600, fontSize: 14, padding: '13px 24px', borderRadius: 10, border: `1px solid ${LP.border}`, background: 'rgba(255,255,255,0.04)' }}>Lihat semua kelas</a>
+              <a href="/produk#kelas" style={{ textDecoration: 'none', color: LP.text, fontWeight: 600, fontSize: 14, padding: '13px 24px', borderRadius: 10, border: `1px solid ${LP.border}`, background: 'rgba(255,255,255,0.04)' }}>Lihat semua kelas</a>
             </div>
           </div>
         </section>

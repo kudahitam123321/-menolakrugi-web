@@ -29,7 +29,7 @@ rep('</style>', `  .bt-main > *, .bt-page > * { min-width: 0; } /* kartu tabel t
 
 // Sidebar: hapus menu Script, tambah tautan kembali
 rep(/\n\s*<button class="bt-nav" type="button" data-page="script">Script<\/button>/, '', 'nav script');
-rep('<div class="bt-side-foot">', '<a class="bt-nav bt-back" href="/pricing-indikator">← Kembali ke Indikator</a>\n    <div class="bt-side-foot">', 'side foot');
+rep('<div class="bt-side-foot">', '<a class="bt-nav bt-back" href="/produk#indikator">← Kembali ke Indikator</a>\n    <div class="bt-side-foot">', 'side foot');
 
 // Banner data import
 rep(/\n\s*<p class="bt-status bt-banner"[^\n]*<\/p>/, '', 'banner import');
@@ -82,7 +82,7 @@ const loader = `
   }
   function kosong() {
     var m = document.querySelector('.bt-main');
-    if (m) m.innerHTML = '<div class="bt-card bt-empty"><h2>Data backtest belum tersedia.</h2><p class="note">Silakan cek lagi nanti.</p><a href="/pricing-indikator">← Kembali ke Indikator</a></div>';
+    if (m) m.innerHTML = '<div class="bt-card bt-empty"><h2>Data backtest belum tersedia.</h2><p class="note">Silakan cek lagi nanti.</p><a href="/produk#indikator">← Kembali ke Indikator</a></div>';
     document.querySelectorAll('.bt-nav[data-page]').forEach(function (b) { b.hidden = true; });
   }
   fetch(URL, { headers: { apikey: KEY, Authorization: 'Bearer ' + KEY } })

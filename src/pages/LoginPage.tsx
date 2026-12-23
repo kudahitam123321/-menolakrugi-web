@@ -254,7 +254,7 @@ export default function LoginPage() {
               {view==='admin'&&<AdminForm/>}
               {view==='member'&&(
                 <div style={{textAlign:'center',fontSize:13,color:'var(--mr-muted)',marginTop:22}}>
-                  Belum punya akun? <a href='/pricing-kelas' style={{color:'#4ade80',textDecoration:'none',fontWeight:600}}>Daftar sekarang</a>
+                  Belum punya akun? <a href='/produk#kelas' style={{color:'#4ade80',textDecoration:'none',fontWeight:600}}>Daftar sekarang</a>
                 </div>
               )}
             </>

@@ -1,6 +1,6 @@
 // lib/upgradeKelas.ts — Upgrade kelas member lama (/checkout → /payment).
-// Member membayar selisih: harga kelas tujuan (sudah termasuk harga event, mis. Black Friday) dikurangi
-// harga jual biasa kelas lamanya. Trial (langganan bulanan) tidak memberi potongan.
+// Member membayar selisih: harga kelas tujuan dikurangi harga kelas lamanya, dua-duanya harga saat ini
+// (sudah termasuk harga event). Tanpa ini diskon event yang besar membuat upgrade jadi Rp0. Trial (langganan bulanan) tidak memberi potongan.
 // Order upgrade ditandai lewat orders.kode_diskon = "UPGRADE:<id kelas lama>" (tanpa migrasi), supaya
 // /payment menghitung selisih yang sama dan admin bisa menaikkan tier otomatis saat order diaktifkan.
 
@@ -15,7 +15,12 @@ export function tierIdDari(tier: string | null | undefined): string | null {
   return null;
 }
 
-/** Harga upgrade = max(0, harga kelas tujuan − harga jual biasa kelas lama). Tier sama atau Trial = bayar penuh. */
+/** Kelas lama untuk potongan upgrade, diambil dari daftar harga yang sama dengan kelas tujuan (harga event bila ada). */
+export function kelasLama<T extends { id: string }>(id: string | null | undefined, tiers: T[]): T | null {
+  return tiers.find((t) => t.id === id) ?? null;
+}
+
+/** Harga upgrade = max(0, harga kelas tujuan − harga kelas lama). Tier sama atau Trial = bayar penuh. */
 export function hargaUpgrade(
   tujuan: { id: string; price: number },
   dari: { id: string; price: number } | null,

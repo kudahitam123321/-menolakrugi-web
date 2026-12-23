@@ -1,7 +1,7 @@
 // components/admin/EventPromoSection.tsx
 // Admin → Produk → Preview Landing → "// EVENT PROMO".
-// Atur event promo berbatas waktu (tabel promo_event, id=1) → halaman /promo, banner, dan
-// harga di /pricing-indikator, /bayar, katalog dashboard (lihat paketDariProduk di lib/indikatorV5).
+// Atur event promo berbatas waktu (tabel promo_event, id=1) → halaman /produk, banner, dan
+// harga di /bayar, katalog dashboard (lihat paketDariProduk di lib/indikatorV5).
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { usePricing, usePromoEvent, useProdukDijual } from '../../hooks';
@@ -84,8 +84,8 @@ export default function EventPromoSection({ notify }: { notify: (text: string, t
       <div style={{ fontFamily: 'monospace', fontSize: 11, color: '#888', marginBottom: 16, lineHeight: 1.7 }}>
         {loading ? 'Memuat…' : <>
           Status: <span style={{ color: warnaStatus[status], fontWeight: 700 }}>{status}</span>
-          {' · '}<a href="/promo" target="_blank" rel="noopener noreferrer" style={{ color: '#3b82f6' }}>Lihat halaman →</a><br />
-          Selama BERJALAN, diskon di bawah menggantikan diskon produk di halaman promo, pricing, form bayar, dan dashboard. Waktu dalam WIB.
+          {' · '}<a href="/produk" target="_blank" rel="noopener noreferrer" style={{ color: '#3b82f6' }}>Lihat halaman →</a><br />
+          Selama BERJALAN, diskon di bawah menggantikan diskon produk di halaman Produk, form bayar, dan dashboard. Waktu dalam WIB.
           {!event && <><br />Kalau simpan gagal, jalankan dulu supabase-promo-event-migration.sql di Supabase.</>}
         </>}
       </div>
@@ -115,7 +115,7 @@ export default function EventPromoSection({ notify }: { notify: (text: string, t
         ))}
       </div>
 
-      <div style={label}>Diskon event per kelas (%) — dihitung dari harga normal (coret). 0 = tidak ikut. Dipakai di /pricing-kelas, signup, pembayaran, dan halaman promo</div>
+      <div style={label}>Diskon event per kelas (%) — dihitung dari harga normal (coret). 0 = tidak ikut. Dipakai di halaman Produk, signup, dan pembayaran</div>
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' as const, border: '1px solid #1f1f1f', padding: '10px 12px', marginBottom: 14 }}>
         {tiers.map((t) => (
           <label key={t.id} style={{ display: 'flex', alignItems: 'center', gap: 6, fontFamily: 'monospace', fontSize: 11, color: '#888' }}>

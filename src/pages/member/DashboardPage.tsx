@@ -1928,7 +1928,7 @@ export default function DashboardPage() {
                   <div style={{ color: LP.muted, fontSize: 14, marginBottom: 24, lineHeight: 1.7, maxWidth: 480, margin: '0 auto' }}>
                     {label} hanya tersedia untuk member kelas SMC (Trial, Bronze, Gold, atau Platinum).
                   </div>
-                  <a href="/pricing-kelas" style={{ display: 'inline-block', fontFamily: LP.mono, fontSize: 12, fontWeight: 700, color: '#fff', background: LP.primary, padding: '11px 28px', textDecoration: 'none', borderRadius: 8 }}>
+                  <a href="/produk#kelas" style={{ display: 'inline-block', fontFamily: LP.mono, fontSize: 12, fontWeight: 700, color: '#fff', background: LP.primary, padding: '11px 28px', textDecoration: 'none', borderRadius: 8 }}>
                     GABUNG KELAS →
                   </a>
                 </div>

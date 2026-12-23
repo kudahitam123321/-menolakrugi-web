@@ -1,5 +1,5 @@
 // components/IndikatorPerbandingan.tsx — Kartu data backtest dan tabel perbandingan indikator lama vs v5.
-// Dipakai di /pricing-indikator dan tab Produk dashboard (embedded = tanpa padding/latar halaman).
+// Dipakai di /produk dan tab Produk dashboard (embedded = tanpa padding/latar halaman).
 import React from 'react';
 import { useBacktestConfig } from '../hooks';
 

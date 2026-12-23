@@ -59,6 +59,10 @@ assert.deepEqual(L.hargaMinimumOrder({ ...kelas({ tier_member: 'platinum', kode_
 // 3b. Upgrade dari trial = bayar penuh.
 assert.equal(L.hargaMinimumOrder(kelas({ tier_member: 'gold', kode_diskon: 'UPGRADE:trial' })).harga, 2000000);
 
+// 3c. Event memotong harga kelas lama juga: gold 70% → platinum 70% = 2.400.000 − 1.200.000 (bukan 2.400.000 − 2.000.000).
+const event70 = { ...event, diskon: { ...event.diskon, _tier: { gold: 70, platinum: 70 } } };
+assert.equal(L.hargaMinimumOrder({ ...kelas({ tier_member: 'platinum', kode_diskon: 'UPGRADE:gold' }), event: event70 }).harga, 1200000);
+
 // 4. Tagihan: angka dari browser tidak bisa menurunkan harga.
 assert.equal(L.tagihanOrder(1000, 1500000), 1500000);
 assert.equal(L.tagihanOrder(null, 900), 900);

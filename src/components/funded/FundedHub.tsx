@@ -59,7 +59,7 @@ export default function FundedHub({ sub, onSub, firms, statusContent, statusTerk
           <div style={{ fontSize: 13.5, color: LP.muted, maxWidth: 440, margin: '0 auto 18px', lineHeight: 1.6 }}>
             Status funded (Demo, Phase 1, Phase 2, Master, Payout) terhubung ke role dan nickname di Discord member kelas SMC.
           </div>
-          <a href="/pricing-kelas" style={{ display: 'inline-block', background: LP.primary, color: '#fff', textDecoration: 'none', fontWeight: 600, fontSize: 14, padding: '10px 18px', borderRadius: 8 }}>
+          <a href="/produk#kelas" style={{ display: 'inline-block', background: LP.primary, color: '#fff', textDecoration: 'none', fontWeight: 600, fontSize: 14, padding: '10px 18px', borderRadius: 8 }}>
             Lihat kelas SMC
           </a>
         </div>

@@ -81,7 +81,7 @@ export const TOPIK: TopikPanduan[] = [
       ] },
       { jenis: 'tips', isi: 'Selama event promo (mis. Black Friday), harga promo otomatis tampil di semua halaman.' },
       { jenis: 'langkah', judul: 'Langkah', isi: [
-        'Buka menolakrugi.com/pricing-kelas lalu klik Pilih [kelas].',
+        'Buka menolakrugi.com/produk, bagian Kelas, lalu klik Pilih [kelas].',
         'Isi Nama Lengkap (sesuai KTP), Email, dan Password (minimal 8 karakter).',
         'Klik daftar; kamu diarahkan ke halaman pembayaran.',
         'Pilih transfer bank atau QRIS. Punya kode kupon? Isi di kolomnya.',
@@ -135,7 +135,7 @@ export const TOPIK: TopikPanduan[] = [
       ] },
       { jenis: 'teks', isi: 'v5 khusus XAUUSD M5 dengan label entry otomatis; v4.3 bebas pair & timeframe dengan analisa manual. Data backtest v5 ada di menolakrugi.com/backtest-indikator.' },
       { jenis: 'langkah', judul: 'Pembeli baru (belum punya akun)', isi: [
-        'Buka menolakrugi.com/pricing-indikator, pilih produk dan paket.',
+        'Buka menolakrugi.com/produk, bagian Indikator, pilih produk dan paket.',
         'Isi Nama Lengkap, Email, dan No. WhatsApp. Punya kode diskon? Isi di kolomnya.',
         'Pilih transfer bank atau QRIS, lalu kirim pesanan.',
         'Simpan nama login dan password yang tampil di halaman berikutnya.',
@@ -319,7 +319,7 @@ export const TOPIK: TopikPanduan[] = [
         'Status penarikan tampil di Riwayat Penarikan: PROSES, lalu SELESAI setelah admin transfer.',
       ] },
       { jenis: 'poin', judul: 'Promo & kode diskon', isi: [
-        'Saat ada event, halaman menolakrugi.com/black-friday memuat semua penawaran dan hitung mundurnya.',
+        'Saat ada event, halaman menolakrugi.com/produk memuat semua penawaran dan hitung mundurnya.',
         'Kode diskon tidak ditumpuk dengan promo: yang dipakai diskon terbesar.',
         'Kode tidak berlaku untuk upgrade kelas.',
         'Harga promo berlaku untuk pembayaran selama periode event.',

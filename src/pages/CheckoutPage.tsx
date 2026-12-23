@@ -1,13 +1,14 @@
 // pages/CheckoutPage.tsx — Upgrade kelas untuk member yang sudah login (/checkout, /checkout?aktifkan=1).
 // Dibuka dari tombol "NAIK TIER", "AKTIFKAN LAGI", dan "UPGRADE KE GOLD" di dashboard member.
-// Harga dari usePricingEvent (ikut event promo seperti Black Friday); member bayar selisih dengan harga jual
-// kelas lamanya (lib/upgradeKelas). Pilih kelas → order atas akun yang sudah ada → /payment?order=<id>.
+// Harga dari usePricingEvent (ikut event promo seperti Black Friday); member bayar selisih dengan harga
+// kelas lamanya saat ini (lib/upgradeKelas). Pilih kelas → order atas akun yang sudah ada → /payment?order=<id>.
 import { useEffect, useState } from 'react';
 import { Check } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import LatarCahaya from '../components/LatarCahaya';
 import { usePricingEvent } from '../hooks';
-import { hargaUpgrade, kodeUpgrade, tierIdDari } from '../lib/upgradeKelas';
+import { hargaUpgrade, kelasLama, kodeUpgrade, tierIdDari } from '../lib/upgradeKelas';
+import { temaEvent } from '../lib/indikatorV5';
 
 const LP = {
   bg: 'var(--lp-bg)', surface: 'var(--lp-surface)', text: 'var(--lp-text)', muted: 'var(--lp-muted)', border: 'var(--lp-border)',
@@ -19,7 +20,7 @@ interface MemberRow { id: string; nama: string; tier: string | null }
 
 export default function CheckoutPage() {
   const aktifkan = new URLSearchParams(window.location.search).get('aktifkan') === '1';
-  const { tiers, tiersAsli, event, loading: loadingHarga } = usePricingEvent();
+  const { tiers, event, loading: loadingHarga } = usePricingEvent();
   const [member, setMember] = useState<MemberRow | null>(null);
   const [loadingMember, setLoadingMember] = useState(true);
   const [proses, setProses] = useState<string | null>(null);
@@ -37,8 +38,8 @@ export default function CheckoutPage() {
   }, []);
 
   const dariId = tierIdDari(member?.tier);
-  const dariAsli = tiersAsli.find((t) => t.id === dariId) || null;
-  const dariUrutan = dariAsli?.sort_order ?? 0;
+  const dari = kelasLama(dariId, tiers);
+  const dariUrutan = dari?.sort_order ?? 0;
   // Kelas di atas tier sekarang; tier yang sama hanya untuk "Aktifkan lagi" (mis. Trial bulanan habis).
   const pilihan = tiers.filter((t) => t.sort_order > dariUrutan || (aktifkan && t.id === dariId));
 
@@ -82,14 +83,14 @@ export default function CheckoutPage() {
             <div style={{ color: LP.muted, fontSize: 15 }}>
               Halo {member?.nama}, kelas kamu sekarang: <b style={{ color: LP.text }}>{member?.tier || '-'}</b>
             </div>
-            {dariAsli && dariAsli.id !== 'trial' && !aktifkan && (
-              <div style={{ color: LP.muted, fontSize: 13, marginTop: 6 }}>Kamu cukup bayar selisihnya: harga kelas baru dikurangi {rp(dariAsli.price)} yang sudah kamu bayar untuk {dariAsli.tag}.</div>
+            {dari && dari.id !== 'trial' && !aktifkan && (
+              <div style={{ color: LP.muted, fontSize: 13, marginTop: 6 }}>Kamu cukup bayar selisihnya: harga kelas baru dikurangi harga {dari.tag} saat ini ({rp(dari.price)}).</div>
             )}
           </div>
 
           {event && tiers.some((t) => t.promo_diskon) && (
-            <a href="/black-friday" style={{ display: 'block', background: '#020617', color: '#fff', borderRadius: 12, padding: '12px 18px', marginBottom: 24, textDecoration: 'none', textAlign: 'center' as const, fontSize: 14, fontWeight: 600 }}>
-              🖤 {event.nama}: harga kelas sedang diskon. Harga di bawah sudah termasuk diskonnya.
+            <a href="/produk" style={{ display: 'block', background: '#020617', color: '#fff', borderRadius: 12, padding: '12px 18px', marginBottom: 24, textDecoration: 'none', textAlign: 'center' as const, fontSize: 14, fontWeight: 600 }}>
+              {temaEvent(event.nama).ikon} {event.nama}: harga kelas sedang diskon. Harga di bawah sudah termasuk diskonnya.
             </a>
           )}
 
@@ -100,16 +101,16 @@ export default function CheckoutPage() {
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 16 }}>
               {pilihan.map((t) => {
-                const { harga, potongan } = hargaUpgrade(t, dariAsli);
+                const { harga, potongan } = hargaUpgrade(t, dari);
                 const coret = t.original_price && t.original_price > t.price ? t.original_price : null;
                 return (
                   <div key={t.id} data-upgrade-card={t.id} style={{ background: LP.surface, border: t.is_featured ? '2px solid #16a34a' : `1px solid ${LP.border}`, borderRadius: 16, padding: '24px 22px', boxShadow: '0 8px 24px rgba(0,0,0,0.06)', display: 'flex', flexDirection: 'column' as const }}>
-                    {t.promo_diskon && <div style={{ alignSelf: 'flex-start', background: '#020617', color: '#fff', fontFamily: LP.mono, fontSize: 10, fontWeight: 700, letterSpacing: 0.6, padding: '4px 10px', borderRadius: 20, marginBottom: 10 }}>🖤 {t.badge?.toUpperCase()}</div>}
+                    {t.promo_diskon && <div style={{ alignSelf: 'flex-start', background: '#020617', color: '#fff', fontFamily: LP.mono, fontSize: 10, fontWeight: 700, letterSpacing: 0.6, padding: '4px 10px', borderRadius: 20, marginBottom: 10 }}>{temaEvent(event?.nama).ikon} {t.badge?.toUpperCase()}</div>}
                     <div style={{ fontWeight: 700, fontSize: 17 }}>{t.name}</div>
                     <div style={{ fontSize: 13, color: LP.muted, marginTop: 4, lineHeight: 1.5 }}>{t.pitch}</div>
                     <div style={{ marginTop: 16, fontFamily: LP.mono, fontSize: 13, color: LP.muted, display: 'grid', gap: 4 }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Harga {t.tag}</span><span>{coret && <s style={{ marginRight: 6 }}>{rp(coret)}</s>}{rp(t.price)}</span></div>
-                      {potongan > 0 && <div style={{ display: 'flex', justifyContent: 'space-between', color: '#16a34a' }}><span>Potongan kelas {dariAsli?.tag}</span><span>− {rp(potongan)}</span></div>}
+                      {potongan > 0 && <div style={{ display: 'flex', justifyContent: 'space-between', color: '#16a34a' }}><span>Potongan kelas {dari?.tag}</span><span>− {rp(potongan)}</span></div>}
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', borderTop: `1px solid ${LP.border}`, marginTop: 10, paddingTop: 10 }}>
                       <span style={{ fontSize: 13, fontWeight: 700 }}>Kamu bayar</span>
@@ -122,7 +123,7 @@ export default function CheckoutPage() {
                     </div>
                     <div style={{ flex: 1 }} />
                     <button onClick={() => pilih(t.id)} disabled={!!proses || harga <= 0}
-                      style={{ marginTop: 18, background: t.is_featured ? '#16a34a' : LP.text, color: '#fff', fontWeight: 700, fontSize: 14, padding: '12px', borderRadius: 10, border: 'none', cursor: proses ? 'wait' : 'pointer', opacity: proses && proses !== t.id ? 0.5 : 1, fontFamily: LP.sans }}>
+                      style={{ marginTop: 18, background: t.is_featured ? '#16a34a' : '#334155', color: '#fff', fontWeight: 700, fontSize: 14, padding: '12px', borderRadius: 10, border: 'none', cursor: proses ? 'wait' : 'pointer', opacity: proses && proses !== t.id ? 0.5 : 1, fontFamily: LP.sans }}>
                       {proses === t.id ? 'Membuat pesanan…' : harga <= 0 ? 'Hubungi admin' : t.id === dariId ? `Aktifkan ${t.tag} →` : `Upgrade ke ${t.tag} →`}
                     </button>
                   </div>

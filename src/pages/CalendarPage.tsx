@@ -139,7 +139,7 @@ export default function CalendarPage() {
               Di kelas Menolak Rugi kamu belajar SMC dari dasar: struktur, POI, dan kapan sebaiknya tidak entry.
             </p>
             <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexDirection: isMobile ? 'column' as const : 'row' as const }}>
-              <a href="/pricing-kelas" style={{ textDecoration: 'none', background: LP.primary, color: '#fff', fontWeight: 700, fontSize: 14, padding: '13px 24px', borderRadius: 10 }}>Lihat kelas →</a>
+              <a href="/produk#kelas" style={{ textDecoration: 'none', background: LP.primary, color: '#fff', fontWeight: 700, fontSize: 14, padding: '13px 24px', borderRadius: 10 }}>Lihat kelas →</a>
               <a href="/komunitas" style={{ textDecoration: 'none', color: LP.text, fontWeight: 600, fontSize: 14, padding: '13px 24px', borderRadius: 10, border: `1px solid ${LP.border}`, background: 'rgba(255,255,255,0.04)' }}>Gabung komunitas gratis</a>
             </div>
           </div>

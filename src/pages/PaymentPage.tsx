@@ -8,7 +8,7 @@ import { MRLogo, Ticker } from '../components/mr';
 import { usePricingEvent } from '../hooks';
 import { supabase } from '../lib/supabase';
 import LatarCahaya from '../components/LatarCahaya';
-import { bacaKodeUpgrade, hargaUpgrade } from '../lib/upgradeKelas';
+import { bacaKodeUpgrade, hargaUpgrade, kelasLama } from '../lib/upgradeKelas';
 import TombolBayarOtomatis from '../components/bayar/TombolBayarOtomatis';
 
 interface OrderRow {
@@ -40,7 +40,7 @@ export default function PaymentPage() {
   }, []);
 
   const orderId = new URLSearchParams(window.location.search).get('order');
-  const { tiers, tiersAsli, loading: loadingHarga } = usePricingEvent();
+  const { tiers, loading: loadingHarga } = usePricingEvent();
 
   const [loading, setLoading]   = useState(true);
   const [notFound, setNotFound] = useState(false);
@@ -77,9 +77,9 @@ export default function PaymentPage() {
 
   const hargaAsli       = tier?.original_price ?? tier?.price ?? 0;
   const hargaDenganKode = kodeDiskonData ? Math.round(hargaAsli * (1 - kodeDiskonData.diskon / 100)) : null;
-  // Order upgrade (dari /checkout): bayar selisih dengan harga jual kelas lama, tanpa kode kupon.
+  // Order upgrade (dari /checkout): bayar selisih dengan harga kelas lama saat ini, tanpa kode kupon.
   const upgrade   = bacaKodeUpgrade(order?.kode_diskon);
-  const dariKelas = upgrade ? tiersAsli.find(t => t.id === upgrade.dari) ?? null : null;
+  const dariKelas = upgrade ? kelasLama(upgrade.dari, tiers) : null;
   const hasilUpgrade = upgrade && tier ? hargaUpgrade(tier, dariKelas) : null;
   const hargaFinal       = hasilUpgrade ? hasilUpgrade.harga
     : hargaDenganKode !== null ? Math.min(tier?.price ?? hargaAsli, hargaDenganKode) : (tier?.price ?? 0);

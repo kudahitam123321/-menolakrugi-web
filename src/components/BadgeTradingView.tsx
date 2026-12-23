@@ -6,7 +6,7 @@ export default function BadgeTradingView({ nama, besar = false, gelap = false }:
   const gratis = bisaTradingViewGratis(nama);
   return (
     <span style={{
-      display: 'inline-flex', alignItems: 'center', gap: 6, borderRadius: 999, whiteSpace: 'nowrap',
+      display: 'inline-flex', alignItems: 'center', gap: 6, borderRadius: 14, maxWidth: '100%', boxSizing: 'border-box', lineHeight: 1.35,
       padding: besar ? '7px 14px' : '4px 10px', fontSize: besar ? 14 : 12, fontWeight: gratis ? 700 : 500,
       ...(gelap
         ? { background: gratis ? 'rgba(74,222,128,0.14)' : 'rgba(255,255,255,0.06)', color: gratis ? '#4ade80' : '#A3B1C6', border: `1px solid ${gratis ? 'rgba(74,222,128,0.4)' : 'rgba(255,255,255,0.14)'}` }
