@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Avatar, hapusFileFoto } from '../components/FotoProfil';
 import { Plus, Trash2, Users, Video, ArrowLeft, Eye, EyeOff, Upload, RefreshCw, ChevronUp, ChevronDown, CheckCircle, XCircle, KeyRound, Shield } from 'lucide-react';
 import { supabase } from '../lib/supabase';
@@ -9,6 +9,8 @@ import ReferralAdmin from '../components/admin/ReferralAdmin';
 import { tanyaNominalAdmin } from '../lib/referralKomisi';
 import { aktifkanOrder } from '../lib/aktivasiOrder';
 import JurnalAdmin from '../components/admin/JurnalAdmin';
+import DetailMember from '../components/admin/DetailMember';
+import { KELOMPOK_MEMBER, bacaKelompok, saringMember, kontakDariPesanan, type KelompokMember } from '../lib/memberAdmin';
 
 const ALL_TIERS = ['SMC Trial','SMC Bronze','SMC Silver','SMC Gold Mentorship','SMC Platinum 1-on-1','Indikator Bulanan','Indikator Tahunan','Indikator Lifetime'];
 function hitungJatuhTempo(activatedAt: string | null, planType: string | null): Date | null {
@@ -360,9 +362,11 @@ function VideoMateriTab({ videos, loadData, addVideo, uploadFile, deleteVideo, d
 
 
 // ─── MemberTable component ────────────────────────────────────────────────────
-function MemberTable({ members, loadData, initialSearch }: { members: any[]; loadData: () => void; initialSearch?: string }) {
+function MemberTable({ members, orders, loadData, initialSearch, initialSub }: { members: any[]; orders: any[]; loadData: () => void; initialSearch?: string; initialSub?: string }) {
   const [search, setSearch]         = useState(initialSearch || '');
-  const [filterLevel, setLevel]     = useState<'all'|'basic'|'advance'>('all');
+  const [filterLevel, setLevel]     = useState<'all'|'basic'|'advance'>(initialSub === 'advance' ? 'advance' : 'all');
+  const [kelompok, setKelompok]     = useState<KelompokMember>(bacaKelompok(initialSub));   // dari kartu dashboard: aktif / belum
+  const [detailId, setDetailId]     = useState<string|null>(null);
   const [filterTier, setTier]       = useState('all');
   const [showPass, setShowPass]     = useState<string|null>(null);
   const [editId, setEditId]         = useState<string|null>(null);
@@ -392,10 +396,12 @@ function MemberTable({ members, loadData, initialSearch }: { members: any[]; loa
     }).catch(()=>{});
   }, [members]);
 
-  const filtered = members.filter((m:any) =>
+  const kontak = useMemo(() => kontakDariPesanan(orders), [orders]);
+  const cari = search.trim().toLowerCase();
+  const filtered = saringMember(members, kelompok).filter((m:any) =>
     (filterLevel === 'all' || (filterLevel === 'basic' ? !m.is_advance : m.is_advance)) &&
     (filterTier === 'all' || m.tier === filterTier) &&
-    (!search || m.nama?.toLowerCase().includes(search.toLowerCase()))
+    (!cari || [m.nama, m.discord_username, kontak[m.id]?.email, kontak[m.id]?.wa].some(s => s?.toLowerCase().includes(cari)))
   );
 
   async function saveEdit(id: string) {
@@ -480,8 +486,14 @@ function MemberTable({ members, loadData, initialSearch }: { members: any[]; loa
           {uniqueTiers.map(t=><option key={t} value={t}>{t} ({tierCount[t]||0})</option>)}
         </select>
 
+        {/* Filter aktivitas (kartu dashboard membuka halaman ini dengan filter terpilih) */}
+        <select value={kelompok} onChange={e=>setKelompok(e.target.value as KelompokMember)} aria-label="Filter aktivitas member"
+          style={{...inp,cursor:'pointer',...(kelompok!=='semua'?{borderColor:'#16a34a'}:{})}}>
+          {KELOMPOK_MEMBER.map(k=><option key={k.id} value={k.id}>{k.label} ({saringMember(members,k.id).length})</option>)}
+        </select>
+
         {/* Search */}
-        <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="🔍 Cari nama member..."
+        <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="🔍 Cari nama, Discord, email, atau WA..."
           style={{...inp,flex:'1 1 160px'}}
           onFocus={e=>e.target.style.borderColor='#16a34a'}
           onBlur={e=>e.target.style.borderColor='#2a2a2a'}/>
@@ -504,16 +516,19 @@ function MemberTable({ members, loadData, initialSearch }: { members: any[]; loa
             const ago=!m.last_seen?'—':isOnline?'🟢 Online':diffMin!==null&&diffMin<60?`${diffMin}m`:diffH!==null&&diffH<24?`${diffH}j`:`${diffD}h`;
             const pct=progress[m.id]||0;
             const isEditing=editId===m.id;
+            const isDetail=detailId===m.id;
             const isActive=m.is_active!==false; // default true jika null/undefined
             const isBusy=toggling===m.id||toggling===m.id+'_adv';
             return (
               <React.Fragment key={m.id}>
                 <div style={{display:'grid',gridTemplateColumns:'28px 1fr 150px 78px 78px 90px 110px 80px 100px 44px',gap:8,padding:'10px 20px',borderBottom:isEditing?'none':'1px solid #111',alignItems:'center',fontSize:12,background:isEditing?'#0a0a0a':!isActive?'#140808':'transparent',opacity:!isActive?0.7:1}}>
                   <span style={{fontFamily:'monospace',color:'#666',fontSize:10}}>{i+1}</span>
-                  <span style={{display:'flex',alignItems:'center',gap:8,minWidth:0}}>
+                  <button onClick={()=>setDetailId(isDetail?null:m.id)} aria-expanded={isDetail} title="Klik untuk lihat detail member"
+                    style={{display:'flex',alignItems:'center',gap:8,minWidth:0,background:'transparent',border:'none',padding:0,cursor:'pointer',textAlign:'left' as const,font:'inherit'}}>
                     <Avatar nama={m.nama} foto={m.foto_url} size={26} fontSize={11} />
                     <span style={{fontWeight:600,fontSize:13,color:!isActive?'#666':'#e7e5e4',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap' as const}}>{m.nama}</span>
-                  </span>
+                    <span style={{color:isDetail?'#16a34a':'#666',fontSize:10,flexShrink:0}}>{isDetail?'▲':'▼'}</span>
+                  </button>
                   <span style={{fontFamily:'monospace',color:'#b0b0b0',fontSize:11,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap' as const}}>{m.tier}</span>
                   {/* is_advance badge — klik untuk toggle */}
                   <button onClick={()=>toggleAdvance(m.id, !!m.is_advance)} disabled={isBusy}
@@ -566,6 +581,7 @@ function MemberTable({ members, loadData, initialSearch }: { members: any[]; loa
                     🗑
                   </button>
                 </div>
+                {isDetail&&<DetailMember member={m} kontak={kontak[m.id]} orders={orders.filter((o:any)=>o.member_id===m.id)} />}
                 {showPass===m.id&&(
                   <div style={{padding:'6px 20px 6px 76px',background:'#0a0a0a',borderBottom:'1px solid #111',fontFamily:'monospace',fontSize:11}}>
                     <span style={{color:'#555'}}>PASSWORD: </span>
@@ -1788,7 +1804,7 @@ export default function AdminPage({ initialTab, embedded, initialSub, initialSea
                 </div>
 
                 {/* Filter + Full Member Table */}
-                <MemberTable members={members} loadData={loadData} initialSearch={initialSearch} />
+                <MemberTable members={members} orders={prodOrders} loadData={loadData} initialSearch={initialSearch} initialSub={initialSub} />
                 </>
               );
             })()}

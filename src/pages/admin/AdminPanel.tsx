@@ -1298,7 +1298,7 @@ export default function AdminPanel() {
               </div>
 
               {/* Perlu Tindakan */}
-              <div style={{ background:KARTU, border:`1px solid ${tugas.length ? '#f59e0b55' : GARIS}`, borderRadius:14, padding:'18px 20px' }}>
+              <div id='perlu-tindakan' style={{ background:KARTU, border:`1px solid ${tugas.length ? '#f59e0b55' : GARIS}`, borderRadius:14, padding:'18px 20px' }}>
                 <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom: tugas.length ? 12 : 0, gap:12, flexWrap:'wrap' as const }}>
                   <div>
                     <div style={{ fontFamily:C.mono, color:G.gold, fontSize:9, letterSpacing:2 }}>// PERLU TINDAKAN</div>
@@ -1332,12 +1332,13 @@ export default function AdminPanel() {
               <div className='ap-grid5' style={{ display:'grid', gridTemplateColumns:'repeat(5,1fr)', gap:10 }}>
                 {([
                   { l:'TOTAL MEMBER',   v:dash.total,      sub:`+${baruBulan} bulan ini`, onClick:()=>buka('member'),    c:'#00d4ff', icon:'⬡', bg:'#00d4ff' },
-                  { l:'ACTIVE MEMBER',  v:dash.active,     sub:`${Math.round(dash.active/Math.max(dash.total,1)*100)}% dari total`, c:C.up,     icon:'◈', bg:C.up },
-                  { l:'PERLU TINDAKAN', v:totalTugas(tugas), sub:'Lihat daftar di bawah', c:G.gold, icon:'◎', bg:G.gold },
-                  { l:'ADVANCE MEMBER', v:dash.advance,    sub:`${Math.round(dash.advance/Math.max(dash.total,1)*100)}% dari total`, c:'#a855f7', icon:'⬆', bg:'#a855f7' },
-                  { l:'NON ACTIVE',     v:dash.neverLogin, sub:'Belum pernah login', c:C.down,  icon:'◇', bg:C.down },
+                  { l:'ACTIVE MEMBER',  v:dash.active,     sub:`${Math.round(dash.active/Math.max(dash.total,1)*100)}% dari total · 24 jam`, onClick:()=>buka('member','aktif'), c:C.up,     icon:'◈', bg:C.up },
+                  { l:'PERLU TINDAKAN', v:totalTugas(tugas), sub:'Lihat daftar di atas', onClick:()=>document.getElementById('perlu-tindakan')?.scrollIntoView({ behavior:'smooth', block:'center' }), c:G.gold, icon:'◎', bg:G.gold },
+                  { l:'ADVANCE MEMBER', v:dash.advance,    sub:`${Math.round(dash.advance/Math.max(dash.total,1)*100)}% dari total`, onClick:()=>buka('member','advance'), c:'#a855f7', icon:'⬆', bg:'#a855f7' },
+                  { l:'NON ACTIVE',     v:dash.neverLogin, sub:'Belum pernah login', onClick:()=>buka('member','belum'), c:C.down,  icon:'◇', bg:C.down },
                 ] as any[]).map((s,i)=>(
-                  <div key={i} onClick={s.onClick} style={{ background:KARTU, border:`1px solid ${GARIS}`, borderRadius:14, padding:'20px 16px', position:'relative', overflow:'hidden', cursor:s.onClick?'pointer':'default', transition:'transform 0.2s,box-shadow 0.2s' }}
+                  <div key={i} onClick={s.onClick} role='button' tabIndex={0} title={`Lihat detail ${s.l.toLowerCase()}`}
+                    onKeyDown={e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); s.onClick(); } }} style={{ background:KARTU, border:`1px solid ${GARIS}`, borderRadius:14, padding:'20px 16px', position:'relative', overflow:'hidden', cursor:s.onClick?'pointer':'default', transition:'transform 0.2s,box-shadow 0.2s' }}
                     onMouseEnter={e=>{ (e.currentTarget as HTMLElement).style.transform='translateY(-3px)'; (e.currentTarget as HTMLElement).style.boxShadow=`0 12px 32px ${s.bg}18`; }}
                     onMouseLeave={e=>{ (e.currentTarget as HTMLElement).style.transform='translateY(0)'; (e.currentTarget as HTMLElement).style.boxShadow='none'; }}>
                     {/* glow orb */}
