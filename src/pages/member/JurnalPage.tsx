@@ -11,6 +11,7 @@ import EvaluasiAdmin from '../../components/jurnal/EvaluasiAdmin';
 import KoreksiAdmin from '../../components/jurnal/KoreksiAdmin';
 import { akunAwalAdmin } from '../../lib/jurnalAdmin';
 import { ambilSemuaBaris, akunUtama, tradeAkun, equityAwalAkun, SEMUA_AKUN, type AkunTrading } from '../../lib/akunTrading';
+import { tanggalLokal, tanggalExcel } from '../../lib/tanggalJurnal';
 import { Panel, KartuKpi, GaugeWinRate, GrafikEquity, GrafikDrawdown, BatangProfit, BarisKelompok, Kosong } from '../../components/jurnal/GrafikJurnal';
 
 // ── Constants ────────────────────────────────────────────────────────────────
@@ -104,7 +105,7 @@ function normalizeHasil(raw: string): string {
 }
 
 const EMPTY_FORM = {
-  tanggal: new Date().toISOString().split('T')[0],
+  tanggal: tanggalLokal(new Date()),
   pair: 'XAUUSD', timeframe: 'H1', setup: 'Follow Trend BIAS',
   bias: 'H1', direction: 'Buy', sesi: 'London', hasil: 'Take Profit',
   rr: '', pnl: '', poi: '', fibo: 'FIBO Entry',
@@ -626,16 +627,9 @@ export default function JurnalPage({ memberId, reloadKey = 0, lihat }: { memberI
       const payloads = rows
         .filter(r => r['TANGGAL'] && r['PAIR'])
         .map(r => {
-          // Handle date: could be Date object or string
-          let tgl = '';
-          if (r['TANGGAL'] instanceof Date) {
-            tgl = r['TANGGAL'].toISOString().split('T')[0];
-          } else {
-            tgl = String(r['TANGGAL']).trim();
-          }
           return {
             member_id:   memberId,
-            tanggal:     tgl,
+            tanggal:     tanggalExcel(r['TANGGAL']),
             pair:        String(r['PAIR']        || 'XAUUSD').trim(),
             timeframe:   String(r['TIMEFRAME']   || 'H1').trim(),
             setup:       String(r['SETUP']       || 'Follow Trend BIAS').trim(),
