@@ -602,11 +602,12 @@ export default function DashboardPage() {
 
   async function refreshKoreksi(memberId: string) {
     if (jurnalSendiriRef.current) { tandaiDilihat(memberId); setKoreksiBaru(0); return; }
-    const [{ data: j }, { data: r }] = await Promise.all([
+    const [{ data: j }, { data: r }, { data: ra }] = await Promise.all([
       supabase.from('trading_journals').select('admin_note,admin_note_at').eq('member_id', memberId).not('admin_note', 'is', null),
       supabase.from('journal_reviews').select('catatan,updated_at').eq('member_id', memberId).maybeSingle(),
+      supabase.from('journal_akun_reviews').select('catatan,updated_at').eq('member_id', memberId),   // evaluasi per jurnal
     ]);
-    setKoreksiBaru(hitungKoreksiBaru(j || [], r || null, bacaSeen(memberId)));
+    setKoreksiBaru(hitungKoreksiBaru(j || [], [r || null, ...(ra || [])], bacaSeen(memberId)));
   }
 
   const badgeOf = (item: any): string | undefined =>
@@ -800,7 +801,19 @@ export default function DashboardPage() {
         }
       )
       .subscribe();
-    return () => { supabase.removeChannel(channel); };
+    // Evaluasi per jurnal: channel sendiri, supaya tabel yang belum ada tidak mematikan notifikasi lain.
+    const chEvaluasi = supabase.channel(`evaluasi-jurnal-${member.id}`)
+      .on('postgres_changes',
+        { event: '*', schema: 'public', table: 'journal_akun_reviews', filter: `member_id=eq.${member.id}` },
+        (payload: any) => {
+          if (!(payload.new?.catatan || '').trim()) return;
+          addMemberToast('📋 Mentor memberi evaluasi untuk salah satu jurnal kamu. Cek menu Jurnal Trading.', 'success');
+          refreshKoreksi(member.id);
+          setJurnalReload(k => k + 1);
+        }
+      )
+      .subscribe();
+    return () => { supabase.removeChannel(channel); supabase.removeChannel(chEvaluasi); };
   }, [member?.id]);
 
   function toggleSidebar() {

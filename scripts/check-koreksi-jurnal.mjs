@@ -31,6 +31,9 @@ assert.equal(L.hitungKoreksiBaru(entries, { catatan: 'Evaluasi', updated_at: lam
 assert.equal(L.hitungKoreksiBaru(entries, { catatan: '', updated_at: baru }, seen), 1, 'evaluasi kosong tidak');
 assert.equal(L.hitungKoreksiBaru([], null, 0), 0, 'kosong');
 
+// Evaluasi keseluruhan + evaluasi per jurnal sekaligus
+assert.equal(L.hitungKoreksiBaru([], [{ catatan: 'a', updated_at: baru }, null, { catatan: 'b', updated_at: baru }, { catatan: 'c', updated_at: lama }, { catatan: ' ', updated_at: baru }], seen), 2);
+
 // bacaSeen / tandaiDilihat dengan storage tiruan
 const mem = new Map();
 const st = { getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)) };

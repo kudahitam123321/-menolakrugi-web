@@ -24,9 +24,9 @@ export function isKoreksiBaru(at: string | null | undefined, seen: number): bool
   return Number.isFinite(t) && t > seen;
 }
 
-/** Jumlah koreksi per trade + evaluasi keseluruhan yang terisi dan lebih baru dari `seen`. */
-export function hitungKoreksiBaru(entries: KoreksiEntry[], review: JournalReview | null, seen: number): number {
+/** Jumlah koreksi per trade + evaluasi (keseluruhan dan per jurnal) yang terisi dan lebih baru dari `seen`. */
+export function hitungKoreksiBaru(entries: KoreksiEntry[], review: JournalReview | null | (JournalReview | null)[], seen: number): number {
   const perTrade = entries.filter(e => (e.admin_note || '').trim() && isKoreksiBaru(e.admin_note_at, seen)).length;
-  const evaluasi = review && (review.catatan || '').trim() && isKoreksiBaru(review.updated_at, seen) ? 1 : 0;
+  const evaluasi = [review].flat().filter(r => (r?.catatan || '').trim() && isKoreksiBaru(r?.updated_at, seen)).length;
   return perTrade + evaluasi;
 }

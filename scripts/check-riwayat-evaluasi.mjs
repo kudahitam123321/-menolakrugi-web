@@ -74,6 +74,24 @@ const now = new Date('2026-12-11T03:00:00.000Z');
   assert.ok(r.error);
   assert.equal(db.tabel.journal_reviews, undefined);
 }
+// 8) Evaluasi per jurnal (akunId): tabel sendiri, riwayat membawa account_id, evaluasi keseluruhan tidak tersentuh.
+{
+  const db = dbTiruan({ journal_reviews: [{ member_id: M, catatan: 'keseluruhan' }] });
+  const r = await L.simpanEvaluasi(db, { memberId: M, akunId: 'A1', catatan: ' jurnal 5k ', mode: 'baru', lama, oleh: 'Admin', now });
+  assert.equal(r.error, null);
+  assert.deepEqual(db.tabel.journal_akun_reviews, [{ account_id: 'A1', member_id: M, catatan: 'jurnal 5k', oleh: 'Admin', updated_at: now.toISOString() }]);
+  assert.equal(db.tabel.journal_review_riwayat[0].account_id, 'A1');
+  assert.deepEqual(db.tabel.journal_reviews, [{ member_id: M, catatan: 'keseluruhan' }]);
+}
+// 9) Evaluasi keseluruhan: riwayat tanpa kolom account_id (tetap jalan sebelum migrasi).
+{
+  const db = dbTiruan({});
+  await L.simpanEvaluasi(db, { memberId: M, catatan: 'baru', mode: 'baru', lama, oleh: 'Admin', now });
+  assert.ok(!('account_id' in db.tabel.journal_review_riwayat[0]));
+}
+// 10) Riwayat dipisah per jurnal; tanpa akunId hanya yang keseluruhan.
+assert.deepEqual(L.riwayatUntuk([{ id: 1, account_id: null }, { id: 2, account_id: 'A1' }, { id: 3 }]).map(r => r.id), [1, 3]);
+assert.deepEqual(L.riwayatUntuk([{ id: 1, account_id: null }, { id: 2, account_id: 'A1' }], 'A1').map(r => r.id), [2]);
 // 7) urutRiwayat: terbaru dulu.
 assert.deepEqual(
   L.urutRiwayat([{ dibuat_at: '2026-11-01T00:00:00Z' }, { dibuat_at: '2026-11-28T00:00:00Z' }, { dibuat_at: '2026-11-10T00:00:00Z' }]).map((r) => r.dibuat_at.slice(5, 10)),

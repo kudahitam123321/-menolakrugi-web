@@ -1,20 +1,21 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
-import { urutRiwayat, fmtTanggalEvaluasi, type EvaluasiRiwayat } from '../../lib/riwayatEvaluasi';
+import { urutRiwayat, riwayatUntuk, fmtTanggalEvaluasi, type EvaluasiRiwayat } from '../../lib/riwayatEvaluasi';
 
 // Daftar evaluasi sebelumnya (journal_review_riwayat), bisa dibuka satu per satu.
-// Dipakai di tab Jurnal member dan di detail jurnal admin. Tabel belum ada (migrasi belum jalan) → tidak tampil.
-export default function RiwayatEvaluasi({ memberId, muat = 0 }: { memberId: string; muat?: number }) {
+// akunId diisi = riwayat evaluasi jurnal itu saja; kosong = evaluasi keseluruhan.
+// Dipakai di tab Jurnal member dan di jurnal member versi admin. Tabel belum ada (migrasi belum jalan) → tidak tampil.
+export default function RiwayatEvaluasi({ memberId, akunId, muat = 0 }: { memberId: string; akunId?: string; muat?: number }) {
   const [rows, setRows] = useState<EvaluasiRiwayat[]>([]);
   const [buka, setBuka] = useState<string | null>(null);
   const [tampil, setTampil] = useState(false);
 
   useEffect(() => {
     let batal = false;
-    supabase.from('journal_review_riwayat').select('id,catatan,oleh,dibuat_at').eq('member_id', memberId)
-      .then(({ data, error }) => { if (!batal) setRows(error ? [] : urutRiwayat((data || []) as EvaluasiRiwayat[])); });
+    supabase.from('journal_review_riwayat').select('*').eq('member_id', memberId)
+      .then(({ data, error }) => { if (!batal) setRows(error ? [] : urutRiwayat(riwayatUntuk((data || []) as EvaluasiRiwayat[], akunId))); });
     return () => { batal = true; };
-  }, [memberId, muat]);
+  }, [memberId, akunId, muat]);
 
   if (!rows.length) return null;
   const mono = '"Geist Mono",monospace';
