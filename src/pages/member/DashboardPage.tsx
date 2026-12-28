@@ -9,6 +9,7 @@ import MemberTradingPlan from './MemberTradingPlan';
 import CompetitionPage from '../CompetitionPage';
 import { trackVideoWatch } from '../../hooks/useWatchHistory';
 import JalurBelajar from '../../components/kelas/JalurBelajar';
+import Jendela from '../../components/Jendela';
 import BrokerTab from '../../components/broker/BrokerTab';
 import ReferralTab from '../../components/referral/ReferralTab';
 import { usePromoEvent } from '../../hooks';
@@ -835,7 +836,7 @@ export default function DashboardPage() {
       setSelectedStatus(m.funded_status || null);
       loadData(m);
       // Update last_seen saat masuk dashboard
-      if (m.id) supabase.from('members').update({ last_seen: new Date().toISOString() }).eq('id', m.id);
+      if (m.id) supabase.from('members').update({ last_seen: new Date().toISOString() }).eq('id', m.id).then(() => {});   // tanpa .then() permintaannya tidak pernah terkirim
       // Foto profil terbaru (bisa diganti dari perangkat lain)
       if (m.id) supabase.from('members').select('foto_url').eq('id', m.id).single()
         .then(({ data }) => { if (data && 'foto_url' in data) setMember(prev => prev ? { ...prev, foto_url: (data as any).foto_url } : prev); });
@@ -850,7 +851,7 @@ export default function DashboardPage() {
     try { m = JSON.parse(stored); } catch { return; }
     if (!m?.id) return;
     const interval = setInterval(() => {
-      supabase.from('members').update({ last_seen: new Date().toISOString() }).eq('id', m.id);
+      supabase.from('members').update({ last_seen: new Date().toISOString() }).eq('id', m.id).then(() => {});   // tanpa .then() permintaannya tidak pernah terkirim
     }, 2 * 60 * 1000);
     return () => clearInterval(interval);
   }, []);
@@ -1957,8 +1958,7 @@ export default function DashboardPage() {
               </div>
               {/* Request Advanced Modal */}
               {showAdvModal && (
-                <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.6)', zIndex: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-                  <div className='mr-modal mr-modal-anim' style={{ background: LP.surface, border: `1px solid ${LP.border}`, borderRadius: 14, padding: 28, width: '100%', maxWidth: 480, boxShadow: LP.shadowMd }}>
+                <Jendela label="Ajukan naik kelas" lebar={480}>
                     <div style={{ fontFamily: LP.mono, color: LP.primary, fontSize: 10, letterSpacing: 1, marginBottom: 6 }}>REQUEST NAIK KELAS ADVANCED</div>
                     <h3 className='mr-modal-title' style={{ fontSize: 18, fontWeight: 700, margin: '0 0 8px', color: LP.text }}>Ajukan Naik Kelas</h3>
                     <p style={{ color: LP.muted, fontSize: 13, margin: '0 0 20px', lineHeight: 1.6 }}>
@@ -2017,8 +2017,7 @@ export default function DashboardPage() {
                         BATAL
                       </button>
                     </div>
-                  </div>
-                </div>
+                </Jendela>
               )}
 
               <JalurBelajar
@@ -2860,12 +2859,11 @@ export default function DashboardPage() {
                   ? Math.round(hargaBase * (1 - kodeDiskonData.diskon / 100))
                   : orderModal._selectedHarga;
                 return (
-                  <div style={{ position: 'fixed', inset: 0, background: '#000a', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}
-                    onClick={e => { if (e.target === e.currentTarget) closeOrderModal(); }}>
-                    <div style={{ background: LP.surface, border: `1px solid ${LP.border}`, borderRadius: 16, padding: 28, maxWidth: 420, width: '100%', boxShadow: LP.shadowMd }}>
+                  <Jendela label="Konfirmasi order" onTutup={closeOrderModal}>
                       <div style={{ fontFamily: LP.mono, color: LP.primary, fontSize: 10, letterSpacing: 1, marginBottom: 12 }}>KONFIRMASI ORDER · LANGKAH 1/2</div>
                       <div style={{ fontWeight: 700, fontSize: 18, marginBottom: 4, color: LP.text }}>{orderModal.nama}</div>
-                      <div style={{ color: LP.muted, fontSize: 13, marginBottom: 16 }}>{orderModal.deskripsi}</div>
+                      {/* Deskripsi lengkap ada di kartu produk; di sini cukup ringkas supaya harga & tombol bayar langsung terlihat */}
+                      <div style={{ color: LP.muted, fontSize: 13, lineHeight: 1.5, marginBottom: 16, display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical' as const, overflow: 'hidden' }}>{orderModal.deskripsi}</div>
                       {orderModal.status === 'preorder' && orderModal.tanggal_rilis && (
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: '#1a150022', border: '1px solid #eab30833', borderRadius: 8, padding: '10px 14px', marginBottom: 14, fontFamily: LP.mono, fontSize: 12, color: '#eab308' }}>
                           <Clock size={13}/> Pre-order · Tersedia: {new Date(orderModal.tanggal_rilis).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
@@ -2891,7 +2889,7 @@ export default function DashboardPage() {
                           <input value={kodeDiskon} onChange={e=>{ setKodeDiskon(e.target.value.toUpperCase()); setKodeDiskonData(null); setKodeErr(''); }}
                             onKeyDown={e=>{ if(e.key==='Enter') cekKodeDiskon(); }}
                             placeholder="MASUKKAN KODE"
-                            style={{ flex: 1, background: LP.bg, border: `1px solid ${kodeDiskonData ? '#16a34a' : kodeErr ? '#ef4444' : LP.border}`, color: LP.text, padding: '9px 14px', fontSize: 13, fontFamily: LP.mono, outline: 'none', borderRadius: 8, letterSpacing: 1 }}/>
+                            style={{ flex: 1, minWidth: 0, background: LP.bg, border: `1px solid ${kodeDiskonData ? '#16a34a' : kodeErr ? '#ef4444' : LP.border}`, color: LP.text, padding: '9px 14px', fontSize: 13, fontFamily: LP.mono, outline: 'none', borderRadius: 8, letterSpacing: 1 }}/>
                           <button onClick={cekKodeDiskon} disabled={kodeLoading || !kodeDiskon.trim()}
                             style={{ padding: '9px 16px', fontFamily: LP.mono, fontSize: 12, fontWeight: 700, background: 'transparent', color: LP.primary, border: `1px solid ${LP.primary}`, borderRadius: 8, cursor: kodeLoading || !kodeDiskon.trim() ? 'not-allowed' : 'pointer', opacity: !kodeDiskon.trim() ? 0.4 : 1, whiteSpace: 'nowrap' as const }}>
                             {kodeLoading ? '...' : 'Terapkan'}
@@ -2910,15 +2908,13 @@ export default function DashboardPage() {
                           Batal
                         </button>
                       </div>
-                    </div>
-                  </div>
+                  </Jendela>
                 );
               })()}
 
               {/* ── Step 2: Detail Pembayaran ── */}
               {pendingOrder && modalStep === 'pembayaran' && (
-                <div style={{ position: 'fixed', inset: 0, background: '#000a', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
-                  <div style={{ background: LP.surface, border: `1px solid ${LP.border}`, borderRadius: 16, padding: 28, maxWidth: 440, width: '100%', boxShadow: LP.shadowMd }}>
+                <Jendela label="Detail pembayaran" lebar={440}>
                     <div style={{ fontFamily: LP.mono, color: LP.primary, fontSize: 10, letterSpacing: 1, marginBottom: 12 }}>DETAIL PEMBAYARAN · LANGKAH 2/2</div>
                     <div style={{ fontWeight: 700, fontSize: 18, marginBottom: 16, color: LP.text }}>Transfer ke Rekening Berikut</div>
 
@@ -3012,8 +3008,7 @@ export default function DashboardPage() {
                         Tutup (pembayaran bisa dikonfirmasi nanti)
                       </button>
                     </div>
-                  </div>
-                </div>
+                </Jendela>
               )}
             </div>
           )}
