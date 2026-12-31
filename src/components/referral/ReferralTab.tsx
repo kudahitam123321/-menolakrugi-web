@@ -117,7 +117,7 @@ export default function ReferralTab({ memberId, nama, referralCode, isMobile }: 
       </div>
 
       {/* Saldo + link */}
-      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'minmax(0,1fr) minmax(0,1.3fr)', gap: 14, marginBottom: 14 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'minmax(0,1fr)' : 'minmax(0,1fr) minmax(0,1.3fr)', gap: 14, marginBottom: 14 }}>
         <div style={{ background: 'linear-gradient(135deg, rgba(22,163,74,0.22), rgba(15,23,42,0.6))', border: '1px solid rgba(74,222,128,0.4)', borderRadius: 14, padding: isMobile ? 16 : 20 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontFamily: LP.mono, fontSize: 10, letterSpacing: 1, color: HIJAU }}><Wallet size={14} /> SALDO REWARD</div>
           <div style={{ fontFamily: LP.sans, fontSize: isMobile ? 30 : 36, fontWeight: 800, color: LP.text, margin: '6px 0 2px', letterSpacing: -1 }}>{fmtRp(saldo)}</div>
@@ -154,7 +154,7 @@ export default function ReferralTab({ memberId, nama, referralCode, isMobile }: 
       {/* Cara kerja */}
       {kartu(<>
         {judul('CARA KERJA')}
-        <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(4, minmax(0,1fr))', gap: 12 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'minmax(0,1fr)' : 'repeat(4, minmax(0,1fr))', gap: 12 }}>
           {[
             ['Bagikan link', 'Kirim link referral kamu ke teman.'],
             ['Teman join & bayar', 'Daftar kelas atau beli indikator lewat link itu.'],
@@ -169,7 +169,7 @@ export default function ReferralTab({ memberId, nama, referralCode, isMobile }: 
         </div>
       </>, { marginBottom: 14 })}
 
-      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'minmax(0,1fr) minmax(0,1fr)', gap: 14, marginBottom: 14, alignItems: 'start' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'minmax(0,1fr)' : 'minmax(0,1fr) minmax(0,1fr)', gap: 14, marginBottom: 14, alignItems: 'start' }}>
         {/* Data penarikan */}
         {kartu(<>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -182,7 +182,7 @@ export default function ReferralTab({ memberId, nama, referralCode, isMobile }: 
           </div>
           {formTampil ? (
             <div style={{ display: 'flex', flexDirection: 'column' as const, gap: 10 }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 8 }}>
                 {([['bank', 'Bank', Landmark], ['ewallet', 'E-wallet', Smartphone]] as const).map(([id, l, Ikon]) => {
                   const on = draft.tarik_jenis === id;
                   return (

@@ -2716,7 +2716,7 @@ export default function DashboardPage() {
                       Belum ada produk tersedia saat ini.
                     </div>
                   )}
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(420px, 1fr))', gap: 24 }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(420px, 100%), 1fr))', gap: 24 }}>
                     {products.map(p => {
                       const tierMember = normalizeTier(member?.tier || '');
                       const bisaOrder  = isIndikatorMember || (p.tier_access || []).includes(tierMember);
