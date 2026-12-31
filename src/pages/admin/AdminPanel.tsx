@@ -7,6 +7,7 @@ import AdminCompetitionPage from './AdminCompetitionPage';
 import { tabDariHash, simpanTabDiUrl } from '../../lib/tabUrl';
 import { gabungTier, daftarPerHari, baruBulanIni, daftarTugas, totalTugas, type Tugas } from '../../lib/adminTugas';
 import CariMember from '../../components/admin/CariMember';
+import BacktestWebAdmin from '../../components/admin/BacktestWebAdmin';
 import AdminSidebar from '../../components/admin/AdminSidebar';
 
 const G = { gold: 'var(--mr-gold)', gold2: 'var(--mr-gold2)', cyan: '#00d4ff', cyanDim: 'rgba(0,212,255,0.13)' };
@@ -51,6 +52,7 @@ const SIDEBAR_SECTIONS = [
     { id: 'broker',       label: 'Broker',         icon: '🏦' },
     { id: 'proprules',    label: 'Prop Firm Rules', icon: '📐' },
     { id: 'galeri',       label: 'Galeri Landing', icon: '🖼' },
+    { id: 'backtest',     label: 'Data Backtest',  icon: '📈' },
   ]},
   { h: 'SISTEM', items: [
     { id: 'admin',      label: 'Admin',        icon: '🛡' },
@@ -1271,6 +1273,8 @@ export default function AdminPanel() {
             <ApprovalsTab key={tujuan.n} adminName={adminData.username||'admin'} initialSub={tujuan.sub} />
           ) : active === 'galeri' ? (
             <GalleryAdminTab adminName={adminData.username||'admin'} />
+          ) : active === 'backtest' ? (
+            <BacktestWebAdmin onLog={(aksi, detail) => logActivity(aksi, detail, adminData.username||'admin')} />
           ) : active === 'log' ? (
             <LogActivityTab />
           ) : active === 'trading-plan' ? (

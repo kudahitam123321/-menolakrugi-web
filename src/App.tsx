@@ -28,6 +28,7 @@ import CompetitionPage from './pages/CompetitionPage';
 import BayarPage from './pages/BayarPage';
 import BayarAkunPage from './pages/BayarAkunPage';
 import ProdukPage from './pages/ProdukPage';
+import BacktestPage from './pages/BacktestPage';
 import PanduanPage from './pages/PanduanPage';
 import PromoBanner from './components/PromoBanner';
 import TombolKembali from './components/TombolKembali';
@@ -59,6 +60,7 @@ function getPage() {
   if (path === '/bayar/akun')             return 'bayar-akun';
   if (path === '/produk')                 return 'produk';
   if (path === '/panduan')                return 'panduan';
+  if (path === '/backtest' || path.startsWith('/backtest/')) return 'backtest';
 
   // Member area
   if (path === '/trading-plan')           return 'trading-plan';
@@ -88,6 +90,7 @@ function Halaman({ page }: { page: string }) {
   if (page === 'bayar-akun')        return <BayarAkunPage />;
   if (page === 'produk')            return <><PromoBanner hanyaKode /><ProdukPage /></>;
   if (page === 'panduan')           return <PanduanPage />;
+  if (page === 'backtest')          return <BacktestPage />;
   if (page === 'partnership')         return <PartnershipPage step="intro" />;
   if (page === 'partnership-broker')    return <PartnershipPage step="broker" />;
   if (page === 'partnership-confirm')   return <PartnershipPage step="confirm" />;

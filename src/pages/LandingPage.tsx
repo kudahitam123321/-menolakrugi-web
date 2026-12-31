@@ -9,6 +9,7 @@ import { MRLogo, CandleChart } from '../components/mr';
 import { useApprovedTestimonials, useLandingPreview, useProdukDijual, useProdukIndikator, usePromoEvent } from '../hooks';
 import { diskonMaksEvent, eventBerjalan, eventTampil, fmtTanggalRilis, sisaWaktu, temaEvent, type PromoEvent } from '../lib/indikatorV5';
 import LatarCahaya from '../components/LatarCahaya';
+import SorotanBacktest from '../components/backtest/SorotanBacktest';
 import { useDiscordStat, bulatkanMember } from '../hooks/useDiscordStat';
 import type { Testimonial } from '../types/mr.types';
 import { supabase } from '../lib/supabase';
@@ -86,6 +87,7 @@ export function NavBar({ aktif = '' }: { aktif?: string } = {}) {
   const { event } = usePromoEvent();
   const NAV_ITEMS: { l: string; key: string; href: string; badge?: string }[] = [
     { l: 'Produk',      key: 'PRODUK',      href: '/produk', badge: eventBerjalan(event) ? 'PROMO' : eventTampil(event) ? 'PROMO SEGERA' : preorder ? 'PRE-ORDER' : undefined },
+    { l: 'Data Backtest', key: 'BACKTEST',  href: '/backtest' },
     { l: 'Komunitas',   key: 'KOMUNITAS',   href: '/komunitas' },
     { l: 'Partnership', key: 'PARTNERSHIP', href: '/partnership' },
     { l: 'Prop Firm',   key: 'PROPFIRM',    href: '/panduan-propfirm' },
@@ -848,6 +850,7 @@ export function Footer() {
           { h: 'BELAJAR', links: [
             { l: 'Kurikulum',   href: '/produk#kurikulum' },
             { l: 'Panduan',     href: '/panduan' },
+            { l: 'Data Backtest', href: '/backtest' },
             { l: 'Rules Prop Firm', href: '/panduan-propfirm' },
             { l: 'Komunitas',   href: 'https://discord.gg/d2Tpf6sGMr' },
             { l: 'Kalender',    href: '/calendar' },
@@ -936,6 +939,9 @@ export default function LandingPage() {
 
       {/* 4.3 — Sertifikat member (pita berjalan), tepat di bawah video */}
       <SertifikatMember />
+
+      {/* 4.4 — Sorotan data backtest pilihan admin + tombol ke /backtest */}
+      <SorotanBacktest />
 
       <BuktiHasil />
 

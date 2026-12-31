@@ -23,18 +23,21 @@ const isian: React.CSSProperties = {
 };
 const labelGaya: React.CSSProperties = { display: 'block', fontFamily: C.sans, fontSize: 12, color: C.muted, marginBottom: 5 };
 
-export default function SimulasiModal({ entries, modalAwal }: { entries: (TradeJurnal & { rr?: number | null })[]; modalAwal: number }) {
+type Baris = TradeJurnal & { rr?: number | null };
+
+/** rTrade: cara membaca R satu trade (default rDari). Halaman Data Backtest memakai R asli untuk SL yang keluar lebih awal. */
+export default function SimulasiModal({ entries, modalAwal, rTrade }: { entries: Baris[]; modalAwal: number; rTrade?: (t: Baris) => number }) {
   const [modalTeks, setModalTeks] = useState<string | null>(null);   // null = ikut modal akun
   const [riskTeks, setRiskTeks] = useState('0.5');
   const [mode, setMode] = useState<ModeRisk>('tetap');
 
   const modal = modalTeks === null ? modalAwal : angka(modalTeks);
   const risk = Math.min(100, angka(riskTeks));
-  const h = useMemo(() => simulasiModal(entries, modal, risk, mode), [entries, modal, risk, mode]);
+  const h = useMemo(() => simulasiModal(entries, modal, risk, mode, rTrade), [entries, modal, risk, mode, rTrade]);
   const banding = useMemo(() => {
     const daftar = risk > 0 && !RISK_BANDING.includes(risk) ? [...RISK_BANDING, risk].sort((a, b) => a - b) : RISK_BANDING;
-    return daftar.map(x => ({ x, h: simulasiModal(entries, modal, x, mode) }));
-  }, [entries, modal, risk, mode]);
+    return daftar.map(x => ({ x, h: simulasiModal(entries, modal, x, mode, rTrade) }));
+  }, [entries, modal, risk, mode, rTrade]);
 
   const isianSalah = !(modal > 0) || !(risk > 0);
   const kotak = h && ([

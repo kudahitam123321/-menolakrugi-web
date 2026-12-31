@@ -390,14 +390,14 @@ export interface HasilSimulasiModal {
  * Jalankan ulang semua trade dengan modal dan risk per trade lain. Hanya memakai R tiap trade, bukan pnl yang tercatat.
  * 'tetap' = risk % dari modal awal; 'compounding' = risk % dari equity saat itu. null = isian tidak valid / belum ada trade.
  */
-export function simulasiModal<T extends TradeJurnal & { rr?: number | null }>(list: T[], modal: number, riskPersen: number, mode: ModeRisk): HasilSimulasiModal | null {
+export function simulasiModal<T extends TradeJurnal & { rr?: number | null }>(list: T[], modal: number, riskPersen: number, mode: ModeRisk, rTrade: (t: T) => number = rDari): HasilSimulasiModal | null {
   if (!(modal > 0) || !(riskPersen > 0)) return null;
   const seri: TitikEquity[] = [];
   let eq = modal, puncak = modal, ddPersen = 0, ddNominal = 0, beruntun = 0, slBeruntun = 0, tanpaRR = 0;
   let habisDi: string | null = null;
   for (const t of urutkan(list)) {
     if (BUKAN_TRADE.includes(t.hasil)) continue;
-    const r = rDari(t);
+    const r = rTrade(t);
     if (r === 0 && (t.hasil === 'Take Profit' || t.hasil === 'SL Profit')) { tanpaRR++; continue; }
     const pnl = Math.max(-eq, r * (riskPersen / 100) * (mode === 'tetap' ? modal : eq));
     eq += pnl;

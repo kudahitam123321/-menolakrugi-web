@@ -1,5 +1,6 @@
 ﻿import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { supabase } from '../../lib/supabase';
+import { gambarChart } from '../../lib/gambarChart';
 import * as XLSX from 'xlsx';
 import { Upload, Download, Trash2 } from 'lucide-react';
 import { bacaSeen, isKoreksiBaru, hitungKoreksiBaru, type JournalReview } from '../../lib/koreksiJurnal';
@@ -189,12 +190,6 @@ function PairSelector({ value, onChange, style }: { value: string; onChange: (v:
 
 // ── Helper ───────────────────────────────────────────────────────────────────
 // ── Input Field ───────────────────────────────────────────────────────────────
-/** Link snapshot TradingView (tradingview.com/x/ID/) → URL gambar PNG-nya; selain itu dipakai apa adanya. */
-function gambarChart(url: string): string {
-  const m = url.match(/tradingview\.com\/x\/([A-Za-z0-9]+)/);
-  return m ? `https://s3.tradingview.com/snapshots/${m[1][0].toLowerCase()}/${m[1]}.png` : url;
-}
-
 /** Teks catatan dengan URL yang bisa diklik. */
 function TeksLink({ teks }: { teks: string }) {
   const bagian = teks.split(/(https?:\/\/\S+)/g);
