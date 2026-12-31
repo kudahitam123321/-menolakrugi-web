@@ -146,6 +146,17 @@
   -webkit-backdrop-filter: blur(14px) saturate(140%);
 }
 
+/* Tab besar menu Produk di dashboard: selalu terbaca di atas latar langit/event */
+.mr-tab-produk { background: #14233f; border: 1.5px solid rgba(148,197,255,0.38); color: #fff; transition: background .15s, border-color .15s; }
+.mr-tab-produk:hover { background: #1c3157; border-color: #4ade80; }
+.mr-tab-produk:focus-visible { outline: 3px solid #4ade80; outline-offset: 2px; }
+.mr-tab-produk-ket { color: #cbd5e1; }
+.mr-tab-produk-ikon { width: 42px; height: 42px; flex-shrink: 0; border-radius: 11px; display: grid; place-items: center; background: rgba(74,222,128,0.16); color: #4ade80; }
+.mr-tab-produk.aktif { background: #15803d; border-color: #4ade80; }
+.mr-tab-produk.aktif .mr-tab-produk-ket { color: #dcfce7; }
+.mr-tab-produk.aktif .mr-tab-produk-ikon { background: #fff; color: #15803d; }
+@media (max-width: 640px) { .mr-tab-produk-ikon { width: 34px; height: 34px; border-radius: 9px; } }
+
 /* ── Broker banner animation ── */
 @keyframes mr-broker-pulse {
   0%, 100% { box-shadow: 0 0 0 0 rgba(234,179,8,0.0); border-color: var(--mr-tint-gold-b); }

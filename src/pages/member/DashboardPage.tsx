@@ -16,6 +16,8 @@ import { usePromoEvent } from '../../hooks';
 import IndikatorV5Info from '../../components/IndikatorV5Info';
 import RequestCtrader from '../../components/RequestCtrader';
 import TutorialProduk from '../../components/TutorialProduk';
+import { IndikatorGratisView, KartuIndikatorGratis } from '../../components/IndikatorGratis';
+import type { IndikatorGratis } from '../../lib/indikatorGratis';
 import { Avatar, GantiFotoProfil } from '../../components/FotoProfil';
 import EventPromoProduk, { EventPromoHook } from '../../components/EventPromoProduk';
 import LatarEvent from '../../components/LatarEvent';
@@ -25,7 +27,7 @@ import FundedHub, { SUB_FUNDED, type SubFunded } from '../../components/funded/F
 import { RiwayatDataCard, TabelPerbandingan, versiDari } from '../../components/IndikatorPerbandingan';
 import TombolBayarOtomatis from '../../components/bayar/TombolBayarOtomatis';
 import { diskonEfektif, eventBerjalan, labelPromo, temaEvent, memberKelasBerbayar, paketDariProduk, terbaruDari } from '../../lib/indikatorV5';
-import {
+import { Gift,
   Search, LayoutGrid, PlayCircle, BookOpen, LineChart, NotebookPen, ClipboardList,
   MessageCircle, Landmark, ShoppingBag, Rocket, Trophy, Medal, Award, Target, Star,
   Link2, Settings, HelpCircle, LogOut, Bell, CheckCircle2, XCircle, Info, Megaphone,
@@ -187,6 +189,10 @@ const SIDEBAR_INDIKATOR: typeof SIDEBAR = [
   { id: 'sep-kelas', label: 'KHUSUS MEMBER KELAS', separator: true } as typeof SIDEBAR[number],
   ...SIDEBAR_INDIKATOR_TERKUNCI.map((id) => ({ ...sidebarById(id), locked: true })),
 ];
+
+// Sub-tab menu Produk; 'gratis' hanya tampil untuk member kelas berbayar (memberKelasBerbayar).
+const PROD_VIEW = ['katalog', 'gratis', 'pesanan', 'tutorial'] as const;
+type ProdView = typeof PROD_VIEW[number];
 
 const TAB_MEMBER = SIDEBAR.filter((s) => !(s as any).separator && s.id !== 'logout').map((s) => s.id);
 
@@ -452,7 +458,6 @@ export default function DashboardPage() {
     tabDariHash(window.location.hash, TAB_MEMBER) ?? (window.location.pathname === '/trading-plan' ? 'trading-plan' : 'dashboard'));
   // Sub-tab menu Funded (#funded/rules). Default Panduan tidak memakai suffix.
   const [fundedSub, setFundedSub]     = useState<SubFunded>(() => subTabDariHash(window.location.hash, SUB_FUNDED, 'panduan') as SubFunded);
-  useEffect(() => { simpanTabDiUrl(active, 'dashboard', active === 'funded' ? fundedSub : undefined, 'panduan'); }, [active, fundedSub]);
   // Link di dalam halaman (href="#funded/rules") mengganti hash → ikuti tab & sub-tabnya.
   useEffect(() => {
     const onHash = () => {
@@ -474,7 +479,13 @@ export default function DashboardPage() {
   const [myOrders, setMyOrders]         = useState<any[]>([]);
   // Diskon khusus Black Friday: semua member kelas berbayar (sudah atau belum punya indikator).
   const diskonKelas = memberKelasBerbayar((member as any)?.tier);
-  const [prodView, setProdView]         = useState<'katalog'|'pesanan'|'tutorial'>('katalog');
+  const [prodView, setProdView]         = useState<ProdView>(() => (tabDariHash(window.location.hash, TAB_MEMBER) === 'produk' ? subTabDariHash(window.location.hash, PROD_VIEW, 'katalog') : 'katalog') as ProdView);
+  const [gratisId, setGratisId]         = useState<IndikatorGratis['id']>('scob-poi');
+  useEffect(() => {
+    const sub = active === 'funded' ? fundedSub : active === 'produk' ? prodView : undefined;
+    simpanTabDiUrl(active, 'dashboard', sub, active === 'produk' ? 'katalog' : 'panduan');
+  }, [active, fundedSub, prodView]);
+  const viewProduk: ProdView = prodView === 'gratis' && !diskonKelas ? 'katalog' : prodView;
   const [orderModal, setOrderModal]     = useState<any|null>(null);
   const [orderLoading, setOrderLoading] = useState(false);
   const [kodeDiskon, setKodeDiskon]     = useState('');
@@ -1750,6 +1761,8 @@ export default function DashboardPage() {
                 </div>
               )}
 
+              {diskonKelas && <KartuIndikatorGratis onBuka={(id) => { setGratisId(id); setProdView('gratis'); setActive('produk'); }} />}
+
               <LanjutkanBelajar
                 key={watchRefreshKey}
                 memberId={member.id}
@@ -2643,24 +2656,40 @@ export default function DashboardPage() {
                   <LatarEvent gambar={(isMobile ? temaProduk.gambarMobile : temaProduk.gambar) || temaProduk.gambar} gelap={0.55} kepadatan={isMobile ? 0.8 : 1.1} pudarKe={temaProduk.latar} />
                 </div>
               )}
-              {/* Header + toggle */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 24, flexWrap: 'wrap' as const, gap: 12 }}>
-                <div>
-                  <div style={{ fontFamily: LP.mono, color: temaProduk ? '#4ade80' : LP.primary, fontSize: 10, letterSpacing: 1, marginBottom: 6 }}>TOKO PRODUK</div>
-                  <h2 style={{ fontSize: 22, fontWeight: 700, margin: '0 0 4px', color: temaProduk ? '#fff' : LP.text }}>Produk Indikator</h2>
-                  <p style={{ color: temaProduk ? '#cbd5e1' : LP.muted, fontSize: 13, margin: 0 }}>Indikator TradingView eksklusif dari Menolak Rugi.</p>
-                </div>
-                <div style={{ display: 'flex', gap: 6 }}>
-                  {(['katalog','pesanan','tutorial'] as const).map(v => (
-                    <button key={v} onClick={() => setProdView(v)}
-                      style={{ display: 'flex', alignItems: 'center', gap: 6, fontFamily: LP.mono, fontSize: 11, fontWeight: 700, padding: '7px 18px', border: `1px solid ${prodView === v ? LP.primary : temaProduk ? 'rgba(255,255,255,.25)' : LP.border}`, background: prodView === v ? (temaProduk ? '#fff' : LP.primaryTint) : 'transparent', color: prodView === v ? LP.primary : temaProduk ? '#e2e8f0' : LP.muted, cursor: 'pointer', borderRadius: 8 }}>
-                      {v === 'katalog' ? <Package size={13}/> : v === 'pesanan' ? <Receipt size={13}/> : <BookOpen size={13}/>}
-                      {v === 'katalog' ? 'Katalog' : v === 'pesanan' ? 'Pesanan Saya' : 'Tutorial'}
-                    </button>
-                  ))}
-                </div>
+              {/* Header + tab besar (tombol kecil di pojok dulu sering tidak terlihat member) */}
+              <div style={{ marginBottom: 16 }}>
+                <div style={{ fontFamily: LP.mono, color: temaProduk ? '#4ade80' : LP.primary, fontSize: 10, letterSpacing: 1, marginBottom: 6 }}>TOKO PRODUK</div>
+                <h2 style={{ fontSize: 22, fontWeight: 700, margin: '0 0 4px', color: temaProduk ? '#fff' : LP.text }}>Produk Indikator</h2>
+                <p style={{ color: temaProduk ? '#cbd5e1' : LP.muted, fontSize: 13, margin: 0 }}>Indikator TradingView eksklusif dari Menolak Rugi.</p>
               </div>
+              {(() => {
+                const daftar = ([
+                  { id: 'katalog',  label: 'Katalog',      ket: 'Beli indikator',         Icon: Package },
+                  { id: 'gratis',   label: 'Gratis Member', ket: '3 indikator gratis',    Icon: Gift },
+                  { id: 'pesanan',  label: 'Pesanan Saya', ket: 'Status pembelianmu',     Icon: Receipt },
+                  { id: 'tutorial', label: 'Tutorial',     ket: 'Cara pasang dan setting', Icon: BookOpen },
+                ] as const).filter(t => t.id !== 'gratis' || diskonKelas);
+                return (
+                  <nav aria-label="Menu produk" data-tab-produk style={{ display: 'grid', gridTemplateColumns: isMobile ? 'repeat(2, minmax(0,1fr))' : `repeat(${daftar.length}, minmax(0,1fr))`, gap: isMobile ? 8 : 12, marginBottom: 20 }}>
+                    {daftar.map(({ id, label, ket, Icon }) => {
+                      const aktif = viewProduk === id;
+                      return (
+                        <button key={id} onClick={() => setProdView(id)} aria-current={aktif ? 'page' : undefined}
+                          className={`mr-tab-produk${aktif ? ' aktif' : ''}`}
+                          style={{ display: 'flex', alignItems: 'center', gap: isMobile ? 10 : 14, minWidth: 0, textAlign: 'left' as const, fontFamily: LP.sans, padding: isMobile ? '12px' : '16px 18px', borderRadius: 14, cursor: 'pointer', gridColumn: isMobile && daftar.length % 2 && id === 'katalog' ? '1 / -1' : undefined }}>
+                          <span className="mr-tab-produk-ikon" aria-hidden="true"><Icon size={isMobile ? 18 : 22} /></span>
+                          <span style={{ minWidth: 0 }}>
+                            <span style={{ display: 'block', fontSize: isMobile ? 14 : 16, fontWeight: 700, lineHeight: 1.25 }}>{label}</span>
+                            <span className="mr-tab-produk-ket" style={{ display: 'block', fontSize: isMobile ? 12 : 13, lineHeight: 1.35, marginTop: 2 }}>{ket}</span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </nav>
+                );
+              })()}
 
+              {viewProduk !== 'gratis' && (<>
               <div style={{ marginBottom: 16 }}>
                 <EventPromoProduk event={promoEvent} produk={products as any} kelas={diskonKelas} menyatu={!!temaProduk?.gambar}
                   onPilih={(id, plan) => {
@@ -2675,9 +2704,12 @@ export default function DashboardPage() {
               <div style={{ marginBottom: 20 }}>
                 <RequestCtrader orders={myOrders} member={member as any} onTutorial={() => setProdView('tutorial')} />
               </div>
+              </>)}
+
+              {viewProduk === 'gratis' && <IndikatorGratisView dipilih={gratisId} onPilih={setGratisId} />}
 
               {/* ── Katalog ── */}
-              {prodView === 'katalog' && (
+              {viewProduk === 'katalog' && (
                 <>
                   {!products.length && (
                     <div style={{ textAlign: 'center' as const, padding: '60px 20px', color: temaProduk ? '#cbd5e1' : LP.muted, fontFamily: LP.mono, fontSize: 13 }}>
@@ -2805,9 +2837,9 @@ export default function DashboardPage() {
               )}
 
               {/* ── Pesanan Saya ── */}
-              {prodView === 'tutorial' && <TutorialProduk orders={myOrders} />}
+              {viewProduk === 'tutorial' && <TutorialProduk orders={myOrders} />}
 
-              {prodView === 'pesanan' && (
+              {viewProduk === 'pesanan' && (
                 <>
                 <div style={{ background: LP.surface, border: `1px solid ${LP.border}`, borderRadius: 14, padding: '16px 20px', marginBottom: 16 }}>
                   <div style={{ fontFamily: LP.mono, color: LP.primary, fontSize: 10, letterSpacing: 1, marginBottom: 10 }}>LINK PROFIL TRADINGVIEW</div>
